@@ -219,7 +219,7 @@ function goal(o){
   }
   p=p||at(R(-A,A),o.k=='fast'?R(EB-26,B):R(EB+22,B));o.tx=clamp(p.x,14,W-14);o.ty=p.y}
 // обычные бойцы не возвращаются после потери, их докупают; премиум-герои постоянные
-const crewSize=()=>skin()=='red'?Math.max(1,S().team):3;
+const crewSize=()=>skin()=='red'?clamp(S().team,1,3):3;
 const crewSlots=()=>[[],[0],[0,2],[0,1,2]][crewSize()];
 const crewIcons=n=>'<span class="crew" role="img" aria-label="Бойцов: '+n+' из 3">'+[0,1,2].map(i=>'<img src="'+icon('skin-'+skin())+'" alt="" class="'+(i<n?'':'gone')+'">').join('')+'</span>';
 function startLevel(n){
@@ -237,7 +237,8 @@ function startLevel(n){
 function hud(){$('wv').textContent=G.wave;$('sc').textContent=S().coins}
 function earn(n){n=Math.ceil(n*G.mult);G.got+=n;S().coins+=n;hud();return n}
 const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.2 1.2-6.5L2.500 9.500l6.600-.9z"/></svg>';
-const stars=n=>'<span class="stars" role="img" aria-label="Звёзд: '+n+' из 3">'+[0,1,2].map(i=>'<i class="'+(i<n?'on':'')+'">'+STAR+'</i>').join('')+'</span>';
+// звёзды дробные: n от 0 до 3, последняя закрашена частично
+const stars=n=>'<span class="stars" role="img" aria-label="Звёзд: '+String(Math.round(n*10)/10).replace('.',',')+' из 3">'+[0,1,2].map(i=>{const f=clamp(n-i,0,1);return'<i>'+STAR+(f>.01?'<u style="width:'+(f>.99?100:(10+f*80).toFixed(0))+'%">'+STAR+'</u>':'')+'</i>'}).join('')+'</span>';
 let onGo=null,onAlt=null;
 // иконки рисует сама игра, поэтому они совпадают с тем, что на поле
 const icons={};
@@ -290,14 +291,23 @@ function badge(){const d=S(),c=d.coins,u=d.up,w=CFG.wallCost[u.wall],q=CFG.gunCo
   for(const e of document.querySelectorAll('.stallbtn'))e.classList.toggle('dot',!!on)}
 const got=()=>'<div class="got">+'+G.got+I.coin+'</div>';
 function pause(){if(G.mode!='play')return;G.mode='pause';drop();card('',['play','Продолжить'],()=>{G.mode='play';$('ov').hidden=true},['map','На карту'],openMap)}
+// звёзды = доля оставшегося здоровья отряда; лишняя жизнь от чая прощает одно попадание
+const rate=()=>3*G.heroes.reduce((a,h)=>a+clamp(h.hp,0,CFG.heroHp),0)/(G.heroes.length*CFG.heroHp);
+// почему столько звёзд: каждый боец и его оставшиеся жизни
+const report=()=>'<div class="report">'+G.heroes.map(h=>'<div role="img" aria-label="Жизни: '+Math.max(0,h.hp)+' из '+h.max+'"><img src="'+icon('skin-'+h.skin)+'" alt="" class="'+(h.hp>0?'':'gone')+'"><span>'+Array.from({length:h.max},(_,i)=>'<i class="'+(i<h.hp?'on':'')+'">'+I.hp+'</i>').join('')+'</span></div>').join('')+'</div>';
 function win(){
-  const d=S(),n=alive(G.heroes).length,i=G.wave-1,last=G.wave==LEVELS.length;
+  const d=S(),n=rate(),i=G.wave-1,last=G.wave==LEVELS.length;
   d.st[i]=Math.max(d.st[i]||0,n);d.lv=Math.max(d.lv,Math.min(LEVELS.length,G.wave+1));Save.put();G.mode='shop';$('ult').hidden=true;drop();
-  card(stars(n)+crewIcons(n)+got(),last?['map','На карту']:['play','Следующий уровень'],last?openMap:()=>startLevel(G.wave+1),last?null:['map','На карту'],openMap,1);
+  card(stars(n)+report()+got(),last?['map','На карту']:['play','Следующий уровень'],last?openMap:()=>startLevel(G.wave+1),last?null:['map','На карту'],openMap,1);
 }
+// обычный отряд выбит целиком: забег окончен, снова первый уровень и трое новых бойцов.
+// монеты, покупки, пасхалки и открытые страницы вики остаются
+function endRun(){const d=S();d.seen=Math.max(d.seen,d.lv);d.lv=1;d.st=[];d.team=3;pick=1;Save.put()}
 function lose(){
-  S().team=Math.max(1,S().team);G.mode='over';$('ult').hidden=true;drop();Save.put();
-  card('<div class="lose">'+img('lose','Поражение')+'</div>'+got(),['again','Ещё раз'],()=>startLevel(G.wave),['map','На карту'],openMap,1);
+  const over=skin()=='red',n=G.wave;G.mode='over';$('ult').hidden=true;drop();if(over)endRun();else Save.put();
+  const sad='<div class="lose">'+img('lose','Поражение')+'</div>';
+  if(over)card('<h2 class="end">Игра окончена</h2>'+sad+'<div class="got"><svg viewBox="0 0 24 24"><path d="M6 21V4h12l-3 4.500 3 4.500H6"/></svg>'+n+'<s></s>+'+G.got+I.coin+'</div>',['again','Начать сначала'],openMap,null,null,0);
+  else card(sad+got(),['again','Ещё раз'],()=>startLevel(G.wave),['map','На карту'],openMap,1);
   try{tg?.HapticFeedback?.notificationOccurred('error')}catch(e){}
 }
 /* ---------- Магазин: отдельный экран, на каждой картинке видно, что даёт покупка ---------- */
@@ -347,7 +357,7 @@ function openWiki(){
   const five=(v,steps)=>1+steps.filter(x=>v>=x).length,dots=n=>[0,1,2,3,4].map(i=>'<i class="'+(i<n?'on':'')+'"></i>').join('');
   const row=(ic,label,n,max)=>'<p role="img" aria-label="'+label+': '+n+(max?' из '+max:'')+'">'+ic+(max?'<span class="pips">'+dots(n)+'</span>':'<b>'+n+'</b>')+'</p>';
   $('wlist').innerHTML=Object.entries(WIKI).sort((a,b)=>firstSeen(a[0])-firstSeen(b[0])).map(([k,[name,trait]])=>{
-    const seen=firstSeen(k)<=S().lv,t=CFG.types[k];
+    const seen=firstSeen(k)<=Math.max(S().lv,S().seen),t=CFG.types[k];
     if(!seen)return'<article class="foe dark"><img src="'+icon(k)+'" alt="Ещё не встречался"><div><h3>?</h3><span class="lv">'+I.lock+firstSeen(k)+'</span></div></article>';
     const st=t?row(I.hp,'Жизни',t.hp)+row(I.bolt,'Скорость',five(t.speed,[28,40,60,100]),5)+row(I.aim,'Меткость',five(-t.aim,[-2,-1.5,-1.1,-.75]),5)+row(I.coin,'Монеты за победу',t.pts+10)
       :k=='igloo'?row(I.hp,'Прочность',CFG.iglooHp)+row(I.coin,'Монеты за победу',CFG.iglooPts):'';
@@ -365,6 +375,7 @@ const BULBS=[[16,87],[39,91],[62,91],[84,86],[74,68],[50,72],[27,67],[33,49],[51
 const HUE=['#ff4d57','#ffc21f','#43b9f0','#ff7ac0'];
 let pick=1;
 function openMap(){
+  if(S().team<1)endRun(); // вышли или закрыли игру сразу после потери последнего
   $('ult').hidden=true;G.mode='map';drop();$('ov').hidden=true;$('store').hidden=true;$('wiki').hidden=true;$('hud').hidden=true;$('map').hidden=false;pick=clamp(pick,1,S().lv);drawMap();
 }
 function drawMap(sure){
@@ -825,6 +836,7 @@ function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;
   if(G.mode=='play')step(dt);
   if(G.mode!='map')draw();requestAnimationFrame(loop)}
 function boot(d){
+  if(S().team<1)endRun();
   layout();pick=S().lv;hud();
   if(d?.lvl&&d.lvl<=S().lv){startLevel(d.lvl);pause()}else openMap();
   Save.sync(()=>{hud();if(G.mode=='map'){pick=S().lv;drawMap()}});

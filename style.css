@@ -42,7 +42,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-l
 #nodes .cur b{box-shadow:0 0 0 4px #fff,0 0 20px 8px color-mix(in srgb,var(--c) 80%,transparent)}
 #nodes .lock{cursor:default}#nodes .lock b{background:radial-gradient(circle at 34% 28%,#ffffff70 0 9%,transparent 10%),#4f7f86;color:#dcebea;width:44px;height:44px;margin:4px;font-size:16px}
 .stars{display:flex;justify-content:center;gap:6px}
-.stars i{display:block;color:#d5cfee}.stars i.on{color:#ffc21f}
+.stars i{display:block;position:relative;color:#d5cfee}.stars u{position:absolute;left:0;top:0;height:100%;overflow:hidden;color:#ffc21f}
 .stars svg{display:block;width:44px;height:44px;fill:currentColor;stroke:#2b2350;stroke-width:1.6}
 #nodes .stars{position:absolute;left:-6px;right:-6px;bottom:-5px;gap:0}
 #nodes .stars svg{width:20px;height:20px;stroke-width:2.4}
@@ -85,7 +85,8 @@ article{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-
 svg.hpi{fill:var(--red);stroke:none}svg.bolt{fill:#ffc21f;stroke:#7a4a00;stroke-width:1.8}svg.aim{stroke:#12958c}
 .dark>img{background:none!important;filter:brightness(0) opacity(.3)}.lv{display:flex;align-items:center;gap:5px;font:400 18px/1 var(--head)}.lv svg{width:20px;height:20px}
 .crew{display:flex;justify-content:center}.crew img{width:46px!important;height:46px;margin:0 -5px}.crew .gone{filter:brightness(0) opacity(.16)}
-#card .crew img{width:60px!important;height:60px}
+.report{display:flex;justify-content:center;gap:18px}.report img{display:block;width:62px;height:62px;margin:0 auto}.report .gone{filter:brightness(0) opacity(.16)}
+.report span{display:flex;justify-content:center;gap:1px}.report i{color:#ddd7f0}.report i svg{display:block;width:19px;height:19px;fill:#ddd7f0}.report i.on svg{fill:var(--red)}
 .who .crew{flex:none!important}.who u{width:3px;height:34px;border-radius:2px;background:#d6cff0;margin:0 8px}
 article.cur{box-shadow:0 0 0 4px #ffc21f,0 8px 0 #5d4a8c}
 article>img{display:block;width:100%;aspect-ratio:480/300;border-radius:16px;background:#dcebf9}
@@ -105,3 +106,4 @@ h3{font:400 20px/1.05 var(--head);margin:0}
 @keyframes pulse{to{transform:scale(1.12)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media (max-width:640px){#sky .gift{display:none}}
+.end{text-align:center;font-size:30px;margin:2px 0 6px}.got s{width:16px}
