@@ -356,11 +356,13 @@ const firstSeen=k=>LEVELS.findIndex(l=>k in l.foes||k=='igloo'&&l.igloos||k=='pl
 function openWiki(){
   const five=(v,steps)=>1+steps.filter(x=>v>=x).length,dots=n=>[0,1,2,3,4].map(i=>'<i class="'+(i<n?'on':'')+'"></i>').join('');
   const row=(ic,label,n,max)=>'<p role="img" aria-label="'+label+': '+n+(max?' из '+max:'')+'">'+ic+(max?'<span class="pips">'+dots(n)+'</span>':'<b>'+n+'</b>')+'</p>';
+  // награда, а не цена: плюс и зелёная плашка, вся сумма за врага вместе с попаданиями
+  const prize=n=>'<p class="prize" role="img" aria-label="Награда за победу: '+n+'"><b>+'+n+'</b>'+I.coin+'</p>';
   $('wlist').innerHTML=Object.entries(WIKI).sort((a,b)=>firstSeen(a[0])-firstSeen(b[0])).map(([k,[name,trait]])=>{
     const seen=firstSeen(k)<=Math.max(S().lv,S().seen),t=CFG.types[k];
     if(!seen)return'<article class="foe dark"><img src="'+icon(k)+'" alt="Ещё не встречался"><div><h3>?</h3><span class="lv">'+I.lock+firstSeen(k)+'</span></div></article>';
-    const st=t?row(I.hp,'Жизни',t.hp)+row(I.bolt,'Скорость',five(t.speed,[28,40,60,100]),5)+row(I.aim,'Меткость',five(-t.aim,[-2,-1.5,-1.1,-.75]),5)+row(I.coin,'Монеты за победу',t.pts+10)
-      :k=='igloo'?row(I.hp,'Прочность',CFG.iglooHp)+row(I.coin,'Монеты за победу',CFG.iglooPts):'';
+    const st=t?row(I.hp,'Жизни',t.hp)+row(I.bolt,'Скорость',five(t.speed,[28,40,60,100]),5)+row(I.aim,'Меткость',five(-t.aim,[-2,-1.5,-1.1,-.75]),5)+prize(t.pts+10*t.hp)
+      :k=='igloo'?row(I.hp,'Прочность',CFG.iglooHp)+prize(CFG.iglooPts):'';
     return'<article class="foe"><img src="'+icon(k)+'" alt=""><div><h3>'+name+'</h3><span class="trait">'+trait+'</span><div class="stats">'+st+'</div></div></article>'}).join('');
   $('wiki').hidden=false;$('wlist').scrollTop=0;
 }
