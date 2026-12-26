@@ -21,7 +21,8 @@ const CFG={
   teaCost:120, crewCost:60, // новый обычный боец взамен выбывшего
   idle:[2.2,4.2], idleMiss:62, // бойцы без пальца кидают сами: раз во сколько секунд и насколько мажут
   ultTime:20, // секунд на зарядку суперсилы
-  iglooHp:7, iglooEvery:5, maxFoes:6, // иглу: прочность, секунд между выходами, сколько врагов одновременно на поле
+  iglooHp:7, iglooEvery:5, iglooSlow:8, maxFoes:6, lateFoes:4, // иглу: прочность, секунд между выходами, сколько врагов одновременно на поле;
+  // очередь уровня кончилась: выходят реже (iglooSlow), пока на поле меньше lateFoes, и уже без шапок
   types:{
     kid:  {hp:2, speed:48, aim:1, size:1,   coat:'#12958c',dark:'#0b6d70',hat:'#ffd23f'},
     fast: {hp:1, speed:92, aim:1.3, size:.88, coat:'#7a4fd0',dark:'#5533a3',hat:'#fff'},
@@ -232,9 +233,12 @@ const roster=n=>[...squad(),...Array(clamp(Math.max(S().team,S().lost[n]||0),squ
 const crewIcons=n=>{const a=roster(n);return'<span class="crew" role="img" aria-label="Бойцов: '+a.length+' из 3">'+[0,1,2].map(i=>'<img src="'+icon('skin-'+(a[i]||'red'))+'" alt="" class="'+(a[i]?'':'gone')+'">').join('')+'</span>'};
 // враг либо стоит на поле с начала боя, либо по одному выходит из иглу. Больше они ниоткуда не берутся
 const kinds=l=>[...new Set([...Object.keys(l.start),...(l.igloos||[]).flatMap(i=>i[2])])];
-const left=()=>alive(G.foes).length+G.igloos.reduce((a,i)=>a+(i.hp>0?i.out.length:0),0);
+// бой идёт, пока есть враги на поле или цело хоть одно иглу
+const domes=()=>G.igloos.filter(i=>i.hp>0), left=()=>alive(G.foes).length+domes().length;
+const nextUp=i=>i.out[0]||(i.extra=i.extra||any(['kid','kid','fast'])); // кто выйдет следующим
 function leave(i){ // следующий в очереди выходит из двери
-  const k=i.out.shift(),o=foe(k);o.born=0;o.x=i.x-F.x*20+7;o.y=i.y-F.y*20;o.cd=R(1.5,3);goal(o);G.foes.push(o);i.pop=.6;i.cd=i.per=CFG.iglooEvery;sfx.land();
+  const late=!i.out.length,k=nextUp(i),o=foe(k);i.out.shift();i.extra=null;if(late){o.bald=1;o.look.hat=null}
+  o.born=0;o.x=i.x-F.x*20+7;o.y=i.y-F.y*20;o.cd=R(1.5,3);goal(o);G.foes.push(o);i.pop=.6;i.cd=i.per=i.out.length?CFG.iglooEvery:CFG.iglooSlow;sfx.land();
   if(o.boss){G.bossIn=k;G.banner=2.4;Sound.win();buzz('medium')}hud();
 }
 function startLevel(n){
@@ -249,7 +253,7 @@ function startLevel(n){
   hud();G.mode='play';$('ov').hidden=true;$('map').hidden=true;$('hud').hidden=false;
   ultBar();
 }
-function hud(){$('wv').textContent=G.wave;$('rush').textContent=G.mode=='map'?'':left();$('sc').textContent=G.picked||0}
+function hud(){$('wv').textContent=G.wave;$('rush').textContent=G.mode=='map'?'':alive(G.foes).length;$('domes').hidden=!G.igloos.length;$('domn').textContent=domes().length;$('sc').textContent=G.picked||0}
 const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.2 1.2-6.5L2.500 9.500l6.600-.9z"/></svg>';
 // звёзды дробные: n от 0 до 3, последняя закрашена частично
 const stars=n=>'<span class="stars" role="img" aria-label="Звёзд: '+String(Math.round(n*10)/10).replace('.',',')+' из 3">'+[0,1,2].map(i=>{const f=clamp(n-i,0,1);return'<i>'+STAR+(f>.01?'<u style="width:'+(f>.99?100:(10+f*80).toFixed(0))+'%">'+STAR+'</u>':'')+'</i>'}).join('')+'</span>';
@@ -370,7 +374,7 @@ function shop(){
     on('skin-'+k,SKINS[k].cost,()=>{d.own.push(k);join()});on('wear-'+k,0,()=>squad().includes(k)?d.squad=squad().filter(q=>q!=k):join())}
 }
 /* ---------- Вики: числа берутся прямо из CFG ---------- */
-const WIKI={kid:['Дворовый','Кидает как умеет'],fast:['Шустрый','Бегает, но мажет'],big:['Здоровяк','Крошит стенки'],goose:['Гусь','Поймай, если сможешь'],fan:['Воздухан','Обещает, но не попадает'],puff:['Пухан','Сдувается от снежка'],capy:['Капибара','Почти не кружится голова'],penguin:['Пингвин-нигилист','Просто идёт к горе'],skel:['Скелет со щитом','Открыт, пока стучит'],sucker:['Пухосос','Всосёт и выплюнет'],six:['Сикс-севен','Кидает по два'],cat:['Котость','Роняет твои стенки'],bigfan:['Мегавоздухан','Сдувает снежки'],igloo:['Иглу','Выпускает врагов'],plow:['Снегосос','Глотает снежки']};
+const WIKI={kid:['Дворовый','Кидает как умеет'],fast:['Шустрый','Бегает, но мажет'],big:['Здоровяк','Крошит стенки'],goose:['Гусь','Поймай, если сможешь'],fan:['Воздухан','Обещает, но не попадает'],puff:['Пухан','Сдувается от снежка'],capy:['Капибара','Почти не кружится голова'],penguin:['Пингвин-нигилист','Просто идёт к горе'],skel:['Скелет со щитом','Открыт, пока стучит'],sucker:['Пухосос','Всосёт и выплюнет'],six:['Сикс-севен','Кидает по два'],cat:['Котость','Роняет твои стенки'],bigfan:['Мегавоздухан','Сдувает снежки'],igloo:['Иглу','Выпускает врагов, пока цело'],plow:['Снегосос','Глотает снежки']};
 const firstSeen=k=>LEVELS.findIndex(l=>kinds(l).includes(k)||k=='igloo'&&l.igloos||k=='plow'&&l.plow)+1;
 const BHAT={penguin:'iceberg',skel:'viking',sucker:'fluff',six:'foam',cat:'ears',bigfan:'goldprop'};
 const FAV={fan:'prop',capy:'mandarin',goose:'nest',...BHAT};
@@ -444,7 +448,7 @@ function puff(x,y,z,n,col='#fff'){for(let i=0;i<n;i++)G.bits.push({x,y,z,vx:R(-7
 function pop(x,y,t){G.pops.push({x,y,t,l:.9})}
 function hurt(o,b){
   o.hp-=b.dmg;o.flash=.14;o.wind=0;puff(b.x,b.y,b.z,14);o.team?sfx.foe():sfx.me();o.charge=0;o.ouch=.55;o.laugh=0;hatOff(o,b);
-  if(o.team){if(o.hp<=0){collect(o.look.hat,o.x,o.y-50,o);if(o.boss&&!S().boss.includes(o.k)){S().boss.push(o.k);G.newBoss=o.k}o.bald=1}
+  if(o.team){if(o.hp<=0){if(o.look.hat)collect(o.look.hat,o.x,o.y-50,o);if(o.boss&&!S().boss.includes(o.k)){S().boss.push(o.k);G.newBoss=o.k}o.bald=1}
     else if(o.k=='puff'){o.speed=95;o.go=1;Sound.play('toss');say(o,'Сдули!',1)}
     o.stun=Math.max(o.stun,b.gun?CFG.gunStun:o.calm?.45:CFG.foeDizzy);if(!o.calm&&Math.random()<.3)say(o,any(LINES.hit));buzz('light')}
   else{o.stun=CFG.dizzy;o.inv=.9;G.shake=calm?0:.22;for(const f of alive(G.foes))if(!f.stun&&!f.calm&&Math.random()<.7)f.laugh=R(.9,1.6);const w=any(alive(G.foes).filter(f=>f.laugh));if(w)say(w,any(LINES.win));buzz('heavy')}
@@ -479,8 +483,8 @@ function world(dt){
     o.fear=G.balls.some(b=>!b.team&&b.p>.35&&Math.hypot(b.tx-o.x,b.ty-o.y)<44)}
   for(const h of G.hats){if(h.rest)continue;h.vz-=300*dt;h.z+=h.vz*dt;h.x+=h.vx*dt;h.y+=h.vy*dt;h.rot+=h.vr*dt;if(h.z<=0){h.z=0;h.x=clamp(h.x,18,W-18);h.y=clamp(h.y,92,H-16);if(h.vz<-50){h.vz*=-.3;h.vx*=.4;h.vy*=.4;h.vr*=.3}else{h.rest=1;h.rot=R(-.35,.35)}}}
   // из иглу выходят по одному; если на поле пусто, ждать не заставляют
-  for(const i of G.igloos){i.hit=Math.max(0,i.hit-dt);i.pop=Math.max(0,(i.pop||0)-dt);if(i.hp<=0||!i.out.length)continue;
-    const n=alive(G.foes).length;if(!n)i.cd=Math.min(i.cd,1.2);i.full=n>=CFG.maxFoes;if(!i.full){const was=i.cd;i.cd-=dt;if(was>1&&i.cd<=1)sfx.wall();if(i.cd<=0)leave(i)}}
+  for(const i of G.igloos){i.hit=Math.max(0,i.hit-dt);i.pop=Math.max(0,(i.pop||0)-dt);if(i.hp<=0)continue;
+    const n=alive(G.foes).length;if(!n&&i.out.length)i.cd=Math.min(i.cd,1.2);i.full=n>=(i.out.length?CFG.maxFoes:CFG.lateFoes);if(!i.full){const was=i.cd;i.cd-=dt;if(was>1&&i.cd<=1)sfx.wall();if(i.cd<=0)leave(i)}}
   // снегосос ездит по дороге между командами и глотает снежки
   const q=G.plow;if(q){q.a+=q.dir*62*dt;const e=A*2.6;if(Math.abs(q.a)>e){q.wait-=dt;q.a=e*Math.sign(q.a);if(q.wait<=0){q.dir=-Math.sign(q.a);q.wait=4}}const p=at(q.a,(EB+HB)/2);q.x=p.x;q.y=p.y}
   for(const n of G.npcs)n.t+=dt;
@@ -523,7 +527,7 @@ function step(dt){
   if(!G.sweep)for(const h of G.heroes){if(h.hp<=0)continue;h.reload=Math.max(0,h.reload-dt);h.inv=Math.max(0,h.inv-dt);h.go=0;
     if(h.held)h.idle=R(...CFG.idle);
     else if(!h.stun&&(h.idle-=dt)<=0){ // без присмотра кидает наугад
-      h.idle=R(...CFG.idle);const t=any([...alive(G.foes).filter(o=>!(o.born>0)&&inv(o.x,o.y).b<B+6),...G.igloos.filter(i=>i.hp>0&&i.out.length)]),e=CFG.idleMiss;
+      h.idle=R(...CFG.idle);const t=any([...alive(G.foes).filter(o=>!(o.born>0)&&inv(o.x,o.y).b<B+6),...domes()]),e=CFG.idleMiss;
       if(t){const a=R(-e,e),b=R(-e,e);toss(h,t.x+a*L.x+b*F.x,t.y+a*L.y+b*F.y);h.auto=.3}}
     h.auto=Math.max(0,(h.auto||0)-dt);
     if(level().ice){ // на льду бойца несёт по инерции
@@ -902,15 +906,14 @@ function igloo(i){
   // вход
   const e=i.pop>0?2:0;g.fillStyle='#e8e1fb';g.beginPath();g.ellipse(x+7,y+4,15,21+e,0,Math.PI,0);g.lineTo(x+22,y+9);g.lineTo(x-8,y+9);g.fill();g.fillStyle='#fff';g.beginPath();g.ellipse(x+7,y+4,15,21,0,Math.PI,0);g.ellipse(x+7,y+4,11,16,0,0,Math.PI,true);g.fill();
   g.fillStyle='#3a2f63';g.beginPath();g.ellipse(x+7,y+5,10.5,15.5,0,Math.PI,0);g.lineTo(x+17.5,y+9);g.lineTo(x-3.5,y+9);g.fill();
-  if(i.out?.length||i.stock){const b=G.t*1.3%4<.15?.2:1;el(x+3.5,y-1,1.8,2.2*b,'#ffe27a');el(x+10.500,y-1,1.8,2.2*b,'#ffe27a')}
+  {const b=G.t*1.3%4<.15?.2:1;el(x+3.5,y-1,1.8,2.2*b,'#ffe27a');el(x+10.500,y-1,1.8,2.2*b,'#ffe27a')}
   if(i.hp<i.max){ // прочность: красная, под иглу, с сердцем
     rr(x-25,y+17,54,9,4.500,INK);rr(x-23,y+19,50,5,2.500,'#fff');rr(x-23,y+19,50*i.hp/i.max,5,2.500,'#ff4d57');heart(x-27,y+21,.95,INK);heart(x-27,y+21,.66,'#ff4d57')}
-  if(i.out?.length){ // над иглу: лицо следующего врага и кольцо до его выхода; число: сколько всего внутри
-    const k=i.out[0],boss=CFG.types[k].boss,n=i.out.length,q=clamp(1-i.cd/(i.per||5),0,1),soon=!i.full&&i.cd<1,X=x+(soon?Math.sin(G.t*45)*1.500:0),Y=y-72,z=soon?1.120+Math.sin(G.t*14)*.07:1;
+  if(i.per){ // над иглу: лицо следующего врага и кольцо до его выхода
+    const k=nextUp(i),boss=CFG.types[k].boss,late=!i.out.length,q=clamp(1-i.cd/(i.per||5),0,1),soon=!i.full&&i.cd<1,X=x+(soon?Math.sin(G.t*45)*1.500:0),Y=y-72,z=soon?1.120+Math.sin(G.t*14)*.07:1;
     g.save();g.translate(X,Y);g.scale(z,z);poly(INK,[-6,20],[6,20],[0,29]);el(0,0,23.500,23.500,INK);el(0,0,21.500,21.500,'#d9d3ee');
     g.strokeStyle=i.full?'#a49cc6':soon?'#ff4d57':'#ffc21f';g.lineWidth=5.500;g.beginPath();g.arc(0,0,18.700,-Math.PI/2,-Math.PI/2+TAU*q);g.stroke();el(0,0,15.500,15.500,boss?'#ffe08a':'#fff');
-    g.beginPath();g.arc(0,0,15.500,0,TAU);g.clip();g.translate(-1,boss?22:26);g.scale(boss?.52:.62,boss?.52:.62);man({...dummy(k),mood:soon?'angry':'idle'});g.restore();
-    const t='×'+n;g.font='13px "Dela Gothic One",Rubik,sans-serif';g.textAlign='center';const w=g.measureText(t).width+11;rr(X+13,Y+7,w,19,9.500,'#fff');rr(X+14.500,Y+8.500,w-3,16,8,INK);g.fillStyle='#fff';g.fillText(t,X+13+w/2,Y+21);
+    g.beginPath();g.arc(0,0,15.500,0,TAU);g.clip();g.translate(-1,boss?22:26);g.scale(boss?.52:.62,boss?.52:.62);man({...dummy(k),bald:late?1:0,mood:soon?'angry':'idle'});g.restore();
     if(boss)poly('#ffc21f',[X-9,Y-20],[X-11,Y-32],[X-5,Y-27],[X,Y-35],[X+5,Y-27],[X+11,Y-32],[X+9,Y-20]);
     if(soon){g.globalAlpha=.35+.3*Math.sin(G.t*18);el(x+7,y-1,13,17,'#ff4d57');g.globalAlpha=1}}
 }
@@ -1174,7 +1177,7 @@ addEventListener('keydown',e=>{if(e.code=='Space'&&G.mode=='play'){e.preventDefa
 addEventListener('resize',()=>{layout();LB.bg=null});
 
 /* ---------- Запуск ---------- */
-G.api={step,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB}; // для тестов
+G.api={step,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB}; // для тестов
 let last=0;
 function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;requestAnimationFrame(loop); // сначала заказываем следующий кадр: ошибка в одном не остановит игру
   if(G.mode=='play')step(dt);

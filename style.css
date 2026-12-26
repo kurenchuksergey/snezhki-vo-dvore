@@ -156,3 +156,5 @@ figure{border-top:4px solid #b4bfd3}figure.t2{border-color:#3aa0ff}figure.t3{bor
 .hat q{quotes:none;font-size:13px;line-height:1.2;font-weight:700;margin-top:2px}.hat .lv{margin-top:2px}
 .c5{--k:#ff7ac0}
 .ult.dead{opacity:.35}.price.in{background:#fff;color:#0b6d70;box-shadow:inset 0 0 0 3px #12958c}.price.in svg{width:20px;height:20px;stroke-width:3.4}
+#domes{display:flex;align-items:center;gap:4px;margin-left:3px;padding-left:7px;border-left:2px solid #d6cff0}#domes svg{width:24px;height:24px;stroke-width:1.8}
+@media(max-width:400px){#hud div{padding:0 8px 0 6px!important;gap:4px!important}#hud b{font-size:17px!important}#hud button{width:42px;height:46px}}
