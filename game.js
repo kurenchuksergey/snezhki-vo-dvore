@@ -21,7 +21,7 @@ const CFG={
   teaCost:120, crewCost:60, // новый обычный боец взамен выбывшего
   idle:[2.2,4.2], idleMiss:62, // бойцы без пальца кидают сами: раз во сколько секунд и насколько мажут
   ultTime:20, // секунд на зарядку суперсилы
-  iglooHp:7, iglooEvery:7, maxFoes:6, // иглу: прочность, секунд между новыми врагами, предел толпы
+  iglooHp:7, iglooEvery:5, maxFoes:6, // иглу: прочность, секунд между выходами, сколько врагов одновременно на поле
   types:{
     kid:  {hp:2, speed:48, aim:1, size:1,   coat:'#12958c',dark:'#0b6d70',hat:'#ffd23f'},
     fast: {hp:1, speed:92, aim:1.3, size:.88, coat:'#7a4fd0',dark:'#5533a3',hat:'#fff'},
@@ -230,29 +230,26 @@ function goal(o){
 const crewSize=()=>skin()=='red'?clamp(S().team,1,3):3;
 const crewSlots=()=>[[],[0],[0,2],[0,1,2]][crewSize()];
 const crewIcons=n=>'<span class="crew" role="img" aria-label="Бойцов: '+n+' из 3">'+[0,1,2].map(i=>'<img src="'+icon('skin-'+skin())+'" alt="" class="'+(i<n?'':'gone')+'">').join('')+'</span>';
-// враги идут волнами: толпа выходит из леса строем; следующая волна, когда от прошлой почти никого не осталось
-const kinds=l=>[...new Set(l.waves.flatMap(w=>Object.keys(w)))];
-function nextRush(){
-  const all=level().waves,w=all[G.rush++],list=Object.entries(w).flatMap(([k,n])=>Array(n).fill(k)).sort(()=>Math.random()-.5),n=list.length;
-  list.forEach((k,i)=>{const o=foe(k),p=at(A*((i+.5)/n*1.7-.85)+R(-8,8),B+26+i%2*22);o.x=p.x;o.y=p.y;o.born=0;o.march=1;o.cd=R(2.2,5);goal(o);G.foes.push(o)});
-  G.fire=Math.max(G.fire,2);
-  G.bossIn=Object.keys(w).find(k=>CFG.types[k].boss)||null;if(G.bossIn)G.banner=2.4;
-  if(G.rush>1){G.banner=Math.max(G.banner,1.6);Sound.win();buzz('medium')}
-  hud();
+// враг либо стоит на поле с начала боя, либо по одному выходит из иглу. Больше они ниоткуда не берутся
+const kinds=l=>[...new Set([...Object.keys(l.start),...(l.igloos||[]).flatMap(i=>i[2])])];
+const left=()=>alive(G.foes).length+G.igloos.reduce((a,i)=>a+(i.hp>0?i.out.length:0),0);
+function leave(i){ // следующий в очереди выходит из двери
+  const k=i.out.shift(),o=foe(k);o.born=0;o.x=i.x-F.x*20+7;o.y=i.y-F.y*20;o.cd=R(1.5,3);goal(o);G.foes.push(o);i.pop=.6;i.cd=CFG.iglooEvery;sfx.land();
+  if(o.boss){G.bossIn=k;G.banner=2.4;Sound.win();buzz('medium')}hud();
 }
 function startLevel(n){
   G.wave=n;G.mode='play';G.calm=0;const lv=level(),d=S();G.loot=[];G.fresh=[];G.fly=[];G.newBoss=null;
   layout();G.heroes=crewSlots().map(hero);G.balls=[];G.foes=[];G.bits=[];G.pops=[];G.hats=[];G.say=null;G.talk=1.5;G.banner=2;G.ult=.5;G.fx=null;G.volley=0;G.fire=1.6;G.next=0;held.clear();
   if(d.tea){for(const h of G.heroes)h.hp=h.max=CFG.heroHp+1;d.tea=0;Save.put()}
   setWalls();
-  G.igloos=(lv.igloos||[]).map(([a,b,stock],i)=>({...at(A*a,EB+(B-40-EB)*b),hp:CFG.iglooHp,max:CFG.iglooHp,stock,cd:3+i*2.5,hit:0}));
+  G.igloos=(lv.igloos||[]).map(([a,b,out],i)=>({...at(A*a,EB+(B-40-EB)*b),hp:CFG.iglooHp,max:CFG.iglooHp,out:[...out],cd:5+i*2.5,hit:0}));G.bossIn=null;
   G.plow=lv.plow?{a:-A*2.6,dir:1,wait:4,x:-99,y:-99}:null;
   G.npcs=[lv.npc,lv.npc2].filter(Boolean).map((k,i)=>({...makeNpc(k),t:0,egg:n-1+i*LEVELS.length}));
-  G.rush=0;nextRush();
+  for(const k in lv.start)for(let j=0;j<lv.start[k];j++){const o=foe(k);o.born=0;goal(o);o.x=o.tx;o.y=o.ty;o.cd=R(2.5,5.5);G.foes.push(o)} // сразу на местах
   hud();G.mode='play';$('ov').hidden=true;$('map').hidden=true;$('hud').hidden=false;
   const p=skin();$('ult').hidden=p=='red';if(p!='red'){$('ult').innerHTML=img('pow-'+p);$('ult').setAttribute('aria-label','Суперсила: '+SKINS[p].pow);ultUI()}
 }
-function hud(){$('wv').textContent=G.wave;$('rush').innerHTML=G.mode=='map'?'':level().waves.map((_,i)=>'<i class="'+(i<G.rush?'on':'')+'"></i>').join('');$('rush').setAttribute('aria-label','Волна '+G.rush+' из '+level().waves.length);$('sc').textContent=G.loot.length}
+function hud(){$('wv').textContent=G.wave;$('rush').textContent=G.mode=='map'?'':left();$('sc').textContent=G.loot.length}
 const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.2 1.2-6.5L2.500 9.500l6.600-.9z"/></svg>';
 // звёзды дробные: n от 0 до 3, последняя закрашена частично
 const stars=n=>'<span class="stars" role="img" aria-label="Звёзд: '+String(Math.round(n*10)/10).replace('.',',')+' из 3">'+[0,1,2].map(i=>{const f=clamp(n-i,0,1);return'<i>'+STAR+(f>.01?'<u style="width:'+(f>.99?100:(10+f*80).toFixed(0))+'%">'+STAR+'</u>':'')+'</i>'}).join('')+'</span>';
@@ -416,7 +413,7 @@ function drawMap(sure){
   $('trail').innerHTML='<path class="base" d="'+wire([...pts,[50,9]])+'"/><path class="done" d="'+wire(pts.slice(0,d.lv))+'"/>';
   $('top').classList.toggle('on',(d.st[LEVELS.length-1]||0)>0);
   $('nodes').innerHTML=LEVELS.map((l,i)=>{const n=i+1,p=pts[i],lock=n>d.lv,st=d.st[i]||0;
-    return'<button id="lv'+n+'" class="'+(n==pick?'cur ':'')+(lock?'lock':st?'lit':'next')+'" style="left:'+p[0]+'%;top:'+p[1]+'%;--c:'+HUE[i%4]+'"'+(lock?' disabled':'')+' aria-label="Уровень '+n+', '+l.name+(lock?', закрыт':'')+'">'+(l.waves.some(w=>Object.keys(w).some(k=>BOSS[k]))?'<svg class="bossmark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19 2.500 7l5.500 4.500L12 4l4 7.500L21.500 7 20 19z"/></svg>':'')+'<b>'+n+'</b>'+(st?stars(st):'')+'</button>'}).join('');
+    return'<button id="lv'+n+'" class="'+(n==pick?'cur ':'')+(lock?'lock':st?'lit':'next')+'" style="left:'+p[0]+'%;top:'+p[1]+'%;--c:'+HUE[i%4]+'"'+(lock?' disabled':'')+' aria-label="Уровень '+n+', '+l.name+(lock?', закрыт':'')+'">'+(kinds(l).some(k=>BOSS[k])?'<svg class="bossmark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19 2.500 7l5.500 4.500L12 4l4 7.500L21.500 7 20 19z"/></svg>':'')+'<b>'+n+'</b>'+(st?stars(st):'')+'</button>'}).join('');
   LEVELS.forEach((_,i)=>$('lv'+(i+1)).onclick=()=>{pick=i+1;drawMap()});
   const l=LEVELS[pick-1],sh=$('sheet');$('purse').textContent=d.coins;
   if(sure){sh.innerHTML='<p class="ask">Начать заново?</p><div class="row"><button id="no" aria-label="Нет, оставить прогресс">'+I.no+'</button><button id="yes" class="warn" aria-label="Да, стереть прогресс">'+I.yes+'</button></div>';
@@ -475,10 +472,9 @@ function world(dt){
   for(const o of G.foes){o.laugh=Math.max(0,(o.laugh||0)-dt);o.ouch=Math.max(0,(o.ouch||0)-dt);
     o.fear=G.balls.some(b=>!b.team&&b.p>.35&&Math.hypot(b.tx-o.x,b.ty-o.y)<44)}
   for(const h of G.hats){if(h.rest)continue;h.vz-=300*dt;h.z+=h.vz*dt;h.x+=h.vx*dt;h.y+=h.vy*dt;h.rot+=h.vr*dt;if(h.z<=0){h.z=0;if(h.vz<-50){h.vz*=-.3;h.vx*=.4;h.vy*=.4;h.vr*=.3}else{h.rest=1;h.rot=R(-.35,.35)}}}
-  // иглу выпускает подкрепление
-  for(const i of G.igloos){i.hit=Math.max(0,i.hit-dt);if(i.hp<=0||!i.stock)continue;
-    if((i.cd-=dt)<=0){i.cd=CFG.iglooEvery;if(alive(G.foes).length<CFG.maxFoes){i.stock--;i.pop=.5;const o=foe(Math.random()<.3?'fast':'kid');o.born=0;o.x=i.x-F.x*20;o.y=i.y-F.y*20;goal(o);G.foes.push(o)}}
-    i.pop=Math.max(0,(i.pop||0)-dt)}
+  // из иглу выходят по одному; если на поле пусто, ждать не заставляют
+  for(const i of G.igloos){i.hit=Math.max(0,i.hit-dt);i.pop=Math.max(0,(i.pop||0)-dt);if(i.hp<=0||!i.out.length)continue;
+    const n=alive(G.foes).length;if(!n)i.cd=Math.min(i.cd,1.2);if(n<CFG.maxFoes&&(i.cd-=dt)<=0)leave(i)}
   // снегосос ездит по дороге между командами и глотает снежки
   const q=G.plow;if(q){q.a+=q.dir*62*dt;const e=A*2.6;if(Math.abs(q.a)>e){q.wait-=dt;q.a=e*Math.sign(q.a);if(q.wait<=0){q.dir=-Math.sign(q.a);q.wait=4}}const p=at(q.a,(EB+HB)/2);q.x=p.x;q.y=p.y}
   for(const n of G.npcs)n.t+=dt;
@@ -488,6 +484,8 @@ function hatOff(o,b){if(o.bald||!o.team&&SKINS[o.skin].st==null)return;o.bald=1;
 function hitIgloo(i,b){
   i.hp--;i.hit=.18;puff(b.x,b.y,b.z,9);sfx.wall();if(i.hp>0){if(i.hp%4==0)for(let j=0;j<4;j++)chunk(i.x+R(-20,20),i.y,R(10,34));return}
   sfx.crash();sfx.crash();buzz('heavy');for(let j=0;j<22;j++)chunk(i.x+R(-26,26),i.y+R(-10,10),R(4,40));collect('igloo',i.x,i.y-40);
+  const boss=i.out.find(k=>CFG.types[k].boss);i.out=boss?[boss]:[];if(boss)leave(i);hud(); // разбил: остальные уже не выйдут, но босс вылезет злой
+ 
 }
 const chunk=(x,y,z)=>G.bits.push({x,y,z,vx:R(-80,80),vy:R(-40,40),vz:R(60,170),r:R(4,7),l:R(.7,1.2),col:any(['#fff','#e6dffa'])});
 
@@ -518,7 +516,7 @@ function step(dt){
   for(const h of G.heroes){if(h.hp<=0)continue;h.reload=Math.max(0,h.reload-dt);h.inv=Math.max(0,h.inv-dt);h.go=0;
     if(h.held)h.idle=R(...CFG.idle);
     else if(!h.stun&&(h.idle-=dt)<=0){ // без присмотра кидает наугад
-      h.idle=R(...CFG.idle);const t=any([...alive(G.foes).filter(o=>!(o.born>0)&&inv(o.x,o.y).b<B+6),...G.igloos.filter(i=>i.hp>0)]),e=CFG.idleMiss;
+      h.idle=R(...CFG.idle);const t=any([...alive(G.foes).filter(o=>!(o.born>0)&&inv(o.x,o.y).b<B+6),...G.igloos.filter(i=>i.hp>0&&i.out.length)]),e=CFG.idleMiss;
       if(t){const a=R(-e,e),b=R(-e,e);toss(h,t.x+a*L.x+b*F.x,t.y+a*L.y+b*F.y);h.auto=.3}}
     h.auto=Math.max(0,(h.auto||0)-dt);
     if(level().ice){ // на льду бойца несёт по инерции
@@ -546,7 +544,7 @@ function step(dt){
     if(o.cd<=0&&G.fire<=0&&targets.length&&inv(o.x,o.y).b<B+6){o.wind=shelter(o)?.85:.5;G.fire=Math.max(1.35,2.9-G.wave*.12);continue}
     if(o.wait>0){o.wait-=dt;o.go=0;continue}
     const dx=o.tx-o.x,dy=o.ty-o.y,l=Math.hypot(dx,dy);
-    if(l<4)o.march=0;if(l<4){if(o.hide&&shelter(o)){o.wait=R(1.5,3.5);o.hide=false}else{if(!o.wait)goal(o);o.wait=R(.2,1.2)}}else{const v=(o.march?Math.max(70,o.speed):o.speed)*dt;o.x+=dx/l*v;o.y+=dy/l*v;o.step+=dt*(6+o.speed/14);o.go=1;const a=inv(o.x,o.y).b;unstick(o);if(o.go&&Math.abs(inv(o.x,o.y).b-a)>2&&Math.random()<dt*3)goal(o)}
+    if(l<4)o.march=0;if(l<4){if(o.hide&&shelter(o)){o.wait=R(1.5,3.5);o.hide=false}else{if(!o.wait)goal(o);o.wait=R(.2,1.2)}}else{const v=(o.march?Math.max(110,o.speed):o.speed)*dt;o.x+=dx/l*v;o.y+=dy/l*v;o.step+=dt*(6+o.speed/14);o.go=1;const a=inv(o.x,o.y).b;unstick(o);if(o.go&&Math.abs(inv(o.x,o.y).b-a)>2&&Math.random()<dt*3)goal(o)}
   }
   // снежки
   for(const b of G.balls){
@@ -575,8 +573,7 @@ function step(dt){
   for(const p of G.pops){p.l-=dt;p.y-=26*dt}G.pops=G.pops.filter(p=>p.l>0);if(G.say&&(G.say.l-=dt)<=0)G.say=null;
   G.foes=G.foes.filter(o=>o.down<1.5);
   if(!alive(G.heroes).length){if((G.next+=dt)>1)lose()}
-  else if(G.rush<level().waves.length){if(alive(G.foes).length<2&&(G.calm=(G.calm||0)+dt)>.8){G.calm=0;nextRush()}}
-  else if(!alive(G.foes).length&&!G.igloos.some(i=>i.hp>0)){if(!G.next){Sound.win()}if((G.next+=dt)>1.2)win()}
+  else if(!left()){if(!G.next){Sound.win()}if((G.next+=dt)>1.2)win()}
 }
 
 
@@ -871,8 +868,12 @@ function igloo(i){
   // вход
   const e=i.pop>0?2:0;g.fillStyle='#e8e1fb';g.beginPath();g.ellipse(x+7,y+4,15,21+e,0,Math.PI,0);g.lineTo(x+22,y+9);g.lineTo(x-8,y+9);g.fill();g.fillStyle='#fff';g.beginPath();g.ellipse(x+7,y+4,15,21,0,Math.PI,0);g.ellipse(x+7,y+4,11,16,0,0,Math.PI,true);g.fill();
   g.fillStyle='#3a2f63';g.beginPath();g.ellipse(x+7,y+5,10.5,15.5,0,Math.PI,0);g.lineTo(x+17.5,y+9);g.lineTo(x-3.5,y+9);g.fill();
-  if(i.stock){const b=G.t*1.3%4<.15?.2:1;el(x+3.5,y-1,1.8,2.2*b,'#ffe27a');el(x+10.500,y-1,1.8,2.2*b,'#ffe27a')}
-  if(i.hp<i.max)bar(x,y-56,i.hp/i.max);
+  if(i.out?.length||i.stock){const b=G.t*1.3%4<.15?.2:1;el(x+3.5,y-1,1.8,2.2*b,'#ffe27a');el(x+10.500,y-1,1.8,2.2*b,'#ffe27a')}
+  if(i.hp<i.max)bar(x,y-44,i.hp/i.max);
+  if(i.out?.length){ // голова и число: столько ещё выйдет; корона: среди них босс
+    const n=i.out.length,b=i.out.some(q=>CFG.types[q].boss),Y=y-(i.hp<i.max?66:58),t=i.cd<1.2?Math.sin(G.t*30)*1.5:0,w=b?66:50;
+    rr(x-w/2-2+t,Y-14,w+4,28,14,INK);rr(x-w/2+t,Y-12,w,24,12,'#fff');const X=x-w/2+13+t;el(X,Y,8.5,8.5,'#ffcfae');g.fillStyle='#12958c';g.beginPath();g.arc(X,Y-1,8.8,Math.PI,0);g.fill();el(X-3,Y+2,1.2,1.5,INK);el(X+3,Y+2,1.2,1.5,INK);
+    g.font='16px "Dela Gothic One",Rubik,sans-serif';g.textAlign='center';g.fillStyle=INK;g.fillText(n,X+18,Y+6);if(b)poly('#ffc21f',[X+28,Y+6],[X+26.5,Y-5],[X+31.5,Y-1],[X+35,Y-8],[X+38.5,Y-1],[X+43.500,Y-5],[X+42,Y+6])}
 }
 function plow(q){ // снегосос
   const x=q.x,y=q.y,d=q.dir;g.fillStyle=TH.sh;g.beginPath();g.ellipse(x+8,y+8,48,17,-.35,0,TAU);g.fill();
@@ -887,8 +888,6 @@ function bossCard(label){
   for(let i=0;i<14;i++){const a=i*TAU/14+G.t*.4;poly(i%2?'#ffc21f':'#ff8a3c',[0,-50],[Math.cos(a)*120,-50+Math.sin(a)*100],[Math.cos(a+.3)*120,-50+Math.sin(a+.3)*100])}
   g.scale(1.9,1.9);man({...dummy(k),mood:'angry'});g.restore();label(BOSS[k],W/2,y+38,28,'#e0313c');
 }
-// значок новой волны: толпа голов и номер
-function horde(x,y){for(const[a,b,q]of[[-52,4,15],[52,4,15],[-28,-4,18],[28,-4,18],[0,2,22]]){el(x+a,y+b,q+3,q+3,'#fff');el(x+a,y+b,q,q,'#e0313c');for(const d of[-1,1]){line(q*.16,'#fff',[x+a+d*q*.62,y+b-q*.38],[x+a+d*q*.2,y+b-q*.12]);el(x+a+d*q*.36,y+b+q*.12,q*.15,q*.17,'#fff')}line(q*.14,'#fff',[x+a-q*.35,y+b+q*.55],[x+a+q*.35,y+b+q*.55])}}
 function windsock(){const k=G.wind/34,x=W/2,y=104,c='#2b2350';line(3,c,[x,y+20],[x,y-12]);g.fillStyle='#e0313c';g.beginPath();g.moveTo(x,y-12);const e=k*44;g.quadraticCurveTo(x+e*.5,y-14+Math.sin(G.t*9)*3,x+e,y-6+(1-Math.abs(k))*14+Math.sin(G.t*9+1)*3);g.lineTo(x,y+3);g.fill()}
 function bubble(){
   const b=G.say;if(!b)return;const n=b.npc,p=n?npcAt(b.o):b.o;if(!n&&(b.o.hp<=0&&b.o.down>.9)){return}
@@ -984,7 +983,7 @@ function draw(){
   for(const f of G.fly)flyHat(f);if(G.fx)powerFx(G.fx);if(G.wind)windsock();bubble();
   for(const p of G.pops){g.globalAlpha=clamp(p.l*3,0,1);label(p.t,p.x,p.y,16,'#e0313c')}g.globalAlpha=1;
   if(G.mode=='play'){
-    if(G.banner>0){g.globalAlpha=clamp(G.banner*3,0,1);G.bossIn&&G.rush>1?bossCard(label):G.rush>1?horde(W/2,C.y-6):label(G.wave,W/2,C.y+16,64,'#e0313c');g.globalAlpha=1}
+    if(G.banner>0){g.globalAlpha=clamp(G.banner*3,0,1);G.bossIn?bossCard(label):label(G.wave,W/2,C.y+16,64,'#e0313c');g.globalAlpha=1}
   }
 }
 
@@ -1045,9 +1044,12 @@ function box3(x,y,q,col,face,end,rib){ // объёмный подарок с л�
   poly('#fff',A0(-.18,-1,h),A0(.18,-1,h),A0(.18,1,h),A0(-.18,1,h));poly('#fff',A0(-1,-.18,h),A0(-1,.18,h),A0(1,.18,h),A0(1,-.18,h));
   const c=A0(0,0,h);for(const d of[-1,1]){g.save();g.translate(c[0],c[1]-2);g.rotate(d*.55);g.fillStyle=rib;g.beginPath();g.ellipse(d*q*.2,-q*.08,q*.23,q*.13,0,0,TAU);g.fill();g.restore()}el(c[0],c[1]-3,q*.09,q*.08,'#fff')}
 function flyby(){ // по небу: сани с гусями, тарелка или падающая звезда
-  const k=LB.fly/8.500;if(k<0||k>1)return;const x=-150+k*(LB.w+300),y=LB.h*.115+Math.sin(k*9)*9+18;g.save();g.translate(x,y);
-  if(LB.kind==0){for(let i=0;i<3;i++){const X=62+i*27,Y=-4-i*4+Math.sin(LB.t*9+i)*2;line(1.200,'#ffe27a',[14,0],[X,Y]);const f=Math.sin(LB.t*13+i)*8;el(X,Y,10,5,'#fff');line(3,'#fff',[X+8,Y-1],[X+17,Y-6]);el(X+18,Y-7,3,2.600,'#fff');poly('#ff8a3c',[X+20,Y-8],[X+25,Y-6],[X+20,Y-5]);poly('#d5dcf2',[X-5,Y-2],[X+4,Y-2],[X-4,Y-6-f])}
-    g.fillStyle='#e0313c';g.beginPath();g.moveTo(-28,-13);g.quadraticCurveTo(-30,8,-8,8);g.lineTo(14,8);g.quadraticCurveTo(22,6,20,-6);g.lineTo(4,-3);g.lineTo(-14,-3);g.fill();line(2.500,'#ffc21f',[-24,13],[18,13],[25,7]);el(-10,-12,8,8,'#a9713f');el(-4,-20,6.500,6,'#a9713f');el(1,-19,3.500,2.800,'#94602f');el(-3,-21,1,1.200,INK);g.save();g.translate(-5,-20);g.scale(.62,.62);HATS.pom.d('#e0313c','#fff');g.restore();for(let i=1;i<7;i++){g.globalAlpha=1-i/7;el(-30-i*11,2+Math.sin(LB.t*6+i)*4,2,2,'#ffe27a')}}
+  const k=LB.fly/8.500;if(k<0||k>1)return;const x=-150+k*(LB.w+300),y=LB.h*.12+Math.sin(k*9)*8+30;g.save();g.translate(x,y);
+  if(LB.kind==0){for(let i=0;i<3;i++){const X=66+i*30,Y=2-i*5+Math.sin(LB.t*9+i)*2;line(1.400,'#ffe27a',[28,4],[X,Y]);const f=Math.sin(LB.t*13+i)*8;el(X,Y,10,5,'#fff');line(3,'#fff',[X+8,Y-1],[X+17,Y-6]);el(X+18,Y-7,3,2.600,'#fff');poly('#ff8a3c',[X+20,Y-8],[X+25,Y-6],[X+20,Y-5]);poly('#d5dcf2',[X-5,Y-2],[X+4,Y-2],[X-4,Y-6-f])}
+    // капибара: большая морда, мандарин на голове, красный шарф
+    g.save();g.translate(-10,34);g.scale(1.25,1.25);heads({k:'capy',coat:'#c98d55',dark:'#7f5230',hat:'#ff9a2e'});rr(-11,-32,22,6,3,'#e0313c');rr(-15,-31,6,13,3,'#e0313c');g.restore();
+    g.fillStyle='#b31f35';g.beginPath();g.moveTo(-36,-16);g.quadraticCurveTo(-38,18,-12,18);g.lineTo(20,18);g.quadraticCurveTo(32,15,29,-5);g.quadraticCurveTo(24,5,10,3);g.lineTo(-20,3);g.quadraticCurveTo(-28,1,-28,-15);g.fill();line(3,'#ffc21f',[-34,-16],[-27,3],[10,3],[28,-4]);el(-4,11,4,4,'#ffc21f');line(3,'#ffc21f',[-32,25],[24,25],[33,17]);line(2,'#ffc21f',[-18,18],[-18,25]);line(2,'#ffc21f',[12,18],[12,25]);
+    for(let i=1;i<7;i++){g.globalAlpha=1-i/7;el(-42-i*12,14+Math.sin(LB.t*6+i)*4,2.4,2.4,'#ffe27a')}}
   else if(LB.kind==1){g.scale(1.500,1.500);g.translate(0,18);HATS.ufo.d()}
   else{g.globalAlpha=1;const X=k*160;for(let i=0;i<9;i++){g.globalAlpha=1-i/9;el(X-i*9,i*-3.500+X*.33,3.600-i*.34,3.600-i*.34,'#fff3c9')}}
   g.restore();g.globalAlpha=1}
