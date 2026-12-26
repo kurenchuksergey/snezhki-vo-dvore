@@ -50,7 +50,6 @@ const SKINS={
   dino:  {name:'Динозавр',pow:'Топот',cost:10000,coat:'#4fb06a',dark:'#2f8450',hat:'#ff8a3c',st:null},
   robot: {name:'Робот',  pow:'Очередь',cost:15000,coat:'#a5b4cb',dark:'#74839f',hat:'#5b93d6',st:null}
 };
-const skin=()=>SKINS[S().skin]?S().skin:'red';
 
 /* ---------- Мир и размеры ---------- */
 let sc=1,W=400,H=700,bg=null,TH=THEMES.day;
@@ -211,44 +210,44 @@ function unstick(o){
   for(const w of G.walls){const e=inv(w.x,w.y),d=m.b-e.b,t=(m.a-e.a+w.w/2)/w.w;
     if(Math.abs(d)<13&&t>0&&t<1&&w.col[Math.floor(t*w.n)]>0){const p=at(m.a,e.b+(d<0?-13:13));o.x=p.x;o.y=p.y;return}}
 }
-function hero(i){return{team:0,i,...at(A*(level().slots[i>1?1:0]?.[0]??[-.6,0,.6][i])*(i==1?0:1)+(i==1?-level().slots.reduce((s,q)=>s+q[0],0)*A*.4:0),i==1?HB-78:HB-26-(level().slots[i>1?1:0]?.[1]||0)),inv:0,hp:CFG.heroHp,max:CFG.heroHp,look:{hair:['#8a4b22','#3b2a24','#e3a548'][i],hat:0},size:1.08,skin:skin(),coat:SKINS[skin()].coat,dark:SKINS[skin()].dark,hat:SKINS[skin()].hat,idle:R(1,3),step:0,stun:0,reload:0,charge:0,held:false,arm:0,down:0,flash:0}}
+function hero(i,k='red'){const own=k!='red',hp=CFG.heroHp+(own?1:0);return{team:0,i,...at(A*(level().slots[i>1?1:0]?.[0]??[-.6,0,.6][i])*(i==1?0:1)+(i==1?-level().slots.reduce((s,q)=>s+q[0],0)*A*.4:0),i==1?HB-78:HB-26-(level().slots[i>1?1:0]?.[1]||0)),inv:0,hp,max:hp,ult:.5,look:{hair:['#8a4b22','#3b2a24','#e3a548'][i],hat:0},size:1.08,skin:k,coat:SKINS[k].coat,dark:SKINS[k].dark,hat:SKINS[k].hat,idle:R(1,3),step:0,stun:0,reload:0,charge:0,held:false,arm:0,down:0,flash:0}}
 // у каждого своё лицо
 const face=k=>({skin:any(['#ffcfae','#f6bd95','#ffe0c8','#d99a6c','#a86f48']),hair:any(['#3b2a24','#8a4b22','#e3a548','#c2452d','#6b6f86']),cut:R(0,3)|0,eyes:R(0,4)|0,brow:R(0,3)|0,nose:R(0,3)|0,extra:k=='big'?any(['beard','stache','beard']):any(['','','freckles','plaster','tooth','braces']),hat:hatFor(k)});
 const bossFace=k=>dummy(k).look;
 function foe(k){const t=CFG.types[k];return{team:1,k,...t,look:t.boss?bossFace(k):face(k),max:t.hp,...at(R(-A,A),B+R(34,60)),tx:0,ty:0,wait:0,step:0,stun:0,arm:0,wind:0,cd:R(1.4,4),down:0,flash:0,born:R(0,1.6)}}
-function goal(o){
+function goal(o,run){ // run: стенку разбили, бежит к ближайшему целому укрытию
   let p=null;o.hide=false;
   if(o.k=='penguin'){o.side=-(o.side||1);const q=at(A*.8*o.side,EB+(B-EB)*(o.side>0?.75:.3));o.tx=clamp(q.x,20,W-20);o.ty=q.y;return}
-  if(!o.boss&&Math.random()<(o.k=='big'?.3:.62)){ // бежит к свободному месту за целым столбиком
+  if(run||!o.boss&&Math.random()<(o.k=='big'?.3:.62)){ // бежит к свободному месту за целым столбиком
     const spots=[];
     for(const w of G.walls)if(w.team){const e=inv(w.x,w.y);for(let i=0;i<w.n;i++)if(w.col[i]>0){const q=at(e.a+(i+.5)*w.w/w.n-w.w/2,e.b+R(18,28));
       if(!G.foes.some(f=>f!=o&&f.hp>0&&Math.hypot(f.tx-q.x,f.ty-q.y)<17))spots.push(q)}}
-    if(spots.length){p=spots[Math.random()*spots.length|0];o.hide=true}
+    if(spots.length){p=run?spots.reduce((a,q)=>Math.hypot(q.x-o.x,q.y-o.y)<Math.hypot(a.x-o.x,a.y-o.y)?q:a):any(spots);o.hide=true}
   }
   p=p||at(R(-A,A),o.k=='fast'?R(EB-26,B):R(EB+22,B));o.tx=clamp(p.x,14,W-14);o.ty=p.y}
 // отряд: потерянный на уровне боец не идёт дальше. Вернуть его можно двумя способами: переиграть тот уровень
 // (на нём выходишь прежним составом) или купить нового. lost[уровень] = с каким составом туда вошли
-const crewSize=n=>skin()=='red'?clamp(Math.max(S().team,S().lost[n]||0),1,3):3;
-const crewSlots=()=>[[],[0],[0,2],[0,1,2]][crewSize(G.wave)];
-const crewIcons=n=>'<span class="crew" role="img" aria-label="Бойцов: '+n+' из 3">'+[0,1,2].map(i=>'<img src="'+icon('skin-'+skin())+'" alt="" class="'+(i<n?'':'gone')+'">').join('')+'</span>';
+const squad=()=>S().squad.filter(k=>SKINS[k]).slice(0,3), room=()=>3-squad().length; // герои в отряде и сколько мест осталось обычным
+const roster=n=>[...squad(),...Array(clamp(Math.max(S().team,S().lost[n]||0),squad().length?0:1,room())).fill('red')];
+const crewIcons=n=>{const a=roster(n);return'<span class="crew" role="img" aria-label="Бойцов: '+a.length+' из 3">'+[0,1,2].map(i=>'<img src="'+icon('skin-'+(a[i]||'red'))+'" alt="" class="'+(a[i]?'':'gone')+'">').join('')+'</span>'};
 // враг либо стоит на поле с начала боя, либо по одному выходит из иглу. Больше они ниоткуда не берутся
 const kinds=l=>[...new Set([...Object.keys(l.start),...(l.igloos||[]).flatMap(i=>i[2])])];
 const left=()=>alive(G.foes).length+G.igloos.reduce((a,i)=>a+(i.hp>0?i.out.length:0),0);
 function leave(i){ // следующий в очереди выходит из двери
-  const k=i.out.shift(),o=foe(k);o.born=0;o.x=i.x-F.x*20+7;o.y=i.y-F.y*20;o.cd=R(1.5,3);goal(o);G.foes.push(o);i.pop=.6;i.cd=CFG.iglooEvery;sfx.land();
+  const k=i.out.shift(),o=foe(k);o.born=0;o.x=i.x-F.x*20+7;o.y=i.y-F.y*20;o.cd=R(1.5,3);goal(o);G.foes.push(o);i.pop=.6;i.cd=i.per=CFG.iglooEvery;sfx.land();
   if(o.boss){G.bossIn=k;G.banner=2.4;Sound.win();buzz('medium')}hud();
 }
 function startLevel(n){
   G.wave=pick=n;G.mode='play';Sound.battle(true);G.calm=0;const lv=level(),d=S();G.loot=[];G.fresh=[];G.picked=0;G.sweep=null;G.newBoss=null;
-  layout();G.heroes=crewSlots().map(hero);G.balls=[];G.foes=[];G.bits=[];G.pops=[];G.hats=[];G.say=null;G.talk=1.5;G.banner=2;G.ult=.5;G.fx=null;G.volley=0;G.fire=1.6;G.next=0;held.clear();
-  if(d.tea){for(const h of G.heroes)h.hp=h.max=CFG.heroHp+1;d.tea=0;Save.put()}
+  layout();{const a=roster(n),pos=[[],[0],[0,2],[0,1,2]][a.length];G.heroes=a.map((k,i)=>hero(pos[i],k))}G.balls=[];G.foes=[];G.bits=[];G.pops=[];G.hats=[];G.say=null;G.talk=1.5;G.banner=2;G.fx=null;G.volley=0;G.fire=1.6;G.next=0;held.clear();
+  if(d.tea){for(const h of G.heroes)h.hp=++h.max;d.tea=0;Save.put()}
   setWalls();
-  G.igloos=(lv.igloos||[]).map(([a,b,out],i)=>({...at(A*a,EB+(B-40-EB)*b),hp:CFG.iglooHp,max:CFG.iglooHp,out:[...out],cd:5+i*2.5,hit:0}));G.bossIn=null;
+  G.igloos=(lv.igloos||[]).map(([a,b,out],i)=>({...at(A*a,EB+(B-40-EB)*b),hp:CFG.iglooHp,max:CFG.iglooHp,out:[...out],cd:5+i*2.5,per:5+i*2.5,hit:0}));G.bossIn=null;
   G.plow=lv.plow?{a:-A*2.6,dir:1,wait:4,x:-99,y:-99}:null;
   G.npcs=[lv.npc,lv.npc2].filter(Boolean).map((k,i)=>({...makeNpc(k),t:0,egg:n-1+i*LEVELS.length}));
   for(const k in lv.start)for(let j=0;j<lv.start[k];j++){const o=foe(k);o.born=0;goal(o);o.x=o.tx;o.y=o.ty;o.cd=R(2.5,5.5);G.foes.push(o)} // сразу на местах
   hud();G.mode='play';$('ov').hidden=true;$('map').hidden=true;$('hud').hidden=false;
-  const p=skin();$('ult').hidden=p=='red';if(p!='red'){$('ult').innerHTML=img('pow-'+p);$('ult').setAttribute('aria-label','Суперсила: '+SKINS[p].pow);ultUI()}
+  ultBar();
 }
 function hud(){$('wv').textContent=G.wave;$('rush').textContent=G.mode=='map'?'':left();$('sc').textContent=G.picked||0}
 const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.2 1.2-6.5L2.500 9.500l6.600-.9z"/></svg>';
@@ -304,7 +303,7 @@ function card(top,go,onG,alt,onA,withShop){
   b($('go'),go);$('alt').hidden=!alt;if(alt)b($('alt'),alt);onGo=onG;onAlt=onA;$('buy').hidden=!withShop;$('redo').hidden=true;$('ov').hidden=false;wireLoot();badge();
 }
 // красная точка на ларьке: на что-то уже хватает
-function badge(){const d=S(),c=d.coins,u=d.up,w=CFG.wallCost[u.wall],q=CFG.gunCost[u.gun],on=w<=c||q<=c||(d.team<3&&skin()=='red'&&CFG.crewCost<=c)||Object.entries(SKINS).some(([k,s])=>s.cost&&s.cost<=c&&!d.own.includes(k));
+function badge(){const d=S(),c=d.coins,u=d.up,w=CFG.wallCost[u.wall],q=CFG.gunCost[u.gun],on=w<=c||q<=c||(d.team<room()&&CFG.crewCost<=c)||Object.entries(SKINS).some(([k,s])=>s.cost&&s.cost<=c&&!d.own.includes(k));
   for(const e of document.querySelectorAll('.stallbtn'))e.classList.toggle('dot',!!on)}
 function pause(){if(G.mode!='play')return;G.mode='pause';drop();card('',['play','Продолжить'],()=>{G.mode='play';$('ov').hidden=true},['map','На карту'],()=>travel(0,openMap))}
 // звёзды = доля оставшегося здоровья отряда; лишняя жизнь от чая прощает одно попадание
@@ -312,16 +311,16 @@ const rate=()=>3*G.heroes.reduce((a,h)=>a+clamp(h.hp,0,CFG.heroHp),0)/(G.heroes.
 // почему столько звёзд: каждый боец и его оставшиеся жизни
 const report=()=>'<div class="report">'+G.heroes.map(h=>'<div role="img" aria-label="Жизни: '+Math.max(0,h.hp)+' из '+h.max+'"><img src="'+icon('skin-'+h.skin)+'" alt="" class="'+(h.hp>0?'':'gone')+'"><span>'+Array.from({length:h.max},(_,i)=>'<i class="'+(i<h.hp?'on':'')+'">'+I.hp+'</i>').join('')+'</span></div>').join('')+'</div>';
 function win(){
-  const d=S(),n=rate(),i=G.wave-1,was=G.heroes.length,now=alive(G.heroes).length,again=(d.st[i]||0)>0,last=G.wave==LEVELS.length;
-  if(skin()=='red'){ // повтор пройденного уровня может только вернуть бойцов, но не отнять
-    d.team=again?Math.max(d.team,now):now;if(now<was)d.lost[G.wave]=Math.max(was,d.lost[G.wave]||0);else delete d.lost[G.wave];if(d.team>2)d.lost={}}
-  d.st[i]=Math.max(d.st[i]||0,n);d.lv=Math.max(d.lv,Math.min(LEVELS.length,G.wave+1));if(!d.lost[G.wave])pick=Math.min(LEVELS.length,G.wave+1);Save.put();G.mode='shop';$('ult').hidden=true;drop();
+  const d=S(),n=rate(),i=G.wave-1,reg=G.heroes.filter(h=>h.skin=='red'),was=reg.length,now=alive(reg).length,again=(d.st[i]||0)>0,last=G.wave==LEVELS.length;
+  // теряются только обычные бойцы, герои возвращаются всегда. Повтор пройденного уровня может вернуть бойцов, но не отнять
+  d.team=again?Math.max(d.team,now):now;if(now<was)d.lost[G.wave]=Math.max(was,d.lost[G.wave]||0);else delete d.lost[G.wave];if(d.team>=room())d.lost={};
+  d.st[i]=Math.max(d.st[i]||0,n);d.lv=Math.max(d.lv,Math.min(LEVELS.length,G.wave+1));if(!d.lost[G.wave])pick=Math.min(LEVELS.length,G.wave+1);Save.put();G.mode='shop';$('ults').hidden=true;drop();
   card((G.newBoss?'<div class="reveal"><img src="'+icon(G.newBoss)+'" alt=""><h2>'+BOSS[G.newBoss]+'</h2></div>':'')+'<div class="sum">'+stars(n)+report()+'</div>'+lootBox(),last?['map','На карту']:['play','Следующий уровень'],last?()=>travel(0,openMap):()=>travel(0,()=>startLevel(G.wave+1)),last?null:['map','На карту'],()=>travel(0,openMap),1);
   if(d.lost[G.wave]){$('redo').hidden=false;$('redo').innerHTML=I.again+'<img src="'+icon('skin-red')+'" alt="">'} // потерял бойца: предлагаем переиграть и вернуть
 }
 // проиграл: ничего не теряешь, уровень можно начать снова тем же составом
 function lose(){
-  G.mode='over';$('ult').hidden=true;drop();Save.put();
+  G.mode='over';$('ults').hidden=true;drop();Save.put();
   card('<div class="lose">'+img('lose','Поражение')+'</div>'+lootBox(),['again','Ещё раз'],()=>travel(0,()=>startLevel(G.wave)),['map','На карту'],()=>travel(0,openMap),1);
   try{tg?.HapticFeedback?.notificationOccurred('error')}catch(e){}
 }
@@ -353,21 +352,22 @@ function scene(k){
 let shopBack=null;
 function openShop(back){shopBack=back;$('store').hidden=false;$('list').scrollTop=0;shop()}
 function shop(){
-  const d=S(),u=d.up,cur=skin(),pips=n=>'<span class="pips">'+[0,1,2,3,4].map(i=>'<i class="'+(i<n?'on':'')+'"></i>').join('')+'</span>';
+  const d=S(),u=d.up,pips=n=>'<span class="pips">'+[0,1,2,3,4].map(i=>'<i class="'+(i<n?'on':'')+'"></i>').join('')+'</span>';
   const price=(id,c,label)=>'<button id="'+id+'" class="price"'+(c>d.coins?' disabled':'')+' aria-label="'+label+', цена '+c+'">'+(c>d.coins?I.lock:'')+c+I.coin+'</button>';
   const item=(k,name,mid,btn,cls='')=>'<article class="'+cls+'"><img src="'+scene(k)+'" alt=""><div><h3>'+name+'</h3>'+mid+btn+'</div></article>';
   const done='<span class="done">'+I.yes+'</span>',w=CFG.wallCost[u.wall],q=CFG.gunCost[u.gun];
   const wl='wall'+Math.min(5,u.wall+1);
   const bag=stock();
-  let h=(bag.length?item('hats','Шапки','<span class="once">×'+bag.length+'</span>','<button id="sellall" class="price sell" aria-label="Продать все шапки за '+worth(bag)+'"><small>Продать шапки</small><span>+'+worth(bag)+I.coin+'</span></button>'):'')+item('crew','Боец','<span class="pips">'+[0,1,2].map(i=>'<i class="'+(i<d.team?'on':'')+'"></i>').join('')+'</span>',d.team<3?price('buy-crew',CFG.crewCost,'Новый боец'):done)+item(wl,'Стенка',pips(u.wall),w?price('buy-wall',w,'Стенка'):done)+item('gun','Пушка',pips(u.gun)+'<span class="ammo" role="img" aria-label="Снежков на бой: '+CFG.gunAmmo[Math.min(4,u.gun)]+'">'+'<i></i>'.repeat(CFG.gunAmmo[Math.min(4,u.gun)])+'</span>',q?price('buy-gun',q,'Пушка'):done)+item('tea','Чай','<span class="once">на 1 бой</span>',d.tea?done:price('buy-tea',CFG.teaCost,'Чай, плюс жизнь'));
+  let h=(bag.length?item('hats','Шапки','<span class="once">×'+bag.length+'</span>','<button id="sellall" class="price sell" aria-label="Продать все шапки за '+worth(bag)+'"><small>Продать шапки</small><span>+'+worth(bag)+I.coin+'</span></button>'):'')+item('crew','Боец','<span class="pips">'+Array.from({length:room()},(_,i)=>'<i class="'+(i<d.team?'on':'')+'"></i>').join('')+'</span>',d.team<room()?price('buy-crew',CFG.crewCost,'Новый боец'):done)+item(wl,'Стенка',pips(u.wall),w?price('buy-wall',w,'Стенка'):done)+item('gun','Пушка',pips(u.gun)+'<span class="ammo" role="img" aria-label="Снежков на бой: '+CFG.gunAmmo[Math.min(4,u.gun)]+'">'+'<i></i>'.repeat(CFG.gunAmmo[Math.min(4,u.gun)])+'</span>',q?price('buy-gun',q,'Пушка'):done)+item('tea','Чай','<span class="once">на 1 бой</span>',d.tea?done:price('buy-tea',CFG.teaCost,'Чай, плюс жизнь'));
   h+='<h2>Герои</h2>';
-  for(const k in SKINS){const v=SKINS[k],own=!v.cost||d.own.includes(k);if(k=='red'&&!d.own.length)continue;
-    h+=item(k,v.name,v.pow?'<span class="pow"><img src="'+icon('pow-'+k)+'" alt="">'+v.pow+'</span>':'',k==cur?done:own?'<button id="wear-'+k+'" class="price wear" aria-label="Выбрать: '+v.name+'">'+I.play+'</button>':price('skin-'+k,v.cost,v.name),k==cur?'cur':'')}
+  for(const k in SKINS){if(k=='red')continue;const v=SKINS[k],own=d.own.includes(k),on=squad().includes(k);
+    h+=item(k,v.name,'<span class="pow"><img src="'+icon('pow-'+k)+'" alt="">'+v.pow+'</span>',own?'<button id="wear-'+k+'" class="price '+(on?'in':'wear')+'" aria-pressed="'+on+'">'+(on?I.yes+'В отряде':'Взять')+'</button>':price('skin-'+k,v.cost,v.name),on?'cur':'')}
   $('list').innerHTML=h;$('cash').textContent=d.coins;
   if($('sellall'))$('sellall').onclick=()=>{sell(stock());if($('sell')){G.loot=[];$('sell').remove();$('txt').querySelector('.hats')?.classList.add('sold')}shop()};
   const paid=()=>{Save.put();Sound.buy();hud();shop()},on=(id,c,f)=>{const e=$(id);if(e)e.onclick=()=>{if(d.coins<c)return;d.coins-=c;f();paid()}};
-  on('buy-crew',CFG.crewCost,()=>{d.team=Math.min(3,d.team+1);if(d.team>2)d.lost={}});on('buy-wall',w,()=>u.wall++);on('buy-gun',q,()=>u.gun++);on('buy-tea',CFG.teaCost,()=>d.tea=1);
-  for(const k in SKINS){on('skin-'+k,SKINS[k].cost,()=>{d.own.push(k);d.skin=k});on('wear-'+k,0,()=>d.skin=k)}
+  on('buy-crew',CFG.crewCost,()=>{d.team=Math.min(3,d.team+1);if(d.team>=room())d.lost={}});on('buy-wall',w,()=>u.wall++);on('buy-gun',q,()=>u.gun++);on('buy-tea',CFG.teaCost,()=>d.tea=1);
+  for(const k in SKINS){const join=()=>d.squad=[...squad().slice(room()?0:1),k]; // мест три: четвёртый герой сменяет первого
+    on('skin-'+k,SKINS[k].cost,()=>{d.own.push(k);join()});on('wear-'+k,0,()=>squad().includes(k)?d.squad=squad().filter(q=>q!=k):join())}
 }
 /* ---------- Вики: числа берутся прямо из CFG ---------- */
 const WIKI={kid:['Дворовый','Кидает как умеет'],fast:['Шустрый','Бегает, но мажет'],big:['Здоровяк','Крошит стенки'],goose:['Гусь','Поймай, если сможешь'],fan:['Воздухан','Обещает, но не попадает'],puff:['Пухан','Сдувается от снежка'],capy:['Капибара','Почти не кружится голова'],penguin:['Пингвин-нигилист','Просто идёт к горе'],skel:['Скелет со щитом','Открыт, пока стучит'],sucker:['Пухосос','Всосёт и выплюнет'],six:['Сикс-севен','Кидает по два'],cat:['Котость','Роняет твои стенки'],bigfan:['Мегавоздухан','Сдувает снежки'],igloo:['Иглу','Выпускает врагов'],plow:['Снегосос','Глотает снежки']};
@@ -408,7 +408,7 @@ const HUE=['#ff4d57','#ffc21f','#43b9f0','#ff7ac0'];
 let pick=1;
 function openMap(){
   if(G.loot.length)Save.put();G.loot=[];
-  $('ult').hidden=true;G.mode='map';Sound.battle(false);drop();$('ov').hidden=true;$('store').hidden=true;$('wiki').hidden=true;$('hud').hidden=true;$('map').hidden=false;pick=clamp(pick,1,S().lv);drawMap();LB.bg=null;
+  $('ults').hidden=true;G.mode='map';Sound.battle(false);drop();$('ov').hidden=true;$('store').hidden=true;$('wiki').hidden=true;$('hud').hidden=true;$('map').hidden=false;pick=clamp(pick,1,S().lv);drawMap();LB.bg=null;
 }
 function drawMap(sure){
   const d=S(),pts=BULBS.slice(0,LEVELS.length);
@@ -417,13 +417,13 @@ function drawMap(sure){
   $('trail').innerHTML='<path class="base" d="'+wire([...pts,[50,9]])+'"/><path class="done" d="'+wire(pts.slice(0,d.lv))+'"/>';
   $('top').classList.toggle('on',(d.st[LEVELS.length-1]||0)>0);
   $('nodes').innerHTML=LEVELS.map((l,i)=>{const n=i+1,p=pts[i],lock=n>d.lv,st=d.st[i]||0;
-    return'<button id="lv'+n+'" class="'+(n==pick?'cur ':'')+(lock?'lock':st?'lit':'next')+'" style="left:'+p[0]+'%;top:'+p[1]+'%;--c:'+HUE[i%4]+'"'+(lock?' disabled':'')+' aria-label="Уровень '+n+', '+l.name+(lock?', закрыт':'')+'">'+(kinds(l).some(k=>BOSS[k])?'<svg class="bossmark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19 2.500 7l5.500 4.500L12 4l4 7.500L21.500 7 20 19z"/></svg>':'')+(d.lost[n]&&d.team<3&&skin()=='red'?'<img class="back" src="'+icon('skin-red')+'" alt="Здесь можно вернуть бойца">':'')+'<b>'+n+'</b>'+(st?stars(st):'')+'</button>'}).join('');
+    return'<button id="lv'+n+'" class="'+(n==pick?'cur ':'')+(lock?'lock':st?'lit':'next')+'" style="left:'+p[0]+'%;top:'+p[1]+'%;--c:'+HUE[i%4]+'"'+(lock?' disabled':'')+' aria-label="Уровень '+n+', '+l.name+(lock?', закрыт':'')+'">'+(kinds(l).some(k=>BOSS[k])?'<svg class="bossmark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19 2.500 7l5.500 4.500L12 4l4 7.500L21.500 7 20 19z"/></svg>':'')+(d.lost[n]&&d.team<room()?'<img class="back" src="'+icon('skin-red')+'" alt="Здесь можно вернуть бойца">':'')+'<b>'+n+'</b>'+(st?stars(st):'')+'</button>'}).join('');
   LEVELS.forEach((_,i)=>$('lv'+(i+1)).onclick=()=>{pick=i+1;drawMap()});
   const l=LEVELS[pick-1],sh=$('sheet');$('purse').textContent=d.coins;
   if(sure){sh.innerHTML='<p class="ask">Начать заново?</p><div class="row"><button id="no" aria-label="Нет, оставить прогресс">'+I.no+'</button><button id="yes" class="warn" aria-label="Да, стереть прогресс">'+I.yes+'</button></div>';
     $('no').onclick=()=>drawMap();$('yes').onclick=()=>{Save.reset();pick=1;hud();drawMap()};return}
   const extra=[l.ice&&'ice',l.igloos&&'igloo',l.plow&&'plow',l.wind&&'wind'].filter(Boolean),NAME={kid:'обычные',fast:'шустрые',big:'здоровяки',goose:'гуси',fan:'воздуханы',puff:'пуханы',capy:'капибары',ice:'лёд',igloo:'иглу',plow:'снегосос',wind:'ветер'};
-  sh.innerHTML='<div class="who" aria-label="'+l.name+'">'+crewIcons(crewSize(pick))+'<u></u>'+kinds(l).map(k=>'<span class="'+(BOSS[k]&&!d.boss.includes(k)?'dark':'')+'">'+img(k,BOSS[k]?'босс':NAME[k])+'</span>').join('')+extra.map(k=>'<span class="ex">'+img(k,NAME[k])+'</span>').join('')+'</div>'
+  sh.innerHTML='<div class="who" aria-label="'+l.name+'">'+crewIcons(pick)+'<u></u>'+kinds(l).map(k=>'<span class="'+(BOSS[k]&&!d.boss.includes(k)?'dark':'')+'">'+img(k,BOSS[k]?'босс':NAME[k])+'</span>').join('')+extra.map(k=>'<span class="ex">'+img(k,NAME[k])+'</span>').join('')+'</div>'
     +'<div class="acts"><button id="toshop" class="stallbtn" aria-label="Магазин">'+I.stall+'</button><button id="towiki" class="stallbtn" aria-label="Вики: противники">'+I.book+'</button><button id="play" class="main" aria-label="Играть уровень '+pick+'">'+I.play+'<span>'+pick+'</span></button></div>';
   $('play').onclick=()=>{const b=$('lv'+pick).getBoundingClientRect();travel([b.left+b.width/2,b.top+b.height/2],()=>startLevel(pick))};
   $('toshop').onclick=()=>openShop(()=>{drawMap();crew()});$('towiki').onclick=()=>tab(false);badge();$('towiki').classList.remove('dot');
@@ -461,16 +461,18 @@ const POWER={
   oil(){for(const w of G.walls)if(w.team)w.col.forEach((c,i)=>{if(c){w.dmg[i]=w.hp;const p=inv(w.x,w.y),q=at(p.a+(i+.5)*COLW-w.w/2,p.b);smash(w,i,{x:q.x,y:q.y,z:c*w.bh,r:5})}});for(const o of alive(G.foes))o.stun=Math.max(o.stun,1.6)},
   capy(){for(const h of alive(G.heroes)){h.hp=Math.min(h.max,h.hp+1);h.stun=0;h.inv=h.guard=6;pop(h.x,h.y-70,'+1')}},
   dino(){G.shake=calm?0:.6;for(const o of alive(G.foes))hurt(o,{dmg:1,x:o.x,y:o.y,z:34});for(const i of G.igloos)for(let j=0;j<3&&i.hp>0;j++)hitIgloo(i,{x:i.x+R(-15,15),y:i.y,z:R(15,35)});sfx.crash()},
-  robot(){G.volley=14}
+  robot(h){G.volley=14;G.shooter=h}
 };
-function ult(){if(G.mode!='play'||G.ult<1||skin()=='red')return;G.ult=0;G.fx={k:skin(),t:0};POWER[skin()]();Sound.win();buzz('heavy');ultUI()}
-function ultUI(){const b=$('ult');b.style.setProperty('--k',(G.ult*360|0)+'deg');b.classList.toggle('ready',G.ult>=1)}
+function ult(h){if(G.mode!='play'||G.sweep||!h||h.hp<=0||h.ult<1)return;h.ult=0;G.fx={k:h.skin,t:0};POWER[h.skin](h);Sound.win();buzz('heavy');ultUI()}
+const stars3=()=>G.heroes.filter(h=>POWER[h.skin]);
+function ultBar(){const a=stars3(),u=$('ults');u.hidden=!a.length;u.innerHTML=a.map((h,i)=>'<button id="ult'+i+'" class="ult" aria-label="'+SKINS[h.skin].name+': '+SKINS[h.skin].pow+'">'+img('pow-'+h.skin)+'</button>').join('');a.forEach((h,i)=>$('ult'+i).onclick=()=>ult(h));ultUI()}
+function ultUI(){stars3().forEach((h,i)=>{const b=$('ult'+i);if(!b)return;b.style.setProperty('--k',(h.ult*360|0)+'deg');b.classList.toggle('ready',h.ult>=1&&h.hp>0);b.classList.toggle('dead',h.hp<=0)})}
 function world(dt){
-  if(skin()!='red'&&G.ult<1){G.ult=Math.min(1,G.ult+dt/CFG.ultTime);ultUI()}
+  if(!G.sweep&&stars3().length){for(const h of stars3())if(h.hp>0)h.ult=Math.min(1,h.ult+dt/CFG.ultTime);ultUI()}
   if(G.fx&&(G.fx.t+=dt)>1.1)G.fx=null;
   for(const o of G.foes)o.web=o.stun?Math.max(0,(o.web||0)-dt):0;
   for(const h of G.heroes)h.guard=Math.max(0,(h.guard||0)-dt);
-  if(G.volley>0&&(G.vcd=(G.vcd||0)-dt)<=0){G.vcd=.16;G.volley--;const a=alive(G.foes).filter(o=>!(o.born>0)),t=any(a.filter(o=>!safe(o)))||any(G.igloos.filter(i=>i.hp>0))||any(a),h=any(alive(G.heroes));if(t&&h)toss(h,t.x+R(-9,9)+F.x*8,t.y+R(-9,9)+F.y*8)}
+  if(G.volley>0&&(G.vcd=(G.vcd||0)-dt)<=0){G.vcd=.16;G.volley--;const a=alive(G.foes).filter(o=>!(o.born>0)),t=any(a.filter(o=>!safe(o)))||any(G.igloos.filter(i=>i.hp>0))||any(a),h=G.shooter?.hp>0?G.shooter:any(alive(G.heroes));if(t&&h)toss(h,t.x+R(-9,9)+F.x*8,t.y+R(-9,9)+F.y*8)}
   G.talk=Math.max(0,(G.talk||0)-dt);
   G.wind=level().wind?Math.sin(G.t*.45)*34:0;
   for(const o of G.foes){o.laugh=Math.max(0,(o.laugh||0)-dt);o.ouch=Math.max(0,(o.ouch||0)-dt);
@@ -478,7 +480,7 @@ function world(dt){
   for(const h of G.hats){if(h.rest)continue;h.vz-=300*dt;h.z+=h.vz*dt;h.x+=h.vx*dt;h.y+=h.vy*dt;h.rot+=h.vr*dt;if(h.z<=0){h.z=0;h.x=clamp(h.x,18,W-18);h.y=clamp(h.y,92,H-16);if(h.vz<-50){h.vz*=-.3;h.vx*=.4;h.vy*=.4;h.vr*=.3}else{h.rest=1;h.rot=R(-.35,.35)}}}
   // из иглу выходят по одному; если на поле пусто, ждать не заставляют
   for(const i of G.igloos){i.hit=Math.max(0,i.hit-dt);i.pop=Math.max(0,(i.pop||0)-dt);if(i.hp<=0||!i.out.length)continue;
-    const n=alive(G.foes).length;if(!n)i.cd=Math.min(i.cd,1.2);if(n<CFG.maxFoes&&(i.cd-=dt)<=0)leave(i)}
+    const n=alive(G.foes).length;if(!n)i.cd=Math.min(i.cd,1.2);i.full=n>=CFG.maxFoes;if(!i.full){const was=i.cd;i.cd-=dt;if(was>1&&i.cd<=1)sfx.wall();if(i.cd<=0)leave(i)}}
   // снегосос ездит по дороге между командами и глотает снежки
   const q=G.plow;if(q){q.a+=q.dir*62*dt;const e=A*2.6;if(Math.abs(q.a)>e){q.wait-=dt;q.a=e*Math.sign(q.a);if(q.wait<=0){q.dir=-Math.sign(q.a);q.wait=4}}const p=at(q.a,(EB+HB)/2);q.x=p.x;q.y=p.y}
   for(const n of G.npcs)n.t+=dt;
@@ -539,6 +541,9 @@ function step(dt){
   for(const o of G.foes){
     if(o.hp<=0||o.stun)continue;
     if((o.born-=dt)>0)continue;if(o.boss)bossAct(o,dt);
+    const cover=shelter(o)>0; // сидел на месте, а укрытие исчезло: значит, стенку разбили
+    if(o.cover&&!cover&&!o.boss&&(o.wait>0||o.wind>0)){o.wait=o.wind=0;o.panic=1.8;goal(o,true);say(o,any(['Мой домик!','Ой-ой-ой!','Бежим!','А где стена?!']),1)}
+    o.cover=cover;o.panic=Math.max(0,(o.panic||0)-dt);
     if(o.wind>0){if((o.wind-=dt)<=0){
         const t=targets[Math.random()*targets.length|0];o.wind=0;
         if(t){const e=Math.max(34,82-G.wave*4)*o.aim;for(let j=0;j<(o.shots||1);j++){const a=R(-e,e)+(j?(j-1.5)*110:0),b=R(-e,e*.7)-8;toss(o,t.x+a*L.x+b*F.x,Math.min(H-4,t.y+a*L.y+b*F.y))}
@@ -549,7 +554,7 @@ function step(dt){
     if(o.cd<=0&&G.fire<=0&&targets.length&&inv(o.x,o.y).b<B+6){o.wind=shelter(o)?.85:.5;G.fire=Math.max(1.35,2.9-G.wave*.12);continue}
     if(o.wait>0){o.wait-=dt;o.go=0;continue}
     const dx=o.tx-o.x,dy=o.ty-o.y,l=Math.hypot(dx,dy);
-    if(l<4)o.march=0;if(l<4){if(o.hide&&shelter(o)){o.wait=R(1.5,3.5);o.hide=false}else{if(!o.wait)goal(o);o.wait=R(.2,1.2)}}else{const v=(o.march?Math.max(110,o.speed):o.speed)*dt;o.x+=dx/l*v;o.y+=dy/l*v;o.step+=dt*(6+o.speed/14);o.go=1;const a=inv(o.x,o.y).b;unstick(o);if(o.go&&Math.abs(inv(o.x,o.y).b-a)>2&&Math.random()<dt*3)goal(o)}
+    if(l<4)o.march=0;if(l<4){if(o.hide&&shelter(o)){o.wait=R(1.5,3.5);o.hide=false}else{if(!o.wait)goal(o);o.wait=R(.2,1.2)}}else{const v=(o.march?Math.max(110,o.speed):o.panic>0?Math.max(125,o.speed*1.5):o.speed)*dt;o.x+=dx/l*v;o.y+=dy/l*v;o.step+=dt*(6+o.speed/14);o.go=1;const a=inv(o.x,o.y).b;unstick(o);if(o.go&&Math.abs(inv(o.x,o.y).b-a)>2&&Math.random()<dt*3)goal(o)}
   }
   // снежки
   for(const b of G.balls){
@@ -650,7 +655,7 @@ const HATS={
   goldprop:{n:'Золотой пропеллер',p:800,t:4,d(){dome('#ffc21f',12.500,-3,1.050);dome('#e09a00',5,-3,2.500);rr(-13,-6,26,5,2,'#e09a00');line(2.500,INK,[0,-15],[0,-22]);const k=Math.cos(G.t*18)*17;el(k*.5,-23,Math.abs(k*.5)+1,2.800,'#fff');el(-k*.5,-23,Math.abs(k*.5)+1,2.800,'#ffe9a0');el(0,-23,2.200,2.200,'#e0313c')}},
   crown:{n:'Корона',p:520,t:3,d(){poly('#ffc21f',[-13,-3],[-15,-21],[-7,-13],[0,-26],[7,-13],[15,-21],[13,-3]);poly('#e09a00',[3,-3],[4,-18],[7,-13],[15,-21],[13,-3]);for(const[x,y]of[[-15,-22],[0,-27],[15,-22]])el(x,y,2.600,2.600,'#fff');rr(-13,-7,26,5,1.500,'#e09a00');for(const[x,c]of[[-7,'#e0313c'],[0,'#43b9f0'],[7,'#3fa35b']])el(x,-4.500,2,2,c)}}
 };
-const dummy=k=>({team:1,npc:1,k,...CFG.types[k],size:1,max:9,x:0,y:0,wait:0,step:0,stun:0,arm:0,wind:0,flash:0,down:0,born:0,duck:0,look:{skin:'#f6bd95',hair:'#3b2a24',cut:0,eyes:0,brow:1,nose:2,extra:'',hat:BHAT[k]}});
+const dummy=k=>({team:1,npc:1,k,...CFG.types[k],size:1,hp:9,max:9,x:0,y:0,wait:0,step:0,stun:0,arm:0,wind:0,flash:0,down:0,born:0,duck:0,look:{skin:'#f6bd95',hair:'#3b2a24',cut:0,eyes:0,brow:1,nose:2,extra:'',hat:BHAT[k]}});
 // шансы: сначала каста, внутри касты дешёвые чаще дорогих. Одинаковы на всех уровнях, их же видит игрок в альбоме
 const CASTE=[null,{n:'Обычные',q:.70},{n:'Редкие',q:.24},{n:'Эпические',q:.06},{n:'Особые',q:0}];
 // именные шапки: только у своего хозяина, вместо шанса вопросик
@@ -694,7 +699,7 @@ function wireLoot(){const b=$('sell');if(b)b.onclick=()=>{const n=sell(G.loot);G
 
 function flyingHat(h){g.save();el(h.x+3,h.y+1,9*h.s,4*h.s,TH.sh);g.translate(h.x,h.y-h.z-2);g.scale(h.s,h.s);g.rotate(h.rot);hatShape(h.st,h.coat,h.hat);g.restore()}
 // лица: настроение решает, что рисовать
-function mood(o){return o.down?'ko':o.ouch>0?'ouch':o.stun?'dizzy':o.fear?'fear':o.wind>0?'angry':o.laugh>0?'laugh':o.hp==1&&o.max>1?'sad':'idle'}
+function mood(o){return o.down?'ko':o.ouch>0?'ouch':o.stun?'dizzy':o.fear||o.panic>0?'fear':o.wind>0?'angry':o.laugh>0?'laugh':o.hp==1&&o.max>1?'sad':'idle'}
 function humanFace(o){
   const k=o.look,m=o.mood||mood(o),eye=(x)=>{
     if(m=='ko'){line(1.8,INK,[x-2,-40],[x+2,-36]);line(1.8,INK,[x+2,-40],[x-2,-36])}
@@ -898,11 +903,16 @@ function igloo(i){
   const e=i.pop>0?2:0;g.fillStyle='#e8e1fb';g.beginPath();g.ellipse(x+7,y+4,15,21+e,0,Math.PI,0);g.lineTo(x+22,y+9);g.lineTo(x-8,y+9);g.fill();g.fillStyle='#fff';g.beginPath();g.ellipse(x+7,y+4,15,21,0,Math.PI,0);g.ellipse(x+7,y+4,11,16,0,0,Math.PI,true);g.fill();
   g.fillStyle='#3a2f63';g.beginPath();g.ellipse(x+7,y+5,10.5,15.5,0,Math.PI,0);g.lineTo(x+17.5,y+9);g.lineTo(x-3.5,y+9);g.fill();
   if(i.out?.length||i.stock){const b=G.t*1.3%4<.15?.2:1;el(x+3.5,y-1,1.8,2.2*b,'#ffe27a');el(x+10.500,y-1,1.8,2.2*b,'#ffe27a')}
-  if(i.hp<i.max)bar(x,y-44,i.hp/i.max);
-  if(i.out?.length){ // голова и число: столько ещё выйдет; корона: среди них босс
-    const n=i.out.length,b=i.out.some(q=>CFG.types[q].boss),Y=y-(i.hp<i.max?66:58),t=i.cd<1.2?Math.sin(G.t*30)*1.5:0,w=b?66:50;
-    rr(x-w/2-2+t,Y-14,w+4,28,14,INK);rr(x-w/2+t,Y-12,w,24,12,'#fff');const X=x-w/2+13+t;el(X,Y,8.5,8.5,'#ffcfae');g.fillStyle='#12958c';g.beginPath();g.arc(X,Y-1,8.8,Math.PI,0);g.fill();el(X-3,Y+2,1.2,1.5,INK);el(X+3,Y+2,1.2,1.5,INK);
-    g.font='16px "Dela Gothic One",Rubik,sans-serif';g.textAlign='center';g.fillStyle=INK;g.fillText(n,X+18,Y+6);if(b)poly('#ffc21f',[X+28,Y+6],[X+26.5,Y-5],[X+31.5,Y-1],[X+35,Y-8],[X+38.5,Y-1],[X+43.500,Y-5],[X+42,Y+6])}
+  if(i.hp<i.max){ // прочность: красная, под иглу, с сердцем
+    rr(x-25,y+17,54,9,4.500,INK);rr(x-23,y+19,50,5,2.500,'#fff');rr(x-23,y+19,50*i.hp/i.max,5,2.500,'#ff4d57');heart(x-27,y+21,.95,INK);heart(x-27,y+21,.66,'#ff4d57')}
+  if(i.out?.length){ // над иглу: лицо следующего врага и кольцо до его выхода; число: сколько всего внутри
+    const k=i.out[0],boss=CFG.types[k].boss,n=i.out.length,q=clamp(1-i.cd/(i.per||5),0,1),soon=!i.full&&i.cd<1,X=x+(soon?Math.sin(G.t*45)*1.500:0),Y=y-72,z=soon?1.120+Math.sin(G.t*14)*.07:1;
+    g.save();g.translate(X,Y);g.scale(z,z);poly(INK,[-6,20],[6,20],[0,29]);el(0,0,23.500,23.500,INK);el(0,0,21.500,21.500,'#d9d3ee');
+    g.strokeStyle=i.full?'#a49cc6':soon?'#ff4d57':'#ffc21f';g.lineWidth=5.500;g.beginPath();g.arc(0,0,18.700,-Math.PI/2,-Math.PI/2+TAU*q);g.stroke();el(0,0,15.500,15.500,boss?'#ffe08a':'#fff');
+    g.beginPath();g.arc(0,0,15.500,0,TAU);g.clip();g.translate(-1,boss?22:26);g.scale(boss?.52:.62,boss?.52:.62);man({...dummy(k),mood:soon?'angry':'idle'});g.restore();
+    const t='×'+n;g.font='13px "Dela Gothic One",Rubik,sans-serif';g.textAlign='center';const w=g.measureText(t).width+11;rr(X+13,Y+7,w,19,9.500,'#fff');rr(X+14.500,Y+8.500,w-3,16,8,INK);g.fillStyle='#fff';g.fillText(t,X+13+w/2,Y+21);
+    if(boss)poly('#ffc21f',[X-9,Y-20],[X-11,Y-32],[X-5,Y-27],[X,Y-35],[X+5,Y-27],[X+11,Y-32],[X+9,Y-20]);
+    if(soon){g.globalAlpha=.35+.3*Math.sin(G.t*18);el(x+7,y-1,13,17,'#ff4d57');g.globalAlpha=1}}
 }
 function plow(q){ // снегосос
   const x=q.x,y=q.y,d=q.dir;g.fillStyle=TH.sh;g.beginPath();g.ellipse(x+8,y+8,48,17,-.35,0,TAU);g.fill();
@@ -1064,8 +1074,8 @@ function lobbyLayout(){
   crew();
 }
 function crew(){ // справа твой отряд, слева соперники в шапках из твоей коллекции
-  const n=crewSize(0),k=skin(),y=LB.gy+LB.yh*.62,w=LB.w,mid=w/2,sp=Math.min(46,w*.105),S0={npc:1,wait:0,duck:0,born:0,charge:0};
-  LB.mine=Array.from({length:n},(_,i)=>({...hero(i),...S0,skin:k,bald:0,size:.92,x:mid+Math.min(w*.4,170)-i*sp,y:y+[0,16,-3][i],cd:R(.5,3)}));
+  const a=roster(0),y=LB.gy+LB.yh*.62,w=LB.w,mid=w/2,sp=Math.min(46,w*.105),S0={npc:1,wait:0,duck:0,born:0,charge:0};
+  LB.mine=a.map((k,i)=>({...hero(i,k),...S0,bald:0,size:.92,x:mid+Math.min(w*.4,170)-i*sp,y:y+[0,16,-3][i],cd:R(.5,3)}));
   const have=S().hf.filter(h=>HATS[h]),ks=['kid','fast','puff'];
   LB.foes=[0,1,2].map(i=>{const f=foe(ks[i]);if(have.length)f.look.hat=any(have);else f.look.hat=['pom','ushanka','rooster'][i];return{...f,...S0,npc:1,size:f.size*.92,x:mid-Math.min(w*.4,170)+i*sp,y:y+[2,18,-2][i],cd:R(.5,3)}});
   LB.balls=[];LB.hats=[];LB.bits=[];
@@ -1153,14 +1163,14 @@ cv.addEventListener('pointerup',e=>release(e));cv.addEventListener('pointercance
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('pointerdown',Sound.unlock,true);addEventListener('keydown',Sound.unlock,true);
 $('go').onclick=()=>onGo&&onGo();$('alt').onclick=()=>onAlt&&onAlt();
-$('pau').onclick=pause;$('ult').onclick=ult;$('coins').onclick=()=>openShop(()=>{drawMap();crew()});$('reset').onclick=()=>drawMap(true);$('redo').onclick=()=>travel(0,()=>startLevel(G.wave));$('buy').onclick=()=>openShop(badge);$('back').onclick=()=>{$('store').hidden=true;shopBack?.()};
+$('pau').onclick=pause;$('coins').onclick=()=>openShop(()=>{drawMap();crew()});$('reset').onclick=()=>drawMap(true);$('redo').onclick=()=>travel(0,()=>startLevel(G.wave));$('buy').onclick=()=>openShop(badge);$('back').onclick=()=>{$('store').hidden=true;shopBack?.()};
 $('wback').onclick=()=>{$('wiki').hidden=true};$('tfoe').onclick=()=>tab(false);$('that').onclick=()=>tab(true);
 for(const[id,k]of[['back','back'],['wback','back'],['buy','stall'],['reset','again']])$(id).innerHTML=I[k];
 Sound.mute=store.get('snow.mute')==='1';
 const ms=()=>document.querySelectorAll('.snd').forEach(b=>{b.classList.toggle('off',Sound.mute);b.setAttribute('aria-pressed',!Sound.mute)});
 document.querySelectorAll('.snd').forEach(b=>b.onclick=()=>{Sound.mute=!Sound.mute;store.set('snow.mute',Sound.mute?1:0);ms()});ms();
 document.addEventListener('visibilitychange',()=>document.hidden&&pause());
-addEventListener('keydown',e=>{if(e.code=='Space'&&G.mode=='play'){e.preventDefault();ult()}if(e.code=='KeyP'||e.code=='Escape')pause()});
+addEventListener('keydown',e=>{if(e.code=='Space'&&G.mode=='play'){e.preventDefault();ult(stars3().find(h=>h.ult>=1&&h.hp>0))}if(e.code=='KeyP'||e.code=='Escape')pause()});
 addEventListener('resize',()=>{layout();LB.bg=null});
 
 /* ---------- Запуск ---------- */
