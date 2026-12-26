@@ -18,6 +18,7 @@ const CFG={
   wallCost:[150,300,600,1000,1500],
   gunCost:[200,350,550,800,1100], gunAmmo:[3,4,5,6,8], gunEvery:6, gunSpread:34, gunStun:.35, // снегомёт: снежков на весь бой, пауза между ними, разброс
   coverDepth:42,   // насколько близко к стенке нужно стоять, чтобы она прикрывала
+  stroll:92,       // шаг бойцов, когда собирают шапки
   teaCost:120, crewCost:60, // новый обычный боец взамен выбывшего
   idle:[2.2,4.2], idleMiss:62, // бойцы без пальца кидают сами: раз во сколько секунд и насколько мажут
   ultTime:20, // секунд на зарядку суперсилы
@@ -680,14 +681,14 @@ function collect(id,x,y,o){
 }
 // бой окончен: уцелевшие бегут за шапками и складывают их стопкой на голову. Касание экрана ускоряет
 function sweep(dt){
-  const w=G.sweep;w.t+=dt;const mine=alive(G.heroes),lie=G.hats.filter(h=>h.loot),v=(w.fast?1100:250+lie.length*14)*dt;
-  for(const h of mine){h.go=0;
+  const w=G.sweep;w.t+=dt;const mine=alive(G.heroes),lie=G.hats.filter(h=>h.loot),v=(w.fast?520:CFG.stroll)*dt;
+  for(const h of mine){h.go=0;if(h.bend>0){h.bend-=dt*(w.fast?4:1);continue} // наклонился за шапкой
     if(!h.want||!G.hats.includes(h.want)){h.want=null;let b=1e9;for(const q of lie){if(!q.rest||mine.some(m=>m!=h&&m.want==q))continue;const d=Math.hypot(q.x-h.x,q.y-h.y);if(d<b){b=d;h.want=q}}}
     const q=h.want;if(!q)continue;const dx=q.x-h.x,dy=q.y-h.y,l=Math.hypot(dx,dy);
-    if(l>9){const k=Math.min(1,v/l);h.x+=dx*k;h.y+=dy*k;h.go=1;h.step+=dt*17}
-    else{G.hats=G.hats.filter(e=>e!=q);h.want=null;(h.stack=h.stack||[]).push(q);G.picked++;Sound.play(['b1','b2','b3'][G.picked%3]);puff(q.x,q.y,2,5);hud()}}
-  if(!lie.length){for(const h of mine)h.cheer=1;if((w.end=(w.end||0)+dt)>(w.fast?.35:.9))win()}
-  else if(w.t>9)w.fast=1;
+    if(l>9){const k=Math.min(1,v/l);h.x+=dx*k;h.y+=dy*k;h.go=1;h.step+=dt*(w.fast?17:9)}
+    else{G.hats=G.hats.filter(e=>e!=q);h.want=null;(h.stack=h.stack||[]).push(q);h.bend=.45;G.picked++;Sound.play(['b1','b2','b3'][G.picked%3]);puff(q.x,q.y,2,5);hud()}}
+  if(!lie.length&&!mine.some(h=>h.bend>0)){for(const h of mine)h.cheer=1;if((w.end=(w.end||0)+dt)>(w.fast?.5:1.3))win()}
+  else if(w.t>22)w.fast=1;
 }
 const worth=list=>list.reduce((a,h)=>a+HATS[h].p,0);
 const stock=()=>Object.entries(S().hats).flatMap(([h,n])=>HATS[h]?Array(n).fill(h):[]);
@@ -827,7 +828,7 @@ function man(o){
   const K=o.base||o.k;
   if(o.born>0)return;
   const s=o.size*depth(o.y),back=!o.team,cov=!o.npc&&!o.down&&safe(o),low=cov&&!G.sweep&&shelter(o)<2;
-  o.duck=(o.duck||0)+((low?1:0)-(o.duck||0))*.25;
+  o.duck=(o.duck||0)+((low||o.bend>0?1:0)-(o.duck||0))*.25;
   g.save();g.translate(o.x,o.y);g.scale(s,s*(1-.32*o.duck));
   if(back&&o.held&&!o.npc){g.strokeStyle='#e0313c';g.lineWidth=2.5;g.beginPath();g.ellipse(0,1,21,8,0,0,TAU);g.stroke()}
   el(8,1,18,7,TH.sh);
