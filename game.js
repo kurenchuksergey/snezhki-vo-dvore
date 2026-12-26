@@ -36,12 +36,12 @@ const CFG={
 /* ---------- Герои: облик + суперсила (заряжается сама, запускается кнопкой) ----------
    st: форма шапки (9 мандарин, 3 каска), null = шапки нет */
 const SKINS={
-  red:   {name:'Красные куртки',cost:0,  coat:'#e0313c',dark:'#ab1c35',hat:'#fff',st:0},
-  spider:{name:'Пауки',   pow:'сеть держит всех врагов',cost:2000,coat:'#6d4f8f',dark:'#4a3466',hat:'#ffd23f',st:0},
-  oil:   {name:'Нефть',   pow:'волна нефти крушит стенки',cost:3000,coat:'#2a2736',dark:'#121019',hat:'#ff8a3c',st:3},
-  capy:  {name:'Капибары',pow:'лечит и прикрывает своих',cost:4000,coat:'#a9713f',dark:'#7f5230',hat:'#ff9a2e',st:9},
-  dino:  {name:'Динозавры',pow:'топот бьёт всех сразу',cost:6000,coat:'#4fb06a',dark:'#2f8450',hat:'#ff8a3c',st:null},
-  robot: {name:'Роботы',  pow:'очередь снежков',cost:8000,coat:'#a5b4cb',dark:'#74839f',hat:'#5b93d6',st:null}
+  red:   {name:'Наши',cost:0,  coat:'#e0313c',dark:'#ab1c35',hat:'#fff',st:0},
+  spider:{name:'Паук',   pow:'Паутина',cost:2000,coat:'#6d4f8f',dark:'#4a3466',hat:'#ffd23f',st:0},
+  oil:   {name:'Нефть',   pow:'Волна',cost:3000,coat:'#2a2736',dark:'#121019',hat:'#ff8a3c',st:3},
+  capy:  {name:'Капибара',pow:'Щит',cost:4000,coat:'#a9713f',dark:'#7f5230',hat:'#ff9a2e',st:9},
+  dino:  {name:'Динозавр',pow:'Топот',cost:6000,coat:'#4fb06a',dark:'#2f8450',hat:'#ff8a3c',st:null},
+  robot: {name:'Робот',  pow:'Очередь',cost:8000,coat:'#a5b4cb',dark:'#74839f',hat:'#5b93d6',st:null}
 };
 const skin=()=>SKINS[S().skin]?S().skin:'red';
 
@@ -259,18 +259,24 @@ const heart=(x,y,s,c)=>{g.save();g.translate(x,y);g.scale(s,s);g.fillStyle=c;g.b
 const img=(k,alt)=>'<img src="'+icon(k)+'" alt="'+(alt||'')+'">';
 const I={ // контурные значки кнопок
   play:'<svg viewBox="0 0 24 24" class="fill"><path d="M7 4.500v15l12.500-7.500z"/></svg>',
-  map:'<svg viewBox="0 0 24 24"><path d="M9 4 3 6.500V20l6-2.500 6 2.500 6-2.500V4l-6 2.500zM9 4v13.500M15 6.500V20"/></svg>',
+  map:'<svg viewBox="0 0 24 24"><path d="M12 2.500 7 9.500h2.500L5 15.500h3L4 20.500h16l-4-5h3l-4.500-6H17zM12 20.500v2.500"/></svg>',
   shop:'<svg viewBox="0 0 24 24"><path d="M3 4h3l2.500 11h9.500l2.500-8H7M9.500 19.500v.1M17 19.500v.1"/></svg>',
   again:'<svg viewBox="0 0 24 24"><path d="M4.500 12a7.500 7.500 0 1 0 2.500-5.600L4 9M4 4v5h5"/></svg>',
   no:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   yes:'<svg viewBox="0 0 24 24"><path d="M4.500 12.500 10 18 20 6.500"/></svg>',
   egg:'<svg viewBox="0 0 24 24"><path d="M12 3c4 0 7 6 7 10.500a7 7 0 0 1-14 0C5 9 8 3 12 3zM5.500 12l3-2 3.500 2 3.500-2 3 2"/></svg>',
-  coin:'<svg viewBox="0 0 24 24" class="coin"><circle cx="12" cy="12" r="9.500"/><path d="M12 7v10M7.700 9.500l8.600 5M16.300 9.500l-8.600 5"/></svg>'
+  coin:'<svg viewBox="0 0 24 24" class="coin"><ellipse cx="12" cy="18" rx="9" ry="4"/><ellipse cx="12" cy="14" rx="9" ry="4"/><ellipse cx="12" cy="10" rx="9" ry="4"/><ellipse cx="12" cy="6.500" rx="9" ry="4"/></svg>',
+  back:'<svg viewBox="0 0 24 24"><path d="M14.500 5 7.500 12l7 7"/></svg>',
+  lock:'<svg viewBox="0 0 24 24"><path d="M7.500 11V8a4.500 4.500 0 0 1 9 0v3M5.500 11h13v9h-13z"/></svg>',
+  stall:'<svg viewBox="0 0 48 48" class="stall"><path d="M8 22h32v20H8z" fill="#fff"/><path d="M14 28h12v14H14z" fill="#8a5a3c"/><path d="M30 28h6v7h-6z" fill="#8fd0ee"/><path d="M9 7h30l5 13H4z" fill="#fff"/><path d="M9 7h6l-3 13H4zM21 7h6l1.500 13h-9zM33 7h6l5 13h-8z" fill="#e0313c" stroke="none"/><path d="M9 7h30l5 13a5 5 0 0 1-10 0 5 5 0 0 1-10 0 5 5 0 0 1-10 0 5 5 0 0 1-10 0z"/></svg>'
 };
 function card(top,go,onG,alt,onA,withShop){
   $('txt').innerHTML=top;const b=(e,[k,label])=>{e.innerHTML=I[k];e.setAttribute('aria-label',label)};
-  b($('go'),go);$('alt').hidden=!alt;if(alt)b($('alt'),alt);onGo=onG;onAlt=onA;$('ov').hidden=false;$('shop').innerHTML='';if(withShop)shop();
+  b($('go'),go);$('alt').hidden=!alt;if(alt)b($('alt'),alt);onGo=onG;onAlt=onA;$('buy').hidden=!withShop;$('ov').hidden=false;badge();
 }
+// красная точка на ларьке: на что-то уже хватает
+function badge(){const d=S(),c=d.coins,u=d.up,w=CFG.wallCost[u.wall],q=CFG.gunCost[u.gun],on=w<=c||q<=c||Object.entries(SKINS).some(([k,s])=>s.cost&&s.cost<=c&&!d.own.includes(k));
+  for(const e of document.querySelectorAll('.stallbtn'))e.classList.toggle('dot',!!on)}
 const got=()=>'<div class="got">+'+G.got+I.coin+'</div>';
 function pause(){if(G.mode!='play')return;G.mode='pause';drop();card('',['play','Продолжить'],()=>{G.mode='play';$('ov').hidden=true},['map','На карту'],openMap)}
 function win(){
@@ -283,14 +289,44 @@ function lose(){
   card('<div class="lose">'+img('lose','Поражение')+'</div>'+got(),['again','Ещё раз'],()=>startLevel(G.wave),['map','На карту'],openMap,1);
   try{tg?.HapticFeedback?.notificationOccurred('error')}catch(e){}
 }
-// магазин без слов: картинка, точки уровня, цена
+/* ---------- Магазин: отдельный экран, на каждой картинке видно, что даёт покупка ---------- */
+const scenes={};
+function scene(k){
+  if(scenes[k])return scenes[k];
+  const c=document.createElement('canvas'),keep=[g,TH];c.width=480;c.height=300;g=c.getContext('2d');TH=THEMES.day;g.scale(3,3);
+  const me=(x,y,o)=>man({...hero(1),bald:0,stun:0,skin:'red',...SKINS.red,size:1,x,y,npc:1,held:false,...o}),
+    bad=(x,y,o)=>folk(x,y,{coat:'#12958c',dark:'#0b6d70',...o}),
+    ball=(x,y,q=5)=>{el(x,y,q+1,q+1,'#8f83c9');el(x-.4,y-.5,q,q,'#fff')},
+    fly=(x,y,dx,dy,q)=>{for(let i=1;i<4;i++)line(2.4,['#b9b0e4','#cfc8ee','#e2ddf6'][i-1],[x+dx*(i*9),y+dy*(i*9)],[x+dx*(i*9+5),y+dy*(i*9+5)]);ball(x,y,q)},
+    boom=(x,y)=>{for(let i=0;i<9;i++){const a=i*TAU/9;el(x+Math.cos(a)*(9+i%3*3),y+Math.sin(a)*(8+i%2*4),3.4,3.4,'#c0b6ea');el(x+Math.cos(a)*(9+i%3*3)-.5,y+Math.sin(a)*(8+i%2*4)-.5,2.7,2.7,'#fff')}},
+    H=(x,y,o)=>me(x,y,{skin:k,...SKINS[k],...o});
+  if(k=='wall'){wall(newWall(62,72,'22',1,2,19));me(112,88,{duck:.5});arc(112,64,31,0,TAU,3.5,'#5fe0cf');boom(50,42);fly(38,33,-.6,-.4,6)}
+  else if(k=='gun'){g.save();g.translate(112,88);g.scale(1.15,1.15);gun({x:0,y:0,kick:0});g.restore();fly(76,42,.6,.55);bad(40,72,{mood:'ouch',hatless:1});boom(47,38)}
+  else if(k=='tea'){me(52,88);g.save();g.translate(72,30);g.scale(1.05,1.05);el(31,54,20,5,TH.sh);rr(14,28,30,26,8,'#e0313c');g.strokeStyle='#e0313c';g.lineWidth=5;g.beginPath();g.arc(46,39,7,-1.5,1.5);g.stroke();el(29,29,15,4.5,'#fff');el(29,29.5,12.5,3.2,'#a9592b');for(const x of[23,33])line(3,'#b9b4e6',[x,22],[x+3,17],[x,12],[x+3,7]);g.restore();heart(50,20,1.5,'#e0313c');line(3.4,INK,[27,20],[35,20]);line(3.4,INK,[31,16],[31,24])}
+  else if(k=='red'){me(40,86);me(80,92,{held:0});me(120,86)}
+  else if(k=='spider'){H(116,92,{size:1.25});for(const[x,y]of[[34,62],[66,84]]){bad(x,y,{mood:'fear'});web(x,y-26,25,'#8f7fc4',3);web(x,y-26,25,'#fff',1.8)}line(1.8,'#b9b0e4',[96,58],[82,56]);line(1.8,'#b9b0e4',[96,64],[56,40])}
+  else if(k=='oil'){H(122,92,{size:1.25});g.fillStyle='#1d1b26';g.beginPath();g.moveTo(104,94);g.bezierCurveTo(84,92,86,54,62,46);g.bezierCurveTo(74,58,64,64,56,62);g.bezierCurveTo(66,76,54,82,46,80);g.bezierCurveTo(56,92,76,98,104,94);g.fill();arc(78,78,14,3.3,4.6,3,'#7a4fd0');arc(78,78,9,3.3,4.5,3,'#2fb5c9');
+    for(const[x,y,a,q]of[[26,72,-.4,15],[40,40,.5,13],[18,42,.2,11],[48,64,.9,9]]){g.save();g.translate(x,y);g.rotate(a);rr(-q/2-1,-q/2-1,q+2,q+2,2,'#bfb3e6');rr(-q/2,-q/2,q-2,q-2,2,'#fff');g.restore()}}
+  else if(k=='capy'){H(80,92,{size:1.25});arc(80,60,37,0,TAU,4,'#ffb84a');g.globalAlpha=.18;el(80,60,37,37,'#ffb84a');g.globalAlpha=1;ball(30,34);boom(43,42);ball(134,40);boom(120,46);heart(128,78,1.2,'#e0313c');heart(31,76,1.2,'#e0313c')}
+  else if(k=='dino'){for(let i=0;i<3;i++){g.strokeStyle='#4fb06a';g.lineWidth=3.5-i*.6;g.beginPath();g.ellipse(112,92,22+i*22,9+i*8,0,Math.PI*.7,Math.PI*1.5);g.stroke()}H(118,90,{size:1.35});bad(30,58,{down:.2,hatless:1});bad(62,46,{mood:'ouch',hatless:1})}
+  else if(k=='robot'){H(122,92,{size:1.25});for(const[x,y,q]of[[92,56,6],[72,44,5.5],[78,70,6],[54,58,5]])fly(x,y,.75,.35,q);bad(26,66,{mood:'fear'})}
+  [g,TH]=keep;return scenes[k]=c.toDataURL();
+}
+let shopBack=null;
+function openShop(back){shopBack=back;$('store').hidden=false;$('list').scrollTop=0;shop()}
 function shop(){
-  const d=S(),u=d.up,rows=[['wall','Стенки',CFG.wallCost[u.wall],u.wall,()=>u.wall++],['gun','Снегомёт',CFG.gunCost[u.gun],u.gun,()=>u.gun++],['tea','Горячий чай: плюс жизнь на следующий бой',d.tea?0:CFG.teaCost,-1,()=>d.tea=1]];
-  $('shop').innerHTML='<div class="cash">'+d.coins+I.coin+'</div>'+rows.map(([k,t,c,n])=>'<button id="buy-'+k+'"'+(!c||c>d.coins?' disabled':'')+' class="'+(c?'':'full')+'" aria-label="'+t+(c?', цена '+c:', куплено')+'">'+img(k)+'<span class="pips">'+(n<0?'<svg viewBox="0 0 24 24" class="plus"><path d="M12 5v14M5 12h14"/></svg><svg viewBox="0 0 24 24" class="hp"><path d="M12 20C-2 11 6 2 12 7.500 18 2 26 11 12 20z"/></svg>':[0,1,2,3,4].map(i=>'<i class="'+(i<n?'on':'')+'"></i>').join(''))+'</span><b>'+(c?c+I.coin:I.yes)+'</b></button>').join('');
-  const own=d.own,cur=skin();
-  $('shop').innerHTML+='<div class="skins">'+Object.entries(SKINS).map(([k,s])=>{const o=!s.cost||own.includes(k);return'<button id="skin-'+k+'" class="'+(k==cur?'cur':'')+'"'+(o||s.cost<=d.coins?'':' disabled')+' aria-pressed="'+(k==cur)+'" aria-label="'+s.name+(s.pow?': '+s.pow:'')+(o?'':', цена '+s.cost)+'">'+img('skin-'+k)+(s.pow?'<span class="pw">'+img('pow-'+k)+'</span>':'')+'<b>'+(k==cur?I.yes:o?'':s.cost+I.coin)+'</b></button>'}).join('')+'</div>';
-  for(const k in SKINS)$('skin-'+k).onclick=()=>{const c=SKINS[k].cost;if(c&&!own.includes(k)){if(d.coins<c)return;d.coins-=c;own.push(k)}d.skin=k;Save.put();Sound.buy();hud();const x=$('shop').querySelector('.skins').scrollLeft;shop();$('shop').querySelector('.skins').scrollLeft=x};
-  for(const[k,,c,,f]of rows)$('buy-'+k).onclick=()=>{if(!c||d.coins<c)return;d.coins-=c;f();Save.put();Sound.buy();hud();shop()};
+  const d=S(),u=d.up,cur=skin(),pips=n=>'<span class="pips">'+[0,1,2,3,4].map(i=>'<i class="'+(i<n?'on':'')+'"></i>').join('')+'</span>';
+  const price=(id,c,label)=>'<button id="'+id+'" class="price"'+(c>d.coins?' disabled':'')+' aria-label="'+label+', цена '+c+'">'+(c>d.coins?I.lock:'')+c+I.coin+'</button>';
+  const item=(k,name,mid,btn,cls='')=>'<article class="'+cls+'"><img src="'+scene(k)+'" alt=""><div><h3>'+name+'</h3>'+mid+btn+'</div></article>';
+  const done='<span class="done">'+I.yes+'</span>',w=CFG.wallCost[u.wall],q=CFG.gunCost[u.gun];
+  let h=item('wall','Стенка',pips(u.wall),w?price('buy-wall',w,'Стенка'):done)+item('gun','Пушка',pips(u.gun),q?price('buy-gun',q,'Пушка'):done)+item('tea','Чай','<span class="once">на 1 бой</span>',d.tea?done:price('buy-tea',CFG.teaCost,'Чай, плюс жизнь'));
+  h+='<h2>Герои</h2>';
+  for(const k in SKINS){const v=SKINS[k],own=!v.cost||d.own.includes(k);if(k=='red'&&!d.own.length)continue;
+    h+=item(k,v.name,v.pow?'<span class="pow"><img src="'+icon('pow-'+k)+'" alt="">'+v.pow+'</span>':'',k==cur?done:own?'<button id="wear-'+k+'" class="price wear" aria-label="Выбрать: '+v.name+'">'+I.play+'</button>':price('skin-'+k,v.cost,v.name),k==cur?'cur':'')}
+  $('list').innerHTML=h;$('cash').textContent=d.coins;
+  const paid=()=>{Save.put();Sound.buy();hud();shop()},on=(id,c,f)=>{const e=$(id);if(e)e.onclick=()=>{if(d.coins<c)return;d.coins-=c;f();paid()}};
+  on('buy-wall',w,()=>u.wall++);on('buy-gun',q,()=>u.gun++);on('buy-tea',CFG.teaCost,()=>d.tea=1);
+  for(const k in SKINS){on('skin-'+k,SKINS[k].cost,()=>{d.own.push(k);d.skin=k});on('wear-'+k,0,()=>d.skin=k)}
 }
 function egg(n){
   const d=S(),i=G.wave-1;G.say={o:n,t:n.say,l:3,npc:1};G.talk=3;
@@ -298,31 +334,30 @@ function egg(n){
 }
 
 /* ---------- Карта уровней ---------- */
-// змейка снизу вверх: по три уровня в ряду, ряд = время суток
-const spot=i=>{const row=i/3|0,k=i%3,c=row%2?2-k:k;return{x:17+33*c,y:88-row*25+(k==1?-5:3)}};
+// уровни висят на ёлке лампочками: гирлянда идёт снизу вверх, туда-обратно
+const BULBS=[[16,87],[39,91],[62,91],[84,86],[74,68],[50,72],[27,67],[33,49],[51,53],[68,48],[59,31],[42,29]];
+const HUE=['#ff4d57','#ffc21f','#43b9f0','#ff7ac0'];
 let pick=1;
 function openMap(){
-  $('ult').hidden=true;G.mode='map';drop();$('ov').hidden=true;$('hud').hidden=true;$('map').hidden=false;pick=clamp(pick,1,S().lv);drawMap();
+  $('ult').hidden=true;G.mode='map';drop();$('ov').hidden=true;$('store').hidden=true;$('hud').hidden=true;$('map').hidden=false;pick=clamp(pick,1,S().lv);drawMap();
 }
 function drawMap(sure){
-  const d=S(),pts=LEVELS.map((_,i)=>spot(i));
-  const line=q=>q.map((p,i)=>{if(!i)return'M'+p.x+' '+p.y;const o=q[i-1],v=Math.abs(p.x-o.x)<1;return v?'C'+(o.x<50?o.x-13:o.x+13)+' '+(o.y-6)+' '+(p.x<50?p.x-13:p.x+13)+' '+(p.y+6)+' '+p.x+' '+p.y:'Q'+(o.x+p.x)/2+' '+((o.y+p.y)/2+3)+' '+p.x+' '+p.y}).join('');
-  $('trail').innerHTML='<path class="base" d="'+line(pts)+'"/><path class="done" d="'+line(pts.slice(0,d.lv))+'"/>';
-  $('nodes').innerHTML=LEVELS.map((l,i)=>{const n=i+1,p=pts[i],lock=n>d.lv;
-    return'<button id="lv'+n+'" class="'+l.theme+(n==pick?' cur':'')+(lock?' lock':'')+'" style="left:'+p.x+'%;top:'+p.y+'%"'+(lock?' disabled':'')+' aria-label="Уровень '+n+', '+l.name+(lock?', закрыт':'')+'"><b>'+(lock?'<svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z"/></svg>':n)+'</b>'+(lock?'':stars(d.st[i]||0))+'</button>'}).join('');
+  const d=S(),pts=BULBS.slice(0,LEVELS.length);
+  // плавный провод через все лампочки, провисает между ними
+  const wire=q=>q.map((p,i)=>{if(!i)return'M'+p;const o=q[i-1],turn=Math.abs(p[1]-o[1])>12,x=(o[0]+p[0])/2;return turn&&i<q.length-1?'C'+[o[0]+(o[0]>50?9:-9),o[1]-5,p[0]+(p[0]>50?14:-14),p[1]+6,p[0],p[1]]:'Q'+[x,(o[1]+p[1])/2+4,p[0],p[1]]}).join('');
+  $('trail').innerHTML='<path class="base" d="'+wire([...pts,[50,9]])+'"/><path class="done" d="'+wire(pts.slice(0,d.lv))+'"/>';
+  $('top').classList.toggle('on',(d.st[LEVELS.length-1]||0)>0);
+  $('nodes').innerHTML=LEVELS.map((l,i)=>{const n=i+1,p=pts[i],lock=n>d.lv,st=d.st[i]||0;
+    return'<button id="lv'+n+'" class="'+(n==pick?'cur ':'')+(lock?'lock':st?'lit':'next')+'" style="left:'+p[0]+'%;top:'+p[1]+'%;--c:'+HUE[i%4]+'"'+(lock?' disabled':'')+' aria-label="Уровень '+n+', '+l.name+(lock?', закрыт':'')+'"><b>'+n+'</b>'+(st?stars(st):'')+'</button>'}).join('');
   LEVELS.forEach((_,i)=>$('lv'+(i+1)).onclick=()=>{pick=i+1;drawMap()});
   const l=LEVELS[pick-1],sh=$('sheet');$('purse').textContent=d.coins;
   if(sure){sh.innerHTML='<p class="ask">Начать заново?</p><div class="row"><button id="no" aria-label="Нет, оставить прогресс">'+I.no+'</button><button id="yes" class="warn" aria-label="Да, стереть прогресс">'+I.yes+'</button></div>';
     $('no').onclick=()=>drawMap();$('yes').onclick=()=>{Save.reset();pick=1;hud();drawMap()};return}
   const extra=[l.ice&&'ice',l.igloos&&'igloo',l.plow&&'plow',l.wind&&'wind'].filter(Boolean),NAME={kid:'обычные',fast:'шустрые',big:'здоровяки',goose:'гуси',fan:'воздуханы',capy:'капибары',yeti:'йети',ice:'лёд',igloo:'иглу',plow:'снегосос',wind:'ветер'};
-  sh.innerHTML='<div class="who" aria-label="'+l.name+'"><b>'+pick+'</b>'+Object.keys(l.foes).map(k=>'<span>'+img(k,NAME[k])+'</span>').join('')+extra.map(k=>'<span class="ex">'+img(k,NAME[k])+'</span>').join('')+'<em class="'+(d.eg[pick-1]?'on':'')+'" role="img" aria-label="Пасхалка '+(d.eg[pick-1]?'найдена':'не найдена')+'">'+I.egg+'</em></div>'
-    +'<div class="row three"><button id="toshop" aria-label="Магазин">'+I.shop+'</button><button id="play" class="main" aria-label="Играть">'+I.play+'</button><button id="reset" aria-label="Сбросить прогресс">'+I.again+'</button></div>';
-  // копилка на следующего героя: видна с первого уровня
-  const goal=Object.entries(SKINS).find(([k,s])=>s.cost&&!d.own.includes(k));
-  if(goal){const[k,s]=goal,q=Math.min(100,d.coins/s.cost*100);sh.insertAdjacentHTML('afterbegin','<button id="goal" class="'+(q>=100?'ok':'')+'" aria-label="Следующий герой: '+s.name+', '+s.pow+', '+d.coins+' из '+s.cost+'">'+img('skin-'+k)+img('pow-'+k)+'<span class="bar"><i style="width:'+q+'%"></i></span><b>'+s.cost+I.coin+'</b></button>');$('goal').onclick=()=>$('toshop').click()}
+  sh.innerHTML='<div class="who" aria-label="'+l.name+'">'+Object.keys(l.foes).map(k=>'<span>'+img(k,NAME[k])+'</span>').join('')+extra.map(k=>'<span class="ex">'+img(k,NAME[k])+'</span>').join('')+(d.eg[pick-1]?'<em role="img" aria-label="Пасхалка найдена">'+I.egg+'</em>':'')+'</div>'
+    +'<div class="acts"><button id="toshop" class="stallbtn" aria-label="Магазин">'+I.stall+'</button><button id="play" class="main" aria-label="Играть уровень '+pick+'">'+I.play+'<span>'+pick+'</span></button></div>';
   $('play').onclick=()=>startLevel(pick);
-  $('toshop').onclick=()=>card('',['yes','Готово'],openMap,null,null,1);
-  $('reset').onclick=()=>drawMap(true);
+  $('toshop').onclick=()=>openShop(drawMap);badge();
 }
 function drop(){for(const h of held.values()){h.o.held=false;h.o.charge=0}held.clear()}
 
@@ -740,7 +775,8 @@ cv.addEventListener('pointerup',e=>release(e));cv.addEventListener('pointercance
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('pointerdown',Sound.unlock,true);addEventListener('keydown',Sound.unlock,true);
 $('go').onclick=()=>onGo&&onGo();$('alt').onclick=()=>onAlt&&onAlt();
-$('pau').onclick=pause;$('ult').onclick=ult;
+$('pau').onclick=pause;$('ult').onclick=ult;$('coins').onclick=()=>openShop(drawMap);$('reset').onclick=()=>drawMap(true);$('buy').onclick=()=>openShop(badge);$('back').onclick=()=>{$('store').hidden=true;shopBack?.()};
+for(const[id,k]of[['back','back'],['buy','stall'],['reset','again']])$(id).innerHTML=I[k];
 Sound.mute=store.get('snow.mute')==='1';
 const ms=()=>document.querySelectorAll('.snd').forEach(b=>{b.classList.toggle('off',Sound.mute);b.setAttribute('aria-pressed',!Sound.mute)});
 document.querySelectorAll('.snd').forEach(b=>b.onclick=()=>{Sound.mute=!Sound.mute;store.set('snow.mute',Sound.mute?1:0);ms()});ms();
@@ -749,7 +785,7 @@ addEventListener('keydown',e=>{if(e.code=='Space'&&G.mode=='play'){e.preventDefa
 addEventListener('resize',layout);
 
 /* ---------- Запуск ---------- */
-G.api={step,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,SK:SKINS,ult}; // для тестов
+G.api={step,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,SK:SKINS,ult,win}; // для тестов
 let last=0;
 function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;
   if(G.mode=='play')step(dt);

@@ -13,7 +13,7 @@
 
 <div id="hud" hidden>
   <div aria-label="Уровень"><svg viewBox="0 0 24 24"><path d="M6 21V4h12l-3 4.500 3 4.500H6"/></svg><b id="wv">1</b></div>
-  <div aria-label="Очки"><svg viewBox="0 0 24 24" class="coin"><circle cx="12" cy="12" r="9.500"/><path d="M12 7v10M7.700 9.500l8.600 5M16.300 9.500l-8.600 5"/></svg><b id="sc">0</b></div>
+  <div aria-label="Очки"><svg viewBox="0 0 24 24" class="coin"><ellipse cx="12" cy="18" rx="9" ry="4"/><ellipse cx="12" cy="14" rx="9" ry="4"/><ellipse cx="12" cy="10" rx="9" ry="4"/><ellipse cx="12" cy="6.500" rx="9" ry="4"/></svg><b id="sc">0</b></div>
   <span class="gap"></span>
   <button class="snd" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="wave" d="M17 8.500a5 5 0 0 1 0 7"/></svg></button>
   <button id="pau" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
@@ -22,14 +22,17 @@
 <button id="ult" hidden></button>
 
 <main id="map">
+  <div id="sky" aria-hidden="true"></div>
   <header>
-    <h1>Снежки во дворе</h1>
-    <div class="purse" aria-label="Очки"><svg viewBox="0 0 24 24" class="coin"><circle cx="12" cy="12" r="9.500"/><path d="M12 7v10M7.700 9.500l8.600 5M16.300 9.500l-8.600 5"/></svg><b id="purse">0</b></div>
+    <h1>Снежки<br>во дворе</h1>
+    <button id="coins" class="purse" aria-label="Монеты, открыть магазин"><svg viewBox="0 0 24 24" class="coin"><ellipse cx="12" cy="18" rx="9" ry="4"/><ellipse cx="12" cy="14" rx="9" ry="4"/><ellipse cx="12" cy="10" rx="9" ry="4"/><ellipse cx="12" cy="6.500" rx="9" ry="4"/></svg><b id="purse">0</b></button>
     <button class="snd" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="wave" d="M17 8.500a5 5 0 0 1 0 7"/></svg></button>
+    <button id="reset" class="sq" aria-label="Сбросить прогресс"></button>
   </header>
   <div id="field">
-    <svg id="woods" aria-hidden="true"></svg>
+    <svg id="tree" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
     <svg id="trail" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <svg id="top" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3l6.500 13.600 14.900 2-10.900 10.300 2.700 14.800L24 36.500l-13.200 7.200 2.700-14.800L2.600 18.600l14.900-2z"/></svg>
     <div id="nodes"></div>
   </div>
   <section id="sheet"></section>
@@ -37,9 +40,13 @@
 
 <div id="ov" hidden><div id="card">
   <div id="txt"></div>
-  <div id="shop"></div>
-  <div class="acts"><button id="alt" hidden></button><button id="go" class="main"></button></div>
+  <div class="acts"><button id="alt" hidden></button><button id="buy" class="stallbtn" aria-label="Магазин" hidden></button><button id="go" class="main"></button></div>
 </div></div>
+
+<section id="store" aria-label="Магазин" hidden>
+  <header><button id="back" class="sq" aria-label="Назад"></button><span class="gap"></span><div class="purse"><svg viewBox="0 0 24 24" class="coin"><ellipse cx="12" cy="18" rx="9" ry="4"/><ellipse cx="12" cy="14" rx="9" ry="4"/><ellipse cx="12" cy="10" rx="9" ry="4"/><ellipse cx="12" cy="6.500" rx="9" ry="4"/></svg><b id="cash">0</b></div></header>
+  <div id="list"></div>
+</section>
 
 <!-- SDK Telegram: вибрация, полный экран и облачное сохранение. Вне Telegram игра работает и без него -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -48,13 +55,19 @@
 <script src="sound.js"></script>
 <script src="game.js"></script>
 <script>
-{ // ёлки на карте уровней
-  const w=document.getElementById('woods'),tone=['#8fb0bd #6f94a6','#1f5566 #143c50','#2f6a5c #1f4b50','#1d6b5f #12504f'];
-  let s=5;const r=()=>(s=(s*16807)%2147483647)/2147483647,spots=[];
-  for(let i=0;i<400&&spots.length<46;i++){const x=r()*100,y=9+r()*88,row=Math.round((88-y)/25);
-    if(Math.abs(y-(88-row*25))<8&&row<4||x<9&&y>8||x>91&&y>8&&r()<.6||spots.some(p=>Math.hypot(p[0]-x,p[1]-y)<7))continue;spots.push([x,y])}
-  spots.sort((a,b)=>a[1]-b[1]);
-  w.innerHTML=spots.map(([x,y])=>{const[a,b]=tone[Math.min(3,y/25|0)].split(' ');return'<svg x="'+x+'%" y="'+y+'%" overflow="visible"><g transform="translate(0 0)"><path fill="'+a+'" d="M0-44 9-24H5l9 14H7l10 14h-34l10-14h-7l9-14h-4z"/><path fill="'+b+'" d="M0-44 9-24H5l9 14H7l10 14H4z"/><path fill="#fff" d="M0-45 5-33 0-36l-5 4z"/></g></svg>'}).join('');
+{ // новогодняя ёлка: ярусы, снег на ветках, шары, подарки
+  const tiers=[[63,47,96],[43,40,78],[24,30,58],[7,20,38]]; // верх, полуширина, низ
+  const f=n=>n.toFixed(1);
+  const t=tiers.map(([y,w,b],i)=>{
+    const side=d=>'M50 '+y+'Q'+f(50+d*w*.32)+' '+f(y+(b-y)*.62)+' '+(50+d*w)+' '+b+'Q'+f(50+d*w*.5)+' '+f(b+5)+' 50 '+f(b+5)+'z';
+    const n=5+(3-i)*0+(i<2?2:0),step=2*w/n;let snow='M'+(50-w)+' '+b;
+    for(let k=0;k<n;k++){const x=50-w+step*k,q=u=>b+5*(1-((u-50)/w)**2);snow+='Q'+f(x+step*.5)+' '+f(q(x+step*.5)+3.6)+' '+f(x+step)+' '+f(q(x+step))}
+    snow+='Q50 '+f(b+1.5)+' '+(50-w)+' '+b+'z';
+    return'<path fill="#0b3a42" opacity=".35" d="M'+(50-w)+' '+(b+1)+'Q50 '+(b+12)+' '+(50+w)+' '+(b+1)+'z"/><path fill="#1f8064" d="'+side(-1)+'"/><path fill="#14604f" d="'+side(1)+'"/><path fill="#2b9a75" opacity=".7" d="M50 '+y+'Q'+f(50-w*.32)+' '+f(y+(b-y)*.62)+' '+(50-w)+' '+b+'Q'+f(50-w*.55)+' '+f(b-6)+' 50 '+y+'z"/><path fill="#fff" d="'+snow+'"/>'}).join('');
+  document.getElementById('tree').innerHTML='<path fill="#6b4256" d="M45 94h10v8H45z"/>'+t;
+  let s=9;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+  document.getElementById('sky').innerHTML='<svg width="100%" height="100%">'+Array.from({length:70},()=>'<circle cx="'+f(r()*100)+'%" cy="'+f(r()*82)+'%" r="'+f(1+r()*2)+'" fill="#fff" opacity="'+f(.35+r()*.6)+'"/>').join('')+'</svg>'
+    +'<svg class="gift" viewBox="0 0 120 60"><path fill="#e0313c" d="M6 24h38v34H6z"/><path fill="#ffc21f" d="M21 24h8v34h-8zM25 24C10 22 10 8 25 20 40 8 40 22 25 24z"/><path fill="#43b9f0" d="M50 34h30v24H50z"/><path fill="#fff" d="M62 34h6v24h-6zM65 34c-11-1-11-12 0-4 11-8 11 3 0 4z"/></svg>';
 }
 </script>
 </body>
