@@ -166,16 +166,18 @@ const alive=a=>a.filter(o=>o.hp>0);
 const COLW=23;
 function newWall(x,y,heights,team,hp=CFG.blockHp,bh=CFG.blockH){const col=[...heights].map(Number),n=col.length;
   return{x,y,w:n*COLW,team,n,hp,bh,col,dmg:Array(n).fill(0),hit:Array(n).fill(0)}}
-// за каким столбиком спрятан боец (или null)
+// сколько блоков прикрывает бойца: 0 нет укрытия, 1 только присесть, 2 и больше стоит в полный рост
 function shelter(o){
-  const m=inv(o.x,o.y);
+  const m=inv(o.x,o.y);let best=0;
   for(const w of G.walls){if(w.team!=o.team)continue;const e=inv(w.x,w.y),d=o.team?m.b-e.b:e.b-m.b,t=(m.a-e.a+w.w/2)/w.w;
-    if(d>0&&d<=CFG.coverDepth&&t>-.06&&t<1.06&&w.col[clamp(Math.floor(t*w.n),0,w.n-1)]>0)return w}
-  return null;
+    if(d>0&&d<=CFG.coverDepth&&t>-.06&&t<1.06&&w.col[clamp(Math.floor(t*w.n),0,w.n-1)]>0)best=Math.max(best,w.col[clamp(Math.floor(t*w.n),0,w.n-1)])}
+  return best;
 }
-// враг открыт, пока привстал для броска; наши прикрыты всегда
-const safe=o=>!(o.team&&(o.wind>0||o.arm>0))&&!!shelter(o);
-const MINE=[['111',2],['121',2],['222',3],['232',3],['333',4]]; // свои стенки по уровням: силуэт и прочность блока
+// за двумя блоками наш боец неуязвим и бросает из укрытия; за одним должен привстать для броска и открывается.
+// враги привстают всегда, иначе их было бы не достать
+const rising=o=>o.team?o.wind>0||o.arm>0:o.charge>.12||o.arm>0;
+const safe=o=>{const c=shelter(o);return c>0&&(!rising(o)||!o.team&&c>1)};
+const MINE=[['111',2],['222',2],['222',3],['232',3],['333',4]]; // свои стенки по уровням: силуэт и прочность блока
 function smash(w,i,b){
   w.dmg[i]+=b.gun?.5:b.r>7?2:1; // снегомёт крошит стенки вдвое слабее
   w.hit[i]=.16;puff(b.x,b.y,b.z,8);sfx.wall();
@@ -584,9 +586,9 @@ function skinHead(o){
 }
 function man(o){
   if(o.born>0)return;
-  const s=o.size*depth(o.y),back=!o.team,cov=!o.npc&&!o.down&&safe(o);
-  o.duck=(o.duck||0)+((cov&&!(o.held&&o.charge>0)?1:0)-(o.duck||0))*.2;
-  g.save();g.translate(o.x,o.y);g.scale(s,s*(1-.2*o.duck));
+  const s=o.size*depth(o.y),back=!o.team,cov=!o.npc&&!o.down&&safe(o),low=cov&&shelter(o)<2;
+  o.duck=(o.duck||0)+((low?1:0)-(o.duck||0))*.25;
+  g.save();g.translate(o.x,o.y);g.scale(s,s*(1-.32*o.duck));
   if(back&&o.held){g.strokeStyle='#e0313c';g.lineWidth=2.5;g.beginPath();g.ellipse(0,1,21,8,0,0,TAU);g.stroke()}
   el(8,1,18,7,TH.sh);
   if(o.down){ // садится в сугроб
@@ -628,9 +630,9 @@ function man(o){
   if(o.stun&&!o.down&&!o.calm)for(let i=0;i<3;i++){const a=G.t*5+i*TAU/3,x=o.x+Math.cos(a)*15*s,y=o.y-59*s+Math.sin(a)*5; // звёздочки
     g.save();g.translate(x,y);g.rotate(a);g.beginPath();for(let k=0;k<10;k++){const q=k%2?2.2:5;g.lineTo(Math.cos(k*TAU/10)*q,Math.sin(k*TAU/10)*q)}g.closePath();g.lineWidth=2.5;g.lineJoin='round';g.strokeStyle=INK;g.stroke();g.fillStyle='#ffd23f';g.fill();g.restore()}
   // жизни
-  if(!o.down&&(back||o.hp<o.max)){const n=o.max,y=o.y-(o.stun?71:64-11*o.duck)*s;
+  if(!o.down&&(back||o.hp<o.max)){const n=o.max,y=o.y-(o.stun?71:64-17*o.duck)*s;
     if(n>6){bar(o.x,y,o.hp/n);return}
-    if(back&&cov){const X=o.x-(n+1)/2*8-3;g.fillStyle=INK;g.beginPath();g.moveTo(X-6,y-6);g.lineTo(X+6,y-6);g.lineTo(X+6,y+1);g.quadraticCurveTo(X+5,y+6,X,y+9);g.quadraticCurveTo(X-5,y+6,X-6,y+1);g.fill();line(2.2,'#5fe0cf',[X-3,y+.5],[X-.5,y+3.5],[X+3.2,y-2.5])}
+    if(back&&cov){const X=o.x-(n+1)/2*8-3;g.fillStyle=INK;g.beginPath();g.moveTo(X-6,y-6);g.lineTo(X+6,y-6);g.lineTo(X+6,y+1);g.quadraticCurveTo(X+5,y+6,X,y+9);g.quadraticCurveTo(X-5,y+6,X-6,y+1);g.fill();line(2.2,low?'#ffc21f':'#5fe0cf',[X-3,y+.5],[X-.5,y+3.5],[X+3.2,y-2.5])}
     for(let i=0;i<n;i++){const x=o.x+(i-(n-1)/2)*8;el(x,y,3.6,3.6,INK);el(x,y,2.4,2.4,i<o.hp?(back?'#ff5a5f':'#5fe0cf'):'#fff')}}
 }
 function web(x,y,q,c,w=1.8){for(let i=0;i<8;i++){const a=i*TAU/8;line(w,c,[x,y],[x+Math.cos(a)*q,y+Math.sin(a)*q])}for(const k of[.38,.68,.98]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();for(let i=0;i<=8;i++){const a=i*TAU/8,b=a-TAU/16,X=x+Math.cos(a)*q*k,Y=y+Math.sin(a)*q*k;i?g.quadraticCurveTo(x+Math.cos(b)*q*k*.78,y+Math.sin(b)*q*k*.78,X,Y):g.moveTo(X,Y)}g.stroke()}}
