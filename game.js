@@ -226,9 +226,10 @@ function goal(o){
     if(spots.length){p=spots[Math.random()*spots.length|0];o.hide=true}
   }
   p=p||at(R(-A,A),o.k=='fast'?R(EB-26,B):R(EB+22,B));o.tx=clamp(p.x,14,W-14);o.ty=p.y}
-// обычные бойцы не возвращаются после потери, их докупают; премиум-герои постоянные
-const crewSize=()=>skin()=='red'?clamp(S().team,1,3):3;
-const crewSlots=()=>[[],[0],[0,2],[0,1,2]][crewSize()];
+// отряд: потерянный на уровне боец не идёт дальше. Вернуть его можно двумя способами: переиграть тот уровень
+// (на нём выходишь прежним составом) или купить нового. lost[уровень] = с каким составом туда вошли
+const crewSize=n=>skin()=='red'?clamp(Math.max(S().team,S().lost[n]||0),1,3):3;
+const crewSlots=()=>[[],[0],[0,2],[0,1,2]][crewSize(G.wave)];
 const crewIcons=n=>'<span class="crew" role="img" aria-label="Бойцов: '+n+' из 3">'+[0,1,2].map(i=>'<img src="'+icon('skin-'+skin())+'" alt="" class="'+(i<n?'':'gone')+'">').join('')+'</span>';
 // враг либо стоит на поле с начала боя, либо по одному выходит из иглу. Больше они ниоткуда не берутся
 const kinds=l=>[...new Set([...Object.keys(l.start),...(l.igloos||[]).flatMap(i=>i[2])])];
@@ -238,7 +239,7 @@ function leave(i){ // следующий в очереди выходит из �
   if(o.boss){G.bossIn=k;G.banner=2.4;Sound.win();buzz('medium')}hud();
 }
 function startLevel(n){
-  G.wave=n;G.mode='play';G.calm=0;const lv=level(),d=S();G.loot=[];G.fresh=[];G.fly=[];G.newBoss=null;
+  G.wave=pick=n;G.mode='play';G.calm=0;const lv=level(),d=S();G.loot=[];G.fresh=[];G.fly=[];G.newBoss=null;
   layout();G.heroes=crewSlots().map(hero);G.balls=[];G.foes=[];G.bits=[];G.pops=[];G.hats=[];G.say=null;G.talk=1.5;G.banner=2;G.ult=.5;G.fx=null;G.volley=0;G.fire=1.6;G.next=0;held.clear();
   if(d.tea){for(const h of G.heroes)h.hp=h.max=CFG.heroHp+1;d.tea=0;Save.put()}
   setWalls();
@@ -299,7 +300,7 @@ const I={ // контурные значки кнопок
 };
 function card(top,go,onG,alt,onA,withShop){
   $('txt').innerHTML=top;const b=(e,[k,label])=>{e.innerHTML=I[k];e.setAttribute('aria-label',label)};
-  b($('go'),go);$('alt').hidden=!alt;if(alt)b($('alt'),alt);onGo=onG;onAlt=onA;$('buy').hidden=!withShop;$('ov').hidden=false;wireLoot();badge();
+  b($('go'),go);$('alt').hidden=!alt;if(alt)b($('alt'),alt);onGo=onG;onAlt=onA;$('buy').hidden=!withShop;$('redo').hidden=true;$('ov').hidden=false;wireLoot();badge();
 }
 // красная точка на ларьке: на что-то уже хватает
 function badge(){const d=S(),c=d.coins,u=d.up,w=CFG.wallCost[u.wall],q=CFG.gunCost[u.gun],on=w<=c||q<=c||(d.team<3&&skin()=='red'&&CFG.crewCost<=c)||Object.entries(SKINS).some(([k,s])=>s.cost&&s.cost<=c&&!d.own.includes(k));
@@ -310,18 +311,17 @@ const rate=()=>3*G.heroes.reduce((a,h)=>a+clamp(h.hp,0,CFG.heroHp),0)/(G.heroes.
 // почему столько звёзд: каждый боец и его оставшиеся жизни
 const report=()=>'<div class="report">'+G.heroes.map(h=>'<div role="img" aria-label="Жизни: '+Math.max(0,h.hp)+' из '+h.max+'"><img src="'+icon('skin-'+h.skin)+'" alt="" class="'+(h.hp>0?'':'gone')+'"><span>'+Array.from({length:h.max},(_,i)=>'<i class="'+(i<h.hp?'on':'')+'">'+I.hp+'</i>').join('')+'</span></div>').join('')+'</div>';
 function win(){
-  const d=S(),n=rate(),i=G.wave-1,last=G.wave==LEVELS.length;
-  d.st[i]=Math.max(d.st[i]||0,n);d.lv=Math.max(d.lv,Math.min(LEVELS.length,G.wave+1));Save.put();G.mode='shop';$('ult').hidden=true;drop();
+  const d=S(),n=rate(),i=G.wave-1,was=G.heroes.length,now=alive(G.heroes).length,again=(d.st[i]||0)>0,last=G.wave==LEVELS.length;
+  if(skin()=='red'){ // повтор пройденного уровня может только вернуть бойцов, но не отнять
+    d.team=again?Math.max(d.team,now):now;if(now<was)d.lost[G.wave]=Math.max(was,d.lost[G.wave]||0);else delete d.lost[G.wave];if(d.team>2)d.lost={}}
+  d.st[i]=Math.max(d.st[i]||0,n);d.lv=Math.max(d.lv,Math.min(LEVELS.length,G.wave+1));if(!d.lost[G.wave])pick=Math.min(LEVELS.length,G.wave+1);Save.put();G.mode='shop';$('ult').hidden=true;drop();
   card((G.newBoss?'<div class="reveal"><img src="'+icon(G.newBoss)+'" alt=""><h2>'+BOSS[G.newBoss]+'</h2></div>':'')+'<div class="sum">'+stars(n)+report()+'</div>'+lootBox(),last?['map','На карту']:['play','Следующий уровень'],last?()=>travel(0,openMap):()=>travel(0,()=>startLevel(G.wave+1)),last?null:['map','На карту'],()=>travel(0,openMap),1);
+  if(d.lost[G.wave]){$('redo').hidden=false;$('redo').innerHTML=I.again+'<img src="'+icon('skin-red')+'" alt="">'} // потерял бойца: предлагаем переиграть и вернуть
 }
-// обычный отряд выбит целиком: забег окончен, снова первый уровень и трое новых бойцов.
-// монеты, покупки, пасхалки и открытые страницы вики остаются
-function endRun(){const d=S();d.seen=Math.max(d.seen,d.lv);d.lv=1;d.st=[];d.team=3;pick=1;Save.put()}
+// проиграл: ничего не теряешь, уровень можно начать снова тем же составом
 function lose(){
-  const over=skin()=='red',n=G.wave;G.mode='over';$('ult').hidden=true;drop();if(over)endRun();else Save.put();
-  const sad='<div class="lose">'+img('lose','Поражение')+'</div>';
-  if(over)card('<h2 class="end">Игра окончена</h2>'+sad+lootBox(),['again','Начать сначала'],()=>travel(0,openMap),null,null,0);
-  else card(sad+lootBox(),['again','Ещё раз'],()=>travel(0,()=>startLevel(G.wave)),['map','На карту'],()=>travel(0,openMap),1);
+  G.mode='over';$('ult').hidden=true;drop();Save.put();
+  card('<div class="lose">'+img('lose','Поражение')+'</div>'+lootBox(),['again','Ещё раз'],()=>travel(0,()=>startLevel(G.wave)),['map','На карту'],()=>travel(0,openMap),1);
   try{tg?.HapticFeedback?.notificationOccurred('error')}catch(e){}
 }
 /* ---------- Магазин: отдельный экран, на каждой картинке видно, что даёт покупка ---------- */
@@ -365,7 +365,7 @@ function shop(){
   $('list').innerHTML=h;$('cash').textContent=d.coins;
   if($('sellall'))$('sellall').onclick=()=>{sell(stock());shop()};
   const paid=()=>{Save.put();Sound.buy();hud();shop()},on=(id,c,f)=>{const e=$(id);if(e)e.onclick=()=>{if(d.coins<c)return;d.coins-=c;f();paid()}};
-  on('buy-crew',CFG.crewCost,()=>d.team=Math.min(3,d.team+1));on('buy-wall',w,()=>u.wall++);on('buy-gun',q,()=>u.gun++);on('buy-tea',CFG.teaCost,()=>d.tea=1);
+  on('buy-crew',CFG.crewCost,()=>{d.team=Math.min(3,d.team+1);if(d.team>2)d.lost={}});on('buy-wall',w,()=>u.wall++);on('buy-gun',q,()=>u.gun++);on('buy-tea',CFG.teaCost,()=>d.tea=1);
   for(const k in SKINS){on('skin-'+k,SKINS[k].cost,()=>{d.own.push(k);d.skin=k});on('wear-'+k,0,()=>d.skin=k)}
 }
 /* ---------- Вики: числа берутся прямо из CFG ---------- */
@@ -403,7 +403,6 @@ const HUE=['#ff4d57','#ffc21f','#43b9f0','#ff7ac0'];
 let pick=1;
 function openMap(){
   if(G.loot.length)Save.put();G.loot=[];
-  if(S().team<1)endRun(); // вышли или закрыли игру сразу после потери последнего
   $('ult').hidden=true;G.mode='map';drop();$('ov').hidden=true;$('store').hidden=true;$('wiki').hidden=true;$('hud').hidden=true;$('map').hidden=false;pick=clamp(pick,1,S().lv);drawMap();LB.bg=null;
 }
 function drawMap(sure){
@@ -413,13 +412,13 @@ function drawMap(sure){
   $('trail').innerHTML='<path class="base" d="'+wire([...pts,[50,9]])+'"/><path class="done" d="'+wire(pts.slice(0,d.lv))+'"/>';
   $('top').classList.toggle('on',(d.st[LEVELS.length-1]||0)>0);
   $('nodes').innerHTML=LEVELS.map((l,i)=>{const n=i+1,p=pts[i],lock=n>d.lv,st=d.st[i]||0;
-    return'<button id="lv'+n+'" class="'+(n==pick?'cur ':'')+(lock?'lock':st?'lit':'next')+'" style="left:'+p[0]+'%;top:'+p[1]+'%;--c:'+HUE[i%4]+'"'+(lock?' disabled':'')+' aria-label="Уровень '+n+', '+l.name+(lock?', закрыт':'')+'">'+(kinds(l).some(k=>BOSS[k])?'<svg class="bossmark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19 2.500 7l5.500 4.500L12 4l4 7.500L21.500 7 20 19z"/></svg>':'')+'<b>'+n+'</b>'+(st?stars(st):'')+'</button>'}).join('');
+    return'<button id="lv'+n+'" class="'+(n==pick?'cur ':'')+(lock?'lock':st?'lit':'next')+'" style="left:'+p[0]+'%;top:'+p[1]+'%;--c:'+HUE[i%4]+'"'+(lock?' disabled':'')+' aria-label="Уровень '+n+', '+l.name+(lock?', закрыт':'')+'">'+(kinds(l).some(k=>BOSS[k])?'<svg class="bossmark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19 2.500 7l5.500 4.500L12 4l4 7.500L21.500 7 20 19z"/></svg>':'')+(d.lost[n]&&d.team<3&&skin()=='red'?'<img class="back" src="'+icon('skin-red')+'" alt="Здесь можно вернуть бойца">':'')+'<b>'+n+'</b>'+(st?stars(st):'')+'</button>'}).join('');
   LEVELS.forEach((_,i)=>$('lv'+(i+1)).onclick=()=>{pick=i+1;drawMap()});
   const l=LEVELS[pick-1],sh=$('sheet');$('purse').textContent=d.coins;
   if(sure){sh.innerHTML='<p class="ask">Начать заново?</p><div class="row"><button id="no" aria-label="Нет, оставить прогресс">'+I.no+'</button><button id="yes" class="warn" aria-label="Да, стереть прогресс">'+I.yes+'</button></div>';
     $('no').onclick=()=>drawMap();$('yes').onclick=()=>{Save.reset();pick=1;hud();drawMap()};return}
   const extra=[l.ice&&'ice',l.igloos&&'igloo',l.plow&&'plow',l.wind&&'wind'].filter(Boolean),NAME={kid:'обычные',fast:'шустрые',big:'здоровяки',goose:'гуси',fan:'воздуханы',puff:'пуханы',capy:'капибары',ice:'лёд',igloo:'иглу',plow:'снегосос',wind:'ветер'};
-  sh.innerHTML='<div class="who" aria-label="'+l.name+'">'+crewIcons(crewSize())+'<u></u>'+kinds(l).map(k=>'<span class="'+(BOSS[k]&&!d.boss.includes(k)?'dark':'')+'">'+img(k,BOSS[k]?'босс':NAME[k])+'</span>').join('')+extra.map(k=>'<span class="ex">'+img(k,NAME[k])+'</span>').join('')+[l.npc&&pick-1,l.npc2&&pick-1+LEVELS.length].filter(i=>i!==undefined&&i!==false&&d.eg[i]).map(()=>'<em role="img" aria-label="Пасхалка найдена">'+I.egg+'</em>').join('')+'</div>'
+  sh.innerHTML='<div class="who" aria-label="'+l.name+'">'+crewIcons(crewSize(pick))+'<u></u>'+kinds(l).map(k=>'<span class="'+(BOSS[k]&&!d.boss.includes(k)?'dark':'')+'">'+img(k,BOSS[k]?'босс':NAME[k])+'</span>').join('')+extra.map(k=>'<span class="ex">'+img(k,NAME[k])+'</span>').join('')+[l.npc&&pick-1,l.npc2&&pick-1+LEVELS.length].filter(i=>i!==undefined&&i!==false&&d.eg[i]).map(()=>'<em role="img" aria-label="Пасхалка найдена">'+I.egg+'</em>').join('')+'</div>'
     +'<div class="acts"><button id="toshop" class="stallbtn" aria-label="Магазин">'+I.stall+'</button><button id="towiki" class="stallbtn" aria-label="Вики: противники">'+I.book+'</button><button id="play" class="main" aria-label="Играть уровень '+pick+'">'+I.play+'<span>'+pick+'</span></button></div>';
   $('play').onclick=()=>{const b=$('lv'+pick).getBoundingClientRect();travel([b.left+b.width/2,b.top+b.height/2],()=>startLevel(pick))};
   $('toshop').onclick=()=>openShop(()=>{drawMap();crew()});$('towiki').onclick=()=>tab(false);badge();$('towiki').classList.remove('dot');
@@ -443,7 +442,7 @@ function hurt(o,b){
   if(o.team){if(o.hp<=0){collect(o.look.hat,o.x,o.y-50);if(o.boss&&!S().boss.includes(o.k)){S().boss.push(o.k);G.newBoss=o.k}o.bald=1;G.hats=G.hats.filter(h=>h.o!=o)}
     else if(o.k=='puff'){o.speed=95;o.go=1;Sound.play('toss');say(o,'Сдули!',1)}
     o.stun=Math.max(o.stun,b.gun?CFG.gunStun:o.calm?.45:CFG.foeDizzy);if(!o.calm&&Math.random()<.3)say(o,any(LINES.hit));buzz('light')}
-  else{if(o.hp<=0&&o.skin=='red'){S().team=Math.max(0,S().team-1);Save.put()}o.stun=CFG.dizzy;o.inv=.9;G.shake=calm?0:.22;for(const f of alive(G.foes))if(!f.stun&&!f.calm&&Math.random()<.7)f.laugh=R(.9,1.6);const w=any(alive(G.foes).filter(f=>f.laugh));if(w)say(w,any(LINES.win));buzz('heavy')}
+  else{o.stun=CFG.dizzy;o.inv=.9;G.shake=calm?0:.22;for(const f of alive(G.foes))if(!f.stun&&!f.calm&&Math.random()<.7)f.laugh=R(.9,1.6);const w=any(alive(G.foes).filter(f=>f.laugh));if(w)say(w,any(LINES.win));buzz('heavy')}
   if(o.hp<=0){o.down=.001;for(const[k,h]of held)if(h.o==o)held.delete(k);o.held=false}
   hud();
 }
@@ -1013,7 +1012,7 @@ function lobbyLayout(){
   crew();
 }
 function crew(){ // справа твой отряд, слева соперники в шапках из твоей коллекции
-  const n=crewSize(),k=skin(),y=LB.gy+LB.yh*.62,w=LB.w,mid=w/2,sp=Math.min(46,w*.105),S0={npc:1,wait:0,duck:0,born:0,charge:0};
+  const n=crewSize(0),k=skin(),y=LB.gy+LB.yh*.62,w=LB.w,mid=w/2,sp=Math.min(46,w*.105),S0={npc:1,wait:0,duck:0,born:0,charge:0};
   LB.mine=Array.from({length:n},(_,i)=>({...hero(i),...S0,skin:k,bald:0,size:.92,x:mid+Math.min(w*.4,170)-i*sp,y:y+[0,16,-3][i],cd:R(.5,3)}));
   const have=S().hf.filter(h=>HATS[h]),ks=['kid','fast','puff'];
   LB.foes=[0,1,2].map(i=>{const f=foe(ks[i]);if(have.length)f.look.hat=any(have);else f.look.hat=['pom','ushanka','rooster'][i];return{...f,...S0,npc:1,size:f.size*.92,x:mid-Math.min(w*.4,170)+i*sp,y:y+[2,18,-2][i],cd:R(.5,3)}});
@@ -1102,7 +1101,7 @@ cv.addEventListener('pointerup',e=>release(e));cv.addEventListener('pointercance
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('pointerdown',Sound.unlock,true);addEventListener('keydown',Sound.unlock,true);
 $('go').onclick=()=>onGo&&onGo();$('alt').onclick=()=>onAlt&&onAlt();
-$('pau').onclick=pause;$('ult').onclick=ult;$('coins').onclick=()=>openShop(()=>{drawMap();crew()});$('reset').onclick=()=>drawMap(true);$('buy').onclick=()=>openShop(badge);$('back').onclick=()=>{$('store').hidden=true;shopBack?.()};
+$('pau').onclick=pause;$('ult').onclick=ult;$('coins').onclick=()=>openShop(()=>{drawMap();crew()});$('reset').onclick=()=>drawMap(true);$('redo').onclick=()=>travel(0,()=>startLevel(G.wave));$('buy').onclick=()=>openShop(badge);$('back').onclick=()=>{$('store').hidden=true;shopBack?.()};
 $('wback').onclick=()=>{$('wiki').hidden=true};$('tfoe').onclick=()=>tab(false);$('that').onclick=()=>tab(true);
 for(const[id,k]of[['back','back'],['wback','back'],['buy','stall'],['reset','again']])$(id).innerHTML=I[k];
 Sound.mute=store.get('snow.mute')==='1';
@@ -1119,7 +1118,6 @@ function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;requestAnimatio
   if(G.mode=='play')step(dt);
   if(G.mode!='map')draw();else if($('store').hidden&&$('wiki').hidden){lobbyStep(calm?0:dt);lobbyDraw()}}
 function boot(d){
-  if(S().team<1)endRun();
   layout();pick=S().lv;hud();
   if(d?.lvl&&d.lvl<=S().lv){startLevel(d.lvl);pause()}else openMap();
   Save.sync(()=>{hud();if(G.mode=='map'){pick=S().lv;drawMap()}});
