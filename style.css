@@ -23,10 +23,9 @@ svg{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-l
 
 /* карта уровней: новогодняя ёлка, уровни висят гирляндой */
 .sq{flex:none;width:46px;height:46px;border-radius:14px;background:var(--snow);display:grid;place-items:center;padding:0;box-shadow:0 3px 0 var(--lil)}.sq svg{width:22px;height:22px}
-#map{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:linear-gradient(#262a63,#4a4694 55%,#8a72b8 82%,#fff 82.2%)}
-#sky{position:absolute;inset:0;overflow:hidden}#sky svg{stroke:none}#sky .gift{position:absolute;left:4%;bottom:150px;width:110px}
+#map{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) clamp(74px,14vh,120px) auto;overflow:hidden}
 #map header,#store header,#wiki header{position:relative;display:flex;align-items:center;gap:8px;padding:10px 12px;max-width:620px;width:100%;margin:auto}
-#map h1{flex:1;font-size:19px;color:#fff}
+#map h1{flex:1;font-size:clamp(15px,4.6vw,20px);color:#fff}
 #map .purse{color:var(--ink)}
 #field{position:relative;max-width:520px;width:100%;margin:auto;height:100%}
 #tree,#trail{position:absolute;inset:0;width:100%;height:100%;overflow:visible;stroke:none}
@@ -105,8 +104,36 @@ h3{font:400 20px/1.05 var(--head);margin:0}
 #ult img{display:block;width:100%;filter:grayscale(.85) opacity(.65)}#ult.ready img{filter:none}#ult.ready{animation:pulse .8s infinite alternate}
 @keyframes pulse{to{transform:scale(1.12)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-@media (max-width:640px){#sky .gift{display:none}}
 .end{text-align:center;font-size:30px;margin:2px 0 6px}.got s{width:16px}
-.stats .prize{background:#d3f3e4;color:#08624f;border-radius:10px;padding:3px 9px;gap:5px}
 #rush{display:flex;gap:4px}#rush i{width:10px;height:10px;border-radius:50%;background:#d6cff0}#rush i.on{background:var(--red)}
 .ammo{display:flex;gap:3px}.ammo i{width:13px;height:13px;border-radius:50%;background:#fff;border:2px solid var(--ink)}
+svg.hatico{width:26px;height:26px;stroke-width:1.8;stroke:var(--ink)}
+.fav img{display:block;width:34px;height:34px;background:#dcebf9;border-radius:10px}
+/* трофеи после боя */
+.sum{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+#card .sum .stars{margin:0;justify-content:flex-start;gap:2px}#card .sum .stars svg{width:46px;height:46px}#card .sum .stars i:nth-child(2){transform:none}
+.sum .report{gap:6px}.sum .report img{width:44px;height:44px}.sum .report i svg{width:13px;height:13px}
+.loot h2{font-size:24px;margin:0 0 8px}.hats{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:7px;max-height:236px;overflow:auto;margin-bottom:10px}
+figure{position:relative;margin:0;border-radius:14px;background:#e9edf7;padding:2px 2px 5px;text-align:center}figure img{display:block;width:100%;max-width:62px;margin:auto}
+figcaption{font:400 14px/1 var(--head)}figure>b{position:absolute;right:4px;top:4px;padding:3px 5px;border-radius:8px;background:var(--ink);color:#fff;font-size:13px;line-height:1}
+.t2{background:#d6edfb!important}.t3{background:#ffe9b0!important}.t4{background:#ffc6dc!important}
+figure.new::before{content:"";position:absolute;left:-3px;top:-3px;width:14px;height:14px;border-radius:50%;background:var(--red);border:3px solid #fff}
+.sold{opacity:.35}.lose img{width:92px!important}
+/* альбом */
+.tabs{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:6px}.tabs button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;border-radius:14px;background:#1d5a7c;color:#fff;font:400 17px/1 var(--head);padding:0 6px}.tabs .on{background:#fff;color:var(--ink)}
+.album{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.hat{display:flex;flex-direction:column;align-items:center;gap:5px;padding:4px 6px 9px;text-align:center}.hat>img{width:84px;aspect-ratio:1;background:none}.hat h3{font-size:14px;line-height:1.1;min-height:31px;display:grid;place-items:center}
+.hat .price{min-height:44px;font-size:16px;margin-top:auto}.hat .price s,.price s{text-decoration:none;opacity:.7}.cost{display:flex;align-items:center;gap:4px;font:400 15px/1 var(--head);opacity:.75;margin-top:auto;min-height:30px}.cost svg{width:18px;height:18px}
+.hat.dark{background:#ffffffb0!important}
+.t1{background:#e6ebf7!important}.hat.dark{background:#ffffffb0!important}
+#yard{pointer-events:none}
+#tree{animation:sway 5s ease-in-out infinite alternate;transform-origin:50% 100%}@keyframes sway{from{transform:skewX(-.6deg)}to{transform:skewX(.6deg)}}
+#trail .done{stroke-dasharray:14 9;animation:run 1.1s linear infinite}@keyframes run{to{stroke-dashoffset:-23}}
+#nodes .lit b{animation:glow 2.4s ease-in-out infinite alternate}#nodes button:nth-child(3n) b{animation-delay:-.8s}#nodes button:nth-child(3n+1) b{animation-delay:-1.6s}@keyframes glow{from{filter:brightness(.86)}to{filter:brightness(1.12)}}
+@media (max-height:660px){#nodes b{width:44px;height:44px;margin:4px;font-size:17px}#nodes .stars svg{width:16px;height:16px}#nodes .stars{bottom:3px}}
+#wipe{position:fixed;inset:0;overflow:hidden;z-index:9}#wipe i{position:absolute;aspect-ratio:1;border-radius:50%;background:#fff;box-shadow:inset -8px -8px 0 #dcdaf4}
+.who .dark img{filter:brightness(0) opacity(.35)}
+#nodes .bossmark{position:absolute;left:13px;top:-19px;width:26px;height:24px;fill:#ffc21f;stroke:#2b2350;stroke-width:2.2;z-index:1}#nodes .lock .bossmark{fill:#9fb0b4}
+.bossy{box-shadow:0 0 0 3px #ffc21f,0 7px 0 #1d5a7c!important}
+.reveal{display:flex;align-items:center;justify-content:center;gap:10px;margin:-4px 0 10px;border-radius:18px;background:#ffe9b0;padding:4px 12px}.reveal img{width:92px;height:92px;animation:unmask 1.1s .35s both}.reveal h2{font-size:23px!important;margin:0!important;animation:rise .4s 1.1s both}
+@keyframes unmask{0%,45%{filter:brightness(0) opacity(.4);transform:none}60%{filter:brightness(3);transform:scale(1.35) rotate(-6deg)}100%{filter:none;transform:none}}@keyframes rise{from{opacity:0;transform:translateY(12px)}}
