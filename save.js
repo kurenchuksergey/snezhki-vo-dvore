@@ -1,0 +1,19 @@
+/* Прогресс: localStorage + облако Telegram (CloudStorage, работает из самого мини-приложения без токенов).
+   Побеждает более свежая запись, поэтому прогресс переезжает между устройствами. */
+const Save=(()=>{
+  const KEY='snow_save',tg=window.Telegram&&Telegram.WebApp;
+  const cloud=()=>{try{return tg&&tg.initData&&tg.isVersionAtLeast('6.9')?tg.CloudStorage:null}catch(e){return null}};
+  const fresh=()=>({v:1,t:0,lv:1,st:[],eg:[],coins:0,up:{wall:0,gun:0},tea:0,skin:'red',own:[]});
+  const num=(v,a,b)=>Math.max(a,Math.min(b,Math.floor(+v)||0));
+  const parse=s=>{try{const d=JSON.parse(s);if(!d||d.v!==1)return null;
+    return{v:1,t:+d.t||0,lv:num(d.lv,1,LEVELS.length),st:LEVELS.map((_,i)=>num(d.st&&d.st[i],0,3)),eg:LEVELS.map((_,i)=>num(d.eg&&d.eg[i],0,1)),coins:num(d.coins,0,1e7),up:{wall:num(d.up&&d.up.wall,0,5),gun:num(d.up&&d.up.gun,0,5)},tea:num(d.tea,0,1),skin:/^[a-z]{1,12}$/.test(d.skin)?d.skin:'red',own:Array.isArray(d.own)?d.own.filter(k=>/^[a-z]{1,12}$/.test(k)).slice(0,40):[]}}catch(e){return null}};
+  let data=fresh();
+  try{data=parse(localStorage.getItem(KEY))||data}catch(e){}
+  return{
+    get data(){return data},
+    put(){data.t=Date.now();const s=JSON.stringify(data);try{localStorage.setItem(KEY,s)}catch(e){}try{cloud()?.setItem(KEY,s)}catch(e){}},
+    reset(){data=fresh();this.put()},
+    sync(done){try{cloud()?.getItem(KEY,(err,s)=>{const d=!err&&s&&parse(s);
+      if(d&&d.t>data.t){data=d;try{localStorage.setItem(KEY,s)}catch(e){}done()}else if(data.t&&(!d||d.t<data.t))this.put()})}catch(e){}}
+  };
+})();

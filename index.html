@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Снежки во дворе</title>
+<meta name="claude:search" content="Браузерная аркада про игру в снежки для телефона и Telegram. Игрок управляет тремя бойцами в красных куртках: тянет их пальцем, держит для замаха и отпускает для броска. Есть карта из 12 уровней с разными дворами, звёзды, сохранение прогресса, стенки из блоков, которые разбиваются, и магазин улучшений. Вид сверху наискосок, изометрия. Snowball fight game, snowcraft-like arcade.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rubik:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c" aria-label="Игровое поле"></canvas>
+
+<div id="hud" hidden>
+  <div aria-label="Уровень"><svg viewBox="0 0 24 24"><path d="M6 21V4h12l-3 4.500 3 4.500H6"/></svg><b id="wv">1</b></div>
+  <div aria-label="Очки"><svg viewBox="0 0 24 24" class="coin"><circle cx="12" cy="12" r="9.500"/><path d="M12 7v10M7.700 9.500l8.600 5M16.300 9.500l-8.600 5"/></svg><b id="sc">0</b></div>
+  <span class="gap"></span>
+  <button class="snd" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="wave" d="M17 8.500a5 5 0 0 1 0 7"/></svg></button>
+  <button id="pau" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+</div>
+
+<button id="ult" hidden></button>
+
+<main id="map">
+  <header>
+    <h1>Снежки во дворе</h1>
+    <div class="purse" aria-label="Очки"><svg viewBox="0 0 24 24" class="coin"><circle cx="12" cy="12" r="9.500"/><path d="M12 7v10M7.700 9.500l8.600 5M16.300 9.500l-8.600 5"/></svg><b id="purse">0</b></div>
+    <button class="snd" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="wave" d="M17 8.500a5 5 0 0 1 0 7"/></svg></button>
+  </header>
+  <div id="field">
+    <svg id="woods" aria-hidden="true"></svg>
+    <svg id="trail" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <div id="nodes"></div>
+  </div>
+  <section id="sheet"></section>
+</main>
+
+<div id="ov" hidden><div id="card">
+  <div id="txt"></div>
+  <div id="shop"></div>
+  <div class="acts"><button id="alt" hidden></button><button id="go" class="main"></button></div>
+</div></div>
+
+<!-- SDK Telegram: вибрация, полный экран и облачное сохранение. Вне Telegram игра работает и без него -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="levels.js"></script>
+<script src="save.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+<script>
+{ // ёлки на карте уровней
+  const w=document.getElementById('woods'),tone=['#8fb0bd #6f94a6','#1f5566 #143c50','#2f6a5c #1f4b50','#1d6b5f #12504f'];
+  let s=5;const r=()=>(s=(s*16807)%2147483647)/2147483647,spots=[];
+  for(let i=0;i<400&&spots.length<46;i++){const x=r()*100,y=9+r()*88,row=Math.round((88-y)/25);
+    if(Math.abs(y-(88-row*25))<8&&row<4||x<9&&y>8||x>91&&y>8&&r()<.6||spots.some(p=>Math.hypot(p[0]-x,p[1]-y)<7))continue;spots.push([x,y])}
+  spots.sort((a,b)=>a[1]-b[1]);
+  w.innerHTML=spots.map(([x,y])=>{const[a,b]=tone[Math.min(3,y/25|0)].split(' ');return'<svg x="'+x+'%" y="'+y+'%" overflow="visible"><g transform="translate(0 0)"><path fill="'+a+'" d="M0-44 9-24H5l9 14H7l10 14h-34l10-14h-7l9-14h-4z"/><path fill="'+b+'" d="M0-44 9-24H5l9 14H7l10 14H4z"/><path fill="#fff" d="M0-45 5-33 0-36l-5 4z"/></g></svg>'}).join('');
+}
+</script>
+</body>
+</html>
