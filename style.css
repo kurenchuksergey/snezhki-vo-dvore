@@ -108,3 +108,5 @@ h3{font:400 20px/1.05 var(--head);margin:0}
 @media (max-width:640px){#sky .gift{display:none}}
 .end{text-align:center;font-size:30px;margin:2px 0 6px}.got s{width:16px}
 .stats .prize{background:#d3f3e4;color:#08624f;border-radius:10px;padding:3px 9px;gap:5px}
+#rush{display:flex;gap:4px}#rush i{width:10px;height:10px;border-radius:50%;background:#d6cff0}#rush i.on{background:var(--red)}
+.ammo{display:flex;gap:3px}.ammo i{width:13px;height:13px;border-radius:50%;background:#fff;border:2px solid var(--ink)}
