@@ -150,3 +150,5 @@ figure{border-top:4px solid #b4bfd3}figure.t2{border-color:#3aa0ff}figure.t3{bor
 .price.sell{flex-direction:column;gap:4px;padding:7px 6px;background:#2fb57c;color:#fff;box-shadow:0 4px 0 #1b7f54}.price.sell small{font:700 14px/1.05 Rubik,sans-serif;grid-column:auto}.price.sell span{display:flex;align-items:center;gap:6px}.price.sell:active{box-shadow:0 1px 0 #1b7f54!important}
 .price.sell.wide{flex-direction:row;gap:12px}.price.sell.wide small{font:400 18px/1 var(--head)}
 .cnt{position:absolute;right:5px;top:5px;padding:3px 6px;border-radius:8px;background:var(--ink);color:#fff;font-size:13px;line-height:1}
+.hat q{quotes:none;font-size:13px;line-height:1.2;font-weight:700;margin-top:2px}.hat .lv{margin-top:2px}
+.c5{--k:#ff7ac0}

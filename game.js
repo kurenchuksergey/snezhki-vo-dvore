@@ -294,6 +294,7 @@ const I={ // контурные значки кнопок
   bolt:'<svg viewBox="0 0 24 24" class="bolt"><path d="M13.500 2.500 5 13.500h6l-1.500 8 9-11.500h-6.500z"/></svg>',
   aim:'<svg viewBox="0 0 24 24" class="aim"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>',
   book:'<svg viewBox="0 0 48 48" class="stall"><path d="M10 6h26a3 3 0 0 1 3 3v33H13a5 5 0 0 1-5-5V8a2 2 0 0 1 2-2z" fill="#43b9f0"/><path d="M8 37a5 5 0 0 1 5-5h26v10H13a5 5 0 0 1-5-5z" fill="#fff"/><path d="M19 15a5 5 0 1 1 7 4.500c-1.600.8-2.300 1.500-2.300 3.500"/><path d="M23.700 27.300v.1"/></svg>',
+  flag:'<svg viewBox="0 0 24 24"><path d="M6 21V4h12l-3 4.500 3 4.500H6"/></svg>',
   back:'<svg viewBox="0 0 24 24"><path d="M14.500 5 7.500 12l7 7"/></svg>',
   lock:'<svg viewBox="0 0 24 24"><path d="M7.500 11V8a4.500 4.500 0 0 1 9 0v3M5.500 11h13v9h-13z"/></svg>',
   stall:'<svg viewBox="0 0 48 48" class="stall"><path d="M8 22h32v20H8z" fill="#fff"/><path d="M14 28h12v14H14z" fill="#8a5a3c"/><path d="M30 28h6v7h-6z" fill="#8fd0ee"/><path d="M9 7h30l5 13H4z" fill="#fff"/><path d="M9 7h6l-3 13H4zM21 7h6l1.500 13h-9zM33 7h6l5 13h-8z" fill="#e0313c" stroke="none"/><path d="M9 7h30l5 13a5 5 0 0 1-10 0 5 5 0 0 1-10 0 5 5 0 0 1-10 0 5 5 0 0 1-10 0z"/></svg>'
@@ -390,6 +391,9 @@ function openWiki(){
     const st=t?row(I.hp,'Жизни',t.hp)+row(I.bolt,'Скорость',five(t.speed,[28,40,60,100]),5)+row(I.aim,'Меткость',five(-t.aim,[-2,-1.5,-1.1,-.75]),5)+(FAV[k]?'<p class="fav"><img src="'+hatPic(FAV[k])+'" alt="Любимая шапка: '+HATS[FAV[k]].n+'"></p>':'')
       :k=='igloo'?row(I.hp,'Прочность',CFG.iglooHp)+'<p class="fav"><img src="'+hatPic('igloo')+'" alt="Шапка: Иглу"></p>':'';
     return'<article class="foe'+(BOSS[k]?' bossy':'')+'"><img src="'+icon(k)+'" alt=""><div><h3>'+name+'</h3><span class="trait">'+trait+'</span><div class="stats">'+st+'</div></div></article>'}).join('');
+  // пасхалки: кого уже нашёл на картах, остальные силуэтами с номером уровня
+  const eggs=LEVELS.flatMap((l,i)=>[l.npc&&[l.npc,i,i],l.npc2&&[l.npc2,i,i+LEVELS.length]].filter(Boolean)),d=S();
+  $('wlist').insertAdjacentHTML('beforeend','<section class="caste c5"><h2>Пасхалки<small>'+eggs.filter(e=>d.eg[e[2]]).length+'/'+eggs.length+'</small></h2><div class="album">'+eggs.map(([k,l,i])=>'<article class="hat'+(d.eg[i]?'':' dark')+'"><img src="'+npcPic(k)+'" alt="">'+(d.eg[i]?'<q>'+NPC[k].say+'</q>':'<span class="lv">'+I.flag+(l+1)+'</span>')+'</article>').join('')+'</div></section>');
   $('wiki').hidden=false;
 }
 function egg(n){
@@ -419,7 +423,7 @@ function drawMap(sure){
   if(sure){sh.innerHTML='<p class="ask">Начать заново?</p><div class="row"><button id="no" aria-label="Нет, оставить прогресс">'+I.no+'</button><button id="yes" class="warn" aria-label="Да, стереть прогресс">'+I.yes+'</button></div>';
     $('no').onclick=()=>drawMap();$('yes').onclick=()=>{Save.reset();pick=1;hud();drawMap()};return}
   const extra=[l.ice&&'ice',l.igloos&&'igloo',l.plow&&'plow',l.wind&&'wind'].filter(Boolean),NAME={kid:'обычные',fast:'шустрые',big:'здоровяки',goose:'гуси',fan:'воздуханы',puff:'пуханы',capy:'капибары',ice:'лёд',igloo:'иглу',plow:'снегосос',wind:'ветер'};
-  sh.innerHTML='<div class="who" aria-label="'+l.name+'">'+crewIcons(crewSize(pick))+'<u></u>'+kinds(l).map(k=>'<span class="'+(BOSS[k]&&!d.boss.includes(k)?'dark':'')+'">'+img(k,BOSS[k]?'босс':NAME[k])+'</span>').join('')+extra.map(k=>'<span class="ex">'+img(k,NAME[k])+'</span>').join('')+[l.npc&&pick-1,l.npc2&&pick-1+LEVELS.length].filter(i=>i!==undefined&&i!==false&&d.eg[i]).map(()=>'<em role="img" aria-label="Пасхалка найдена">'+I.egg+'</em>').join('')+'</div>'
+  sh.innerHTML='<div class="who" aria-label="'+l.name+'">'+crewIcons(crewSize(pick))+'<u></u>'+kinds(l).map(k=>'<span class="'+(BOSS[k]&&!d.boss.includes(k)?'dark':'')+'">'+img(k,BOSS[k]?'босс':NAME[k])+'</span>').join('')+extra.map(k=>'<span class="ex">'+img(k,NAME[k])+'</span>').join('')+'</div>'
     +'<div class="acts"><button id="toshop" class="stallbtn" aria-label="Магазин">'+I.stall+'</button><button id="towiki" class="stallbtn" aria-label="Вики: противники">'+I.book+'</button><button id="play" class="main" aria-label="Играть уровень '+pick+'">'+I.play+'<span>'+pick+'</span></button></div>';
   $('play').onclick=()=>{const b=$('lv'+pick).getBoundingClientRect();travel([b.left+b.width/2,b.top+b.height/2],()=>startLevel(pick))};
   $('toshop').onclick=()=>openShop(()=>{drawMap();crew()});$('towiki').onclick=()=>tab(false);badge();$('towiki').classList.remove('dot');
@@ -934,6 +938,9 @@ const NPC={
     if(k<1){const s=1-k*.75,h=y-k*78;g.save();g.translate(x,h);g.rotate(Math.sin(t*6)*.2*k);g.scale(s,s);el(0,-12,14,14,'#c3b9ea');el(-1,-13,13,13,'#fff');el(0,-32,9.500,9.500,'#c3b9ea');el(-1,-33,8.500,8.500,'#fff');el(-3,-34,1.2,1.5,INK);el(3,-34,1.2,1.5,INK);g.fillStyle='#ff8a3c';g.beginPath();g.moveTo(0,-32);g.lineTo(11,-29);g.lineTo(0,-29);g.fill();el(0,-27,2,1.6*k+.3,INK);g.restore()}
     el(x,Y-7,14,12,'#9fe6ff');el(x,Y-6,5,6,'#5fc26a');el(x-2,Y-8,1.2,1.8,INK);el(x+2,Y-8,1.2,1.8,INK);el(x,Y+1,31,9,'#6b6f96');el(x,Y-1,31,8,'#b3b8d6');for(let i=0;i<5;i++)el(x-22+i*11,Y+1+(2-Math.abs(i-2))*1.3,2.4,2,(t*4+i|0)%2?'#ffd23f':'#e0313c')}}
 };
+const npcPics={};
+function npcPic(k){if(npcPics[k])return npcPics[k];const c=document.createElement('canvas'),keep=[g,TH];c.width=c.height=192;g=c.getContext('2d');TH=THEMES.day;g.scale(3,3);const q=k=='plow'?.52:Math.min(.8,55/(NPC[k].top||66));g.translate(32,57);g.scale(q,q);
+  if(k=='plow')plow({x:-2,y:-22,dir:1});else NPC[k].draw({everest:4,cat:14,shawarma:-10,fisher:8,grill:14,sweeper:16,courier:4}[k]||0,0,k=='ufo'?3.6:k=='skater'?1:4.3);[g,TH]=keep;return npcPics[k]=c.toDataURL()}
 const makeNpc=k=>({...NPC[k]});
 const npcAt=n=>{if(n.pos)return n.pos(n);const p=at(n.a(),n.b()),[x,y]=n.off?n.off(n.t):[0,0];return{x:clamp(p.x+x,40,W-34),y:Math.min(H-16,p.y+y)}};
 const npcDraw=n=>{const p=npcAt(n);n.draw(p.x,p.y,n.t)};
