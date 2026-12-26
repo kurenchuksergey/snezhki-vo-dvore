@@ -19,17 +19,18 @@ const CFG={
   gunCost:[300,500,800,1100,1500], gunEvery:[6,5.2,4.5,3.9,3.4], gunSpread:34, gunStun:.35, // снегомёт: помощник, а не главный калибр
   replay:.5,          // доля очков за уже пройденный уровень
   coverDepth:42,   // насколько близко к стенке нужно стоять, чтобы она прикрывала
-  teaCost:120,
+  teaCost:120, crewCost:60, // новый обычный боец взамен выбывшего
+  idle:[2.2,4.2], idleMiss:62, // бойцы без пальца кидают сами: раз во сколько секунд и насколько мажут
   eggPts:25, ultTime:20, // секунд на зарядку суперсилы
   iglooHp:7, iglooEvery:7, iglooPts:200, maxFoes:6, // иглу: прочность, секунд между новыми врагами, предел толпы
   types:{
-    kid:  {hp:2, speed:48, size:1,   coat:'#12958c',dark:'#0b6d70',hat:'#ffd23f',pts:50},
-    fast: {hp:1, speed:92, size:.88, coat:'#7a4fd0',dark:'#5533a3',hat:'#fff',   pts:70},
-    big:  {hp:3, speed:30, size:1.28,coat:'#2f6fd6',dark:'#1f4da3',hat:'#ff8a3c',pts:120},
-    goose:{hp:1, speed:118,size:.9,  coat:'#d5dcf2',dark:'#a9b3d6',hat:'#e0313c',pts:80},   // носится как угорелый
-    fan:  {hp:2, speed:44, size:1.05,coat:'#3b3f58',dark:'#262a40',hat:'#c9cde0',pts:60},   // воздухан: грозится и мажет
-    capy: {hp:2, speed:26, size:1.08,coat:'#a9713f',dark:'#7f5230',hat:'#ff9a2e',pts:90,calm:1}, // ничего не волнует, почти не кружится голова
-    yeti: {hp:10,speed:24, size:1.75,coat:'#d9e6f8',dark:'#9db4d8',hat:'#7fa8e0',pts:500,calm:1}
+    kid:  {hp:2, speed:48, aim:1, size:1,   coat:'#12958c',dark:'#0b6d70',hat:'#ffd23f',pts:50},
+    fast: {hp:1, speed:92, aim:1.3, size:.88, coat:'#7a4fd0',dark:'#5533a3',hat:'#fff',   pts:70},
+    big:  {hp:3, speed:30, aim:0.8, size:1.28,coat:'#2f6fd6',dark:'#1f4da3',hat:'#ff8a3c',pts:120},
+    goose:{hp:1, speed:118, aim:1.7,size:.9,  coat:'#d5dcf2',dark:'#a9b3d6',hat:'#e0313c',pts:80},   // носится как угорелый
+    fan:  {hp:2, speed:44, aim:2.6, size:1.05,coat:'#3b3f58',dark:'#262a40',hat:'#c9cde0',pts:60},   // воздухан: грозится и мажет
+    capy: {hp:2, speed:26, aim:1, size:1.08,coat:'#a9713f',dark:'#7f5230',hat:'#ff9a2e',pts:90,calm:1}, // ничего не волнует, почти не кружится голова
+    yeti: {hp:10,speed:24, aim:0.7, size:1.75,coat:'#d9e6f8',dark:'#9db4d8',hat:'#7fa8e0',pts:500,calm:1}
   }
 };
 
@@ -175,7 +176,7 @@ function shelter(o){
 }
 // за двумя блоками наш боец неуязвим и бросает из укрытия; за одним должен привстать для броска и открывается.
 // враги привстают всегда, иначе их было бы не достать
-const rising=o=>o.team?o.wind>0||o.arm>0:o.charge>.12||o.arm>0;
+const rising=o=>o.team?o.wind>0||o.arm>0:o.charge>.12||o.arm>0&&!(o.auto>0);
 const safe=o=>{const c=shelter(o);return c>0&&(!rising(o)||!o.team&&c>1)};
 const MINE=[['111',2],['222',2],['222',3],['232',3],['333',4]]; // свои стенки по уровням: силуэт и прочность блока
 function smash(w,i,b){
@@ -204,7 +205,7 @@ function unstick(o){
   for(const w of G.walls){const e=inv(w.x,w.y),d=m.b-e.b,t=(m.a-e.a+w.w/2)/w.w;
     if(Math.abs(d)<13&&t>0&&t<1&&w.col[Math.floor(t*w.n)]>0){const p=at(m.a,e.b+(d<0?-13:13));o.x=p.x;o.y=p.y;return}}
 }
-function hero(i){return{team:0,i,...at(A*(level().slots[i>1?1:0]?.[0]??[-.6,0,.6][i])*(i==1?0:1)+(i==1?-level().slots.reduce((s,q)=>s+q[0],0)*A*.4:0),i==1?HB-78:HB-26-(level().slots[i>1?1:0]?.[1]||0)),inv:0,hp:CFG.heroHp,max:CFG.heroHp,look:{hair:['#8a4b22','#3b2a24','#e3a548'][i],hat:0},size:1.08,skin:skin(),coat:SKINS[skin()].coat,dark:SKINS[skin()].dark,hat:SKINS[skin()].hat,step:0,stun:0,reload:0,charge:0,held:false,arm:0,down:0,flash:0}}
+function hero(i){return{team:0,i,...at(A*(level().slots[i>1?1:0]?.[0]??[-.6,0,.6][i])*(i==1?0:1)+(i==1?-level().slots.reduce((s,q)=>s+q[0],0)*A*.4:0),i==1?HB-78:HB-26-(level().slots[i>1?1:0]?.[1]||0)),inv:0,hp:CFG.heroHp,max:CFG.heroHp,look:{hair:['#8a4b22','#3b2a24','#e3a548'][i],hat:0},size:1.08,skin:skin(),coat:SKINS[skin()].coat,dark:SKINS[skin()].dark,hat:SKINS[skin()].hat,idle:R(1,3),step:0,stun:0,reload:0,charge:0,held:false,arm:0,down:0,flash:0}}
 // у каждого своё лицо
 const face=k=>({skin:any(['#ffcfae','#f6bd95','#ffe0c8','#d99a6c','#a86f48']),hair:any(['#3b2a24','#8a4b22','#e3a548','#c2452d','#6b6f86']),cut:R(0,3)|0,eyes:R(0,4)|0,brow:R(0,3)|0,nose:R(0,3)|0,extra:k=='big'?any(['beard','stache','beard']):any(['','','freckles','plaster','tooth','braces']),hat:R(0,3)|0});
 function foe(k){const t=CFG.types[k];return{team:1,k,...t,look:face(k),max:t.hp,...at(R(-A,A),B+R(34,60)),tx:0,ty:0,wait:0,step:0,stun:0,arm:0,wind:0,cd:R(1.4,4),down:0,flash:0,born:R(0,1.6)}}
@@ -217,9 +218,13 @@ function goal(o){
     if(spots.length){p=spots[Math.random()*spots.length|0];o.hide=true}
   }
   p=p||at(R(-A,A),o.k=='fast'?R(EB-26,B):R(EB+22,B));o.tx=clamp(p.x,14,W-14);o.ty=p.y}
+// обычные бойцы не возвращаются после потери, их докупают; премиум-герои постоянные
+const crewSize=()=>skin()=='red'?Math.max(1,S().team):3;
+const crewSlots=()=>[[],[0],[0,2],[0,1,2]][crewSize()];
+const crewIcons=n=>'<span class="crew" role="img" aria-label="Бойцов: '+n+' из 3">'+[0,1,2].map(i=>'<img src="'+icon('skin-'+skin())+'" alt="" class="'+(i<n?'':'gone')+'">').join('')+'</span>';
 function startLevel(n){
   G.wave=n;const lv=level(),d=S();G.got=0;G.mult=d.st[n-1]?CFG.replay:1;
-  layout();G.heroes=[0,1,2].map(hero);G.balls=[];G.foes=[];G.bits=[];G.pops=[];G.hats=[];G.say=null;G.talk=1.5;G.banner=2;G.ult=.5;G.fx=null;G.volley=0;G.fire=1.6;G.next=0;held.clear();
+  layout();G.heroes=crewSlots().map(hero);G.balls=[];G.foes=[];G.bits=[];G.pops=[];G.hats=[];G.say=null;G.talk=1.5;G.banner=2;G.ult=.5;G.fx=null;G.volley=0;G.fire=1.6;G.next=0;held.clear();
   if(d.tea){for(const h of G.heroes)h.hp=h.max=CFG.heroHp+1;d.tea=0;Save.put()}
   setWalls();
   G.igloos=(lv.igloos||[]).map(([a,b,stock],i)=>({...at(A*a,EB+(B-40-EB)*b),hp:CFG.iglooHp,max:CFG.iglooHp,stock,cd:3+i*2.5,hit:0}));
@@ -268,6 +273,10 @@ const I={ // контурные значки кнопок
   yes:'<svg viewBox="0 0 24 24"><path d="M4.500 12.500 10 18 20 6.500"/></svg>',
   egg:'<svg viewBox="0 0 24 24"><path d="M12 3c4 0 7 6 7 10.500a7 7 0 0 1-14 0C5 9 8 3 12 3zM5.500 12l3-2 3.500 2 3.500-2 3 2"/></svg>',
   coin:'<svg viewBox="0 0 24 24" class="coin"><ellipse cx="12" cy="18" rx="9" ry="4"/><ellipse cx="12" cy="14" rx="9" ry="4"/><ellipse cx="12" cy="10" rx="9" ry="4"/><ellipse cx="12" cy="6.500" rx="9" ry="4"/></svg>',
+  hp:'<svg viewBox="0 0 24 24" class="hpi"><path d="M12 20.500C-3 11 6 1.500 12 7.500 18 1.500 27 11 12 20.500z"/></svg>',
+  bolt:'<svg viewBox="0 0 24 24" class="bolt"><path d="M13.500 2.500 5 13.500h6l-1.500 8 9-11.500h-6.500z"/></svg>',
+  aim:'<svg viewBox="0 0 24 24" class="aim"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>',
+  book:'<svg viewBox="0 0 48 48" class="stall"><path d="M10 6h26a3 3 0 0 1 3 3v33H13a5 5 0 0 1-5-5V8a2 2 0 0 1 2-2z" fill="#43b9f0"/><path d="M8 37a5 5 0 0 1 5-5h26v10H13a5 5 0 0 1-5-5z" fill="#fff"/><path d="M19 15a5 5 0 1 1 7 4.500c-1.600.8-2.300 1.500-2.300 3.500"/><path d="M23.700 27.300v.1"/></svg>',
   back:'<svg viewBox="0 0 24 24"><path d="M14.500 5 7.500 12l7 7"/></svg>',
   lock:'<svg viewBox="0 0 24 24"><path d="M7.500 11V8a4.500 4.500 0 0 1 9 0v3M5.500 11h13v9h-13z"/></svg>',
   stall:'<svg viewBox="0 0 48 48" class="stall"><path d="M8 22h32v20H8z" fill="#fff"/><path d="M14 28h12v14H14z" fill="#8a5a3c"/><path d="M30 28h6v7h-6z" fill="#8fd0ee"/><path d="M9 7h30l5 13H4z" fill="#fff"/><path d="M9 7h6l-3 13H4zM21 7h6l1.500 13h-9zM33 7h6l5 13h-8z" fill="#e0313c" stroke="none"/><path d="M9 7h30l5 13a5 5 0 0 1-10 0 5 5 0 0 1-10 0 5 5 0 0 1-10 0 5 5 0 0 1-10 0z"/></svg>'
@@ -277,17 +286,17 @@ function card(top,go,onG,alt,onA,withShop){
   b($('go'),go);$('alt').hidden=!alt;if(alt)b($('alt'),alt);onGo=onG;onAlt=onA;$('buy').hidden=!withShop;$('ov').hidden=false;badge();
 }
 // красная точка на ларьке: на что-то уже хватает
-function badge(){const d=S(),c=d.coins,u=d.up,w=CFG.wallCost[u.wall],q=CFG.gunCost[u.gun],on=w<=c||q<=c||Object.entries(SKINS).some(([k,s])=>s.cost&&s.cost<=c&&!d.own.includes(k));
+function badge(){const d=S(),c=d.coins,u=d.up,w=CFG.wallCost[u.wall],q=CFG.gunCost[u.gun],on=w<=c||q<=c||(d.team<3&&skin()=='red'&&CFG.crewCost<=c)||Object.entries(SKINS).some(([k,s])=>s.cost&&s.cost<=c&&!d.own.includes(k));
   for(const e of document.querySelectorAll('.stallbtn'))e.classList.toggle('dot',!!on)}
 const got=()=>'<div class="got">+'+G.got+I.coin+'</div>';
 function pause(){if(G.mode!='play')return;G.mode='pause';drop();card('',['play','Продолжить'],()=>{G.mode='play';$('ov').hidden=true},['map','На карту'],openMap)}
 function win(){
   const d=S(),n=alive(G.heroes).length,i=G.wave-1,last=G.wave==LEVELS.length;
   d.st[i]=Math.max(d.st[i]||0,n);d.lv=Math.max(d.lv,Math.min(LEVELS.length,G.wave+1));Save.put();G.mode='shop';$('ult').hidden=true;drop();
-  card(stars(n)+got(),last?['map','На карту']:['play','Следующий уровень'],last?openMap:()=>startLevel(G.wave+1),last?null:['map','На карту'],openMap,1);
+  card(stars(n)+crewIcons(n)+got(),last?['map','На карту']:['play','Следующий уровень'],last?openMap:()=>startLevel(G.wave+1),last?null:['map','На карту'],openMap,1);
 }
 function lose(){
-  G.mode='over';$('ult').hidden=true;drop();Save.put();
+  S().team=Math.max(1,S().team);G.mode='over';$('ult').hidden=true;drop();Save.put();
   card('<div class="lose">'+img('lose','Поражение')+'</div>'+got(),['again','Ещё раз'],()=>startLevel(G.wave),['map','На карту'],openMap,1);
   try{tg?.HapticFeedback?.notificationOccurred('error')}catch(e){}
 }
@@ -305,6 +314,7 @@ function scene(k){
   if(k=='wall'){wall(newWall(62,72,'22',1,2,19));me(112,88,{duck:.5});arc(112,64,31,0,TAU,3.5,'#5fe0cf');boom(50,42);fly(38,33,-.6,-.4,6)}
   else if(k=='gun'){g.save();g.translate(112,88);g.scale(1.15,1.15);gun({x:0,y:0,kick:0});g.restore();fly(76,42,.6,.55);bad(40,72,{mood:'ouch',hatless:1});boom(47,38)}
   else if(k=='tea'){me(52,88);g.save();g.translate(72,30);g.scale(1.05,1.05);el(31,54,20,5,TH.sh);rr(14,28,30,26,8,'#e0313c');g.strokeStyle='#e0313c';g.lineWidth=5;g.beginPath();g.arc(46,39,7,-1.5,1.5);g.stroke();el(29,29,15,4.5,'#fff');el(29,29.5,12.5,3.2,'#a9592b');for(const x of[23,33])line(3,'#b9b4e6',[x,22],[x+3,17],[x,12],[x+3,7]);g.restore();heart(50,20,1.5,'#e0313c');line(3.4,INK,[27,20],[35,20]);line(3.4,INK,[31,16],[31,24])}
+  else if(k=='crew'){me(38,86);me(80,92);g.globalAlpha=.3;me(122,86);g.globalAlpha=1;el(134,34,13,13,'#12958c');line(4.500,'#fff',[127,34],[141,34]);line(4.500,'#fff',[134,27],[134,41])}
   else if(k=='red'){me(40,86);me(80,92,{held:0});me(120,86)}
   else if(k=='spider'){H(116,92,{size:1.25});for(const[x,y]of[[34,62],[66,84]]){bad(x,y,{mood:'fear'});web(x,y-26,25,'#8f7fc4',3);web(x,y-26,25,'#fff',1.8)}line(1.8,'#b9b0e4',[96,58],[82,56]);line(1.8,'#b9b0e4',[96,64],[56,40])}
   else if(k=='oil'){H(122,92,{size:1.25});g.fillStyle='#1d1b26';g.beginPath();g.moveTo(104,94);g.bezierCurveTo(84,92,86,54,62,46);g.bezierCurveTo(74,58,64,64,56,62);g.bezierCurveTo(66,76,54,82,46,80);g.bezierCurveTo(56,92,76,98,104,94);g.fill();arc(78,78,14,3.3,4.6,3,'#7a4fd0');arc(78,78,9,3.3,4.5,3,'#2fb5c9');
@@ -321,14 +331,28 @@ function shop(){
   const price=(id,c,label)=>'<button id="'+id+'" class="price"'+(c>d.coins?' disabled':'')+' aria-label="'+label+', цена '+c+'">'+(c>d.coins?I.lock:'')+c+I.coin+'</button>';
   const item=(k,name,mid,btn,cls='')=>'<article class="'+cls+'"><img src="'+scene(k)+'" alt=""><div><h3>'+name+'</h3>'+mid+btn+'</div></article>';
   const done='<span class="done">'+I.yes+'</span>',w=CFG.wallCost[u.wall],q=CFG.gunCost[u.gun];
-  let h=item('wall','Стенка',pips(u.wall),w?price('buy-wall',w,'Стенка'):done)+item('gun','Пушка',pips(u.gun),q?price('buy-gun',q,'Пушка'):done)+item('tea','Чай','<span class="once">на 1 бой</span>',d.tea?done:price('buy-tea',CFG.teaCost,'Чай, плюс жизнь'));
+  let h=item('crew','Боец','<span class="pips">'+[0,1,2].map(i=>'<i class="'+(i<d.team?'on':'')+'"></i>').join('')+'</span>',d.team<3?price('buy-crew',CFG.crewCost,'Новый боец'):done)+item('wall','Стенка',pips(u.wall),w?price('buy-wall',w,'Стенка'):done)+item('gun','Пушка',pips(u.gun),q?price('buy-gun',q,'Пушка'):done)+item('tea','Чай','<span class="once">на 1 бой</span>',d.tea?done:price('buy-tea',CFG.teaCost,'Чай, плюс жизнь'));
   h+='<h2>Герои</h2>';
   for(const k in SKINS){const v=SKINS[k],own=!v.cost||d.own.includes(k);if(k=='red'&&!d.own.length)continue;
     h+=item(k,v.name,v.pow?'<span class="pow"><img src="'+icon('pow-'+k)+'" alt="">'+v.pow+'</span>':'',k==cur?done:own?'<button id="wear-'+k+'" class="price wear" aria-label="Выбрать: '+v.name+'">'+I.play+'</button>':price('skin-'+k,v.cost,v.name),k==cur?'cur':'')}
   $('list').innerHTML=h;$('cash').textContent=d.coins;
   const paid=()=>{Save.put();Sound.buy();hud();shop()},on=(id,c,f)=>{const e=$(id);if(e)e.onclick=()=>{if(d.coins<c)return;d.coins-=c;f();paid()}};
-  on('buy-wall',w,()=>u.wall++);on('buy-gun',q,()=>u.gun++);on('buy-tea',CFG.teaCost,()=>d.tea=1);
+  on('buy-crew',CFG.crewCost,()=>d.team=Math.min(3,d.team+1));on('buy-wall',w,()=>u.wall++);on('buy-gun',q,()=>u.gun++);on('buy-tea',CFG.teaCost,()=>d.tea=1);
   for(const k in SKINS){on('skin-'+k,SKINS[k].cost,()=>{d.own.push(k);d.skin=k});on('wear-'+k,0,()=>d.skin=k)}
+}
+/* ---------- Вики: числа берутся прямо из CFG ---------- */
+const WIKI={kid:['Дворовый','Кидает как умеет'],fast:['Шустрый','Бегает, но мажет'],big:['Здоровяк','Крошит стенки'],goose:['Гусь','Поймай, если сможешь'],fan:['Воздухан','Обещает, но не попадает'],capy:['Капибара','Почти не кружится голова'],yeti:['Йети','Кидает по три снежка'],igloo:['Иглу','Выпускает врагов'],plow:['Снегосос','Глотает снежки']};
+const firstSeen=k=>LEVELS.findIndex(l=>k in l.foes||k=='igloo'&&l.igloos||k=='plow'&&l.plow)+1;
+function openWiki(){
+  const five=(v,steps)=>1+steps.filter(x=>v>=x).length,dots=n=>[0,1,2,3,4].map(i=>'<i class="'+(i<n?'on':'')+'"></i>').join('');
+  const row=(ic,label,n,max)=>'<p role="img" aria-label="'+label+': '+n+(max?' из '+max:'')+'">'+ic+(max?'<span class="pips">'+dots(n)+'</span>':'<b>'+n+'</b>')+'</p>';
+  $('wlist').innerHTML=Object.entries(WIKI).sort((a,b)=>firstSeen(a[0])-firstSeen(b[0])).map(([k,[name,trait]])=>{
+    const seen=firstSeen(k)<=S().lv,t=CFG.types[k];
+    if(!seen)return'<article class="foe dark"><img src="'+icon(k)+'" alt="Ещё не встречался"><div><h3>?</h3><span class="lv">'+I.lock+firstSeen(k)+'</span></div></article>';
+    const st=t?row(I.hp,'Жизни',t.hp)+row(I.bolt,'Скорость',five(t.speed,[28,40,60,100]),5)+row(I.aim,'Меткость',five(-t.aim,[-2,-1.5,-1.1,-.75]),5)+row(I.coin,'Монеты за победу',t.pts+10)
+      :k=='igloo'?row(I.hp,'Прочность',CFG.iglooHp)+row(I.coin,'Монеты за победу',CFG.iglooPts):'';
+    return'<article class="foe"><img src="'+icon(k)+'" alt=""><div><h3>'+name+'</h3><span class="trait">'+trait+'</span><div class="stats">'+st+'</div></div></article>'}).join('');
+  $('wiki').hidden=false;$('wlist').scrollTop=0;
 }
 function egg(n){
   const d=S(),i=G.wave-1;G.say={o:n,t:n.say,l:3,npc:1};G.talk=3;
@@ -341,7 +365,7 @@ const BULBS=[[16,87],[39,91],[62,91],[84,86],[74,68],[50,72],[27,67],[33,49],[51
 const HUE=['#ff4d57','#ffc21f','#43b9f0','#ff7ac0'];
 let pick=1;
 function openMap(){
-  $('ult').hidden=true;G.mode='map';drop();$('ov').hidden=true;$('store').hidden=true;$('hud').hidden=true;$('map').hidden=false;pick=clamp(pick,1,S().lv);drawMap();
+  $('ult').hidden=true;G.mode='map';drop();$('ov').hidden=true;$('store').hidden=true;$('wiki').hidden=true;$('hud').hidden=true;$('map').hidden=false;pick=clamp(pick,1,S().lv);drawMap();
 }
 function drawMap(sure){
   const d=S(),pts=BULBS.slice(0,LEVELS.length);
@@ -356,14 +380,16 @@ function drawMap(sure){
   if(sure){sh.innerHTML='<p class="ask">Начать заново?</p><div class="row"><button id="no" aria-label="Нет, оставить прогресс">'+I.no+'</button><button id="yes" class="warn" aria-label="Да, стереть прогресс">'+I.yes+'</button></div>';
     $('no').onclick=()=>drawMap();$('yes').onclick=()=>{Save.reset();pick=1;hud();drawMap()};return}
   const extra=[l.ice&&'ice',l.igloos&&'igloo',l.plow&&'plow',l.wind&&'wind'].filter(Boolean),NAME={kid:'обычные',fast:'шустрые',big:'здоровяки',goose:'гуси',fan:'воздуханы',capy:'капибары',yeti:'йети',ice:'лёд',igloo:'иглу',plow:'снегосос',wind:'ветер'};
-  sh.innerHTML='<div class="who" aria-label="'+l.name+'">'+Object.keys(l.foes).map(k=>'<span>'+img(k,NAME[k])+'</span>').join('')+extra.map(k=>'<span class="ex">'+img(k,NAME[k])+'</span>').join('')+(d.eg[pick-1]?'<em role="img" aria-label="Пасхалка найдена">'+I.egg+'</em>':'')+'</div>'
-    +'<div class="acts"><button id="toshop" class="stallbtn" aria-label="Магазин">'+I.stall+'</button><button id="play" class="main" aria-label="Играть уровень '+pick+'">'+I.play+'<span>'+pick+'</span></button></div>';
+  sh.innerHTML='<div class="who" aria-label="'+l.name+'">'+crewIcons(crewSize())+'<u></u>'+Object.keys(l.foes).map(k=>'<span>'+img(k,NAME[k])+'</span>').join('')+extra.map(k=>'<span class="ex">'+img(k,NAME[k])+'</span>').join('')+(d.eg[pick-1]?'<em role="img" aria-label="Пасхалка найдена">'+I.egg+'</em>':'')+'</div>'
+    +'<div class="acts"><button id="toshop" class="stallbtn" aria-label="Магазин">'+I.stall+'</button><button id="towiki" class="stallbtn" aria-label="Вики: противники">'+I.book+'</button><button id="play" class="main" aria-label="Играть уровень '+pick+'">'+I.play+'<span>'+pick+'</span></button></div>';
   $('play').onclick=()=>startLevel(pick);
-  $('toshop').onclick=()=>openShop(drawMap);badge();
+  $('toshop').onclick=()=>openShop(drawMap);$('towiki').onclick=openWiki;badge();$('towiki').classList.remove('dot');
 }
 function drop(){for(const h of held.values()){h.o.held=false;h.o.charge=0}held.clear()}
 
-function range(h){return CFG.minRange+(B+12-inv(h.x,h.y).b-CFG.minRange)*clamp(h.charge/CFG.charge,0,1)}
+// замах растёт до максимума, откатывается назад и снова растёт, пока держишь палец
+const power=h=>{const t=h.charge/CFG.charge%2;return t>1?2-t:t};
+function range(h){return CFG.minRange+(B+12-inv(h.x,h.y).b-CFG.minRange)*power(h)}
 const aim=h=>{const d=range(h);return[h.x+F.x*d,h.y+F.y*d]};
 function toss(o,tx,ty,gun=0){
   if(G.wind){const k=G.wind*Math.hypot(tx-o.x,ty-o.y)/300;tx+=L.x*k;ty+=L.y*k}
@@ -376,7 +402,7 @@ function pop(x,y,t){G.pops.push({x,y,t,l:.9})}
 function hurt(o,b){
   o.hp-=b.dmg;o.flash=.14;o.wind=0;puff(b.x,b.y,b.z,14);o.team?sfx.foe():sfx.me();o.charge=0;o.ouch=.55;o.laugh=0;hatOff(o,b);
   if(o.team){const n=earn(o.hp<=0?10+o.pts:10);if(o.hp<=0)pop(o.x,o.y-58,'+'+n);o.stun=Math.max(o.stun,b.gun?CFG.gunStun:o.calm?.45:CFG.foeDizzy);if(!o.calm&&Math.random()<.3)say(o,any(LINES.hit));buzz('light')}
-  else{o.stun=CFG.dizzy;o.inv=.9;G.shake=calm?0:.22;for(const f of alive(G.foes))if(!f.stun&&!f.calm&&Math.random()<.7)f.laugh=R(.9,1.6);const w=any(alive(G.foes).filter(f=>f.laugh));if(w)say(w,any(LINES.win));buzz('heavy')}
+  else{if(o.hp<=0&&o.skin=='red'){S().team=Math.max(0,S().team-1);Save.put()}o.stun=CFG.dizzy;o.inv=.9;G.shake=calm?0:.22;for(const f of alive(G.foes))if(!f.stun&&!f.calm&&Math.random()<.7)f.laugh=R(.9,1.6);const w=any(alive(G.foes).filter(f=>f.laugh));if(w)say(w,any(LINES.win));buzz('heavy')}
   if(o.hp<=0){o.down=.001;for(const[k,h]of held)if(h.o==o)held.delete(k);o.held=false}
   hud();
 }
@@ -432,6 +458,11 @@ function step(dt){
   for(const o of [...G.heroes,...G.foes]){o.flash=Math.max(0,o.flash-dt);o.arm=Math.max(0,o.arm-dt);o.stun=Math.max(0,o.stun-dt);if(o.down)o.down+=dt}
   // наши
   for(const h of G.heroes){if(h.hp<=0)continue;h.reload=Math.max(0,h.reload-dt);h.inv=Math.max(0,h.inv-dt);h.go=0;
+    if(h.held)h.idle=R(...CFG.idle);
+    else if(!h.stun&&(h.idle-=dt)<=0){ // без присмотра кидает наугад
+      h.idle=R(...CFG.idle);const t=any([...alive(G.foes).filter(o=>!(o.born>0)&&inv(o.x,o.y).b<B+6),...G.igloos.filter(i=>i.hp>0)]),e=CFG.idleMiss;
+      if(t){const a=R(-e,e),b=R(-e,e);toss(h,t.x+a*L.x+b*F.x,t.y+a*L.y+b*F.y);h.auto=.3}}
+    h.auto=Math.max(0,(h.auto||0)-dt);
     if(level().ice){ // на льду бойца несёт по инерции
       const on=h.held,dx=on?h.mx-h.x:0,dy=on?h.my-h.y:0,l=Math.hypot(dx,dy)||1,v=Math.min(l*4,h.stun?60:230),k=Math.min(1,dt*(on?4.5:1.5));
       h.vx=(h.vx||0)+(dx/l*v-(h.vx||0))*k;h.vy=(h.vy||0)+(dy/l*v-(h.vy||0))*k;
@@ -449,7 +480,7 @@ function step(dt){
     if((o.born-=dt)>0)continue;
     if(o.wind>0){if((o.wind-=dt)<=0){
         const t=targets[Math.random()*targets.length|0];o.wind=0;
-        if(t){const e=o.k=='fan'?130:Math.max(34,82-G.wave*4);for(let j=0;j<(o.k=='yeti'?3:1);j++){const a=R(-e,e)+(j?(j-1.5)*110:0),b=R(-e,e*.7)-8;toss(o,t.x+a*L.x+b*F.x,Math.min(H-4,t.y+a*L.y+b*F.y))}
+        if(t){const e=Math.max(34,82-G.wave*4)*o.aim;for(let j=0;j<(o.k=='yeti'?3:1);j++){const a=R(-e,e)+(j?(j-1.5)*110:0),b=R(-e,e*.7)-8;toss(o,t.x+a*L.x+b*F.x,Math.min(H-4,t.y+a*L.y+b*F.y))}
           if(o.k=='fan')say(o,any(LINES.fan));else if(LINES[o.k]&&Math.random()<.35)say(o,any(LINES[o.k]))}
         o.cd=R(2.4,5);if(!shelter(o)||Math.random()<.5)goal(o);else o.wait=R(1,2.5)}
       o.go=0;continue}
@@ -599,7 +630,7 @@ function man(o){
   rr(-8,-9+Math.max(0,lg)*-.6,7,10,3,legs);rr(1,-9+Math.min(0,lg)*.6,7,10,3,legs=='#3a2f63'?INK:legs);
   if(o.bare){rr(-9,-13,9,7,2,'#3f7fc4');rr(0,-13,9,7,2,'#2f64a0');rr(-9,-2,8,4,2,INK);rr(1,-2,8,4,2,INK)}
   if(o.stun&&!o.down){g.rotate(Math.sin(G.t*7)*.13);g.translate(Math.sin(G.t*48)*2.2,-hop)}else g.translate(0,-hop);
-  const ch=back?clamp(o.charge/CFG.charge,0,1):0, up=back?o.held&&o.charge>0:o.wind>0, sd=back?1:-1;
+  const ch=back?power(o):0, up=back?o.held&&o.charge>0:o.wind>0, sd=back?1:-1;
   if(back)skinBack(o,ch);
   rr(sd>0?-15:9,-27,6.5,15,3.2,o.dark);
   // куртка; у здоровяка пухан
@@ -778,7 +809,8 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('pointerdown',Sound.unlock,true);addEventListener('keydown',Sound.unlock,true);
 $('go').onclick=()=>onGo&&onGo();$('alt').onclick=()=>onAlt&&onAlt();
 $('pau').onclick=pause;$('ult').onclick=ult;$('coins').onclick=()=>openShop(drawMap);$('reset').onclick=()=>drawMap(true);$('buy').onclick=()=>openShop(badge);$('back').onclick=()=>{$('store').hidden=true;shopBack?.()};
-for(const[id,k]of[['back','back'],['buy','stall'],['reset','again']])$(id).innerHTML=I[k];
+$('wback').onclick=()=>{$('wiki').hidden=true};
+for(const[id,k]of[['back','back'],['wback','back'],['buy','stall'],['reset','again']])$(id).innerHTML=I[k];
 Sound.mute=store.get('snow.mute')==='1';
 const ms=()=>document.querySelectorAll('.snd').forEach(b=>{b.classList.toggle('off',Sound.mute);b.setAttribute('aria-pressed',!Sound.mute)});
 document.querySelectorAll('.snd').forEach(b=>b.onclick=()=>{Sound.mute=!Sound.mute;store.set('snow.mute',Sound.mute?1:0);ms()});ms();

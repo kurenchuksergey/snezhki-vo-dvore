@@ -3,10 +3,10 @@
 const Save=(()=>{
   const KEY='snow_save',tg=window.Telegram&&Telegram.WebApp;
   const cloud=()=>{try{return tg&&tg.initData&&tg.isVersionAtLeast('6.9')?tg.CloudStorage:null}catch(e){return null}};
-  const fresh=()=>({v:1,t:0,lv:1,st:[],eg:[],coins:0,up:{wall:0,gun:0},tea:0,skin:'red',own:[]});
+  const fresh=()=>({v:1,t:0,lv:1,st:[],eg:[],coins:0,up:{wall:0,gun:0},tea:0,team:3,skin:'red',own:[]});
   const num=(v,a,b)=>Math.max(a,Math.min(b,Math.floor(+v)||0));
   const parse=s=>{try{const d=JSON.parse(s);if(!d||d.v!==1)return null;
-    return{v:1,t:+d.t||0,lv:num(d.lv,1,LEVELS.length),st:LEVELS.map((_,i)=>num(d.st&&d.st[i],0,3)),eg:LEVELS.map((_,i)=>num(d.eg&&d.eg[i],0,1)),coins:num(d.coins,0,1e7),up:{wall:num(d.up&&d.up.wall,0,5),gun:num(d.up&&d.up.gun,0,5)},tea:num(d.tea,0,1),skin:/^[a-z]{1,12}$/.test(d.skin)?d.skin:'red',own:Array.isArray(d.own)?d.own.filter(k=>/^[a-z]{1,12}$/.test(k)).slice(0,40):[]}}catch(e){return null}};
+    return{v:1,t:+d.t||0,lv:num(d.lv,1,LEVELS.length),st:LEVELS.map((_,i)=>num(d.st&&d.st[i],0,3)),eg:LEVELS.map((_,i)=>num(d.eg&&d.eg[i],0,1)),coins:num(d.coins,0,1e7),up:{wall:num(d.up&&d.up.wall,0,5),gun:num(d.up&&d.up.gun,0,5)},tea:num(d.tea,0,1),team:d.team==null?3:num(d.team,0,3),skin:/^[a-z]{1,12}$/.test(d.skin)?d.skin:'red',own:Array.isArray(d.own)?d.own.filter(k=>/^[a-z]{1,12}$/.test(k)).slice(0,40):[]}}catch(e){return null}};
   let data=fresh();
   try{data=parse(localStorage.getItem(KEY))||data}catch(e){}
   return{
