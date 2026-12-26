@@ -28,9 +28,32 @@ const Sound=(()=>{
     if(mute||!ac||!bank[k])return;const a=bank[k],s=ac.createBufferSource(),v=ac.createGain();
     s.buffer=a[Math.random()*a.length|0];s.playbackRate.value=k[0]=='b'?1:.92+Math.random()*.16;v.gain.value=defs[k][2];s.connect(v).connect(ac.destination);s.start(ac.currentTime+delay);
   }
+  /* ---------- Музыка: Jingle Bells (Дж. Пирпонт, 1857, общественное достояние), своя аранжировка для музыкальной шкатулки ----------
+     ноты: полутоны от соль первой октавы и длительность в четвертях; по одному аккорду на такт */
+  const N={D:-5,E:-3,F:-1,G:0,A:2,B:4,c:5,d:7,e:9};
+  const tune=t=>t.trim().split(/\s+/).map(x=>[N[x[0]],+x.slice(1)]);
+  const PARTS={
+    chorus:[tune('B1 B1 B2 B1 B1 B2 B1 d1 G1.5 A.5 B4 c1 c1 c1.5 c.5 c1 B1 B1 B.5 B.5 B1 A1 A1 B1 A2 d2 B1 B1 B2 B1 B1 B2 B1 d1 G1.5 A.5 B4 c1 c1 c1.5 c.5 c1 B1 B1 B.5 B.5 d1 d1 c1 A1 G4'),'GGGGCGADGGGGCGDG'],
+    verse:[tune('D1 B1 A1 G1 D3 D.5 D.5 D1 B1 A1 G1 E4 E1 c1 B1 A1 F4 d1 d1 c1 A1 B4 D1 B1 A1 G1 D4 D1 B1 A1 G1 E3 E1 E1 c1 B1 A1 d1 d1 d1 d1 e1 d1 c1 A1 G2 d2'),'GGGCCDDGGGGCCDDG']
+  };
+  const ROOT={G:-24,C:-19,A:-22,D:-17},LEVEL=.055; // LEVEL: общая громкость музыки
+  let mus=null,timer=0,at=0,part=0,quiet=1;
+  function note(c,out,semi,t,len,v,soft){ // удар по язычку: два обертона с быстрым затуханием
+    const f=392*2**(semi/12);for(const[m,a,d]of soft?[[1,1,.9],[2,.18,.4]]:[[1,1,1.1],[3,.22,.35],[5.4,.07,.12]]){const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=f*m;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*a,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+d+len*.25);o.connect(g).connect(out);o.start(t);o.stop(t+d+len*.25+.02)}}
+  function phrase(c,out,name,t){ // расписывает часть целиком, возвращает её длину
+    const q=60/112,[mel,ch]=PARTS[name];let b=0;for(const[n,l]of mel){note(c,out,n+12,t+b*q,l*q,.55);b+=l}
+    [...ch].forEach((k,i)=>{const R=ROOT[k];note(c,out,R,t+i*4*q,q,.5,1);for(const[j,s]of[[1,7],[2,12],[3,7]])note(c,out,R+12+(j==2?(k=='A'?3:4):s-12+(j==1?0:0)),t+(i*4+j)*q,q,.16,1);
+      for(let j=0;j<8;j++)if(bank.jing){const s=c.createBufferSource(),g=c.createGain();s.buffer=bank.jing[0];g.gain.value=j%2?.1:.2;s.connect(g).connect(out);s.start(t+(i*4+j/2)*q)}});
+    return ch.length*4*q}
+  const ORDER=['chorus','verse'];
+  function feed(){if(!ac||mute||ac.state!='running')return;if(at<ac.currentTime)at=ac.currentTime+.15;if(at-ac.currentTime<1.5)at+=phrase(ac,mus,ORDER[part++%ORDER.length],at)+(part%2?0:2.2)}
+  const vol=()=>{if(mus)mus.gain.setTargetAtTime(mute?0:LEVEL*quiet,ac.currentTime,.25)};
+  function startMusic(){if(timer)return;bank.jing=[make(.09,(z,sr,n)=>{let p=0;for(let i=0;i<n;i++){const r=Math.random()*2-1;z[i]=(r-p)*Math.exp(-i/sr/.018);p=r}})];mus=ac.createGain();mus.gain.value=0;mus.connect(ac.destination);vol();timer=setInterval(feed,400);feed()}
+  // свернули игру: звук замолкает, вернулись: продолжается
+  document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
   return{
-    unlock(){try{if(!ac){ac=new(window.AudioContext||webkitAudioContext)();build()}if(ac.state!='running')ac.resume()}catch(e){}},
-    get mute(){return mute},set mute(v){mute=v},play,bank,
+    unlock(){try{if(!ac){ac=new(window.AudioContext||webkitAudioContext)();build()}if(ac.state!='running'&&!document.hidden)ac.resume();startMusic()}catch(e){}},
+    get mute(){return mute},set mute(v){mute=v;vol()},battle(v){quiet=v?.6:1;vol()},_music:{PARTS,phrase,LEVEL},play,bank,
     win(){play('b1');play('b2',.13);play('b3',.26)},buy(){play('b2');play('b3',.07)}
   };
 })();
