@@ -147,3 +147,6 @@ svg.face{width:27px!important;height:27px!important;stroke:var(--ink);stroke-wid
 figure{border-top:4px solid #b4bfd3}figure.t2{border-color:#3aa0ff}figure.t3{border-color:#a64dff}figure.t4{border-color:#ffb800}
 .caste .dark.t1{background:#dfe5f0!important}.caste .dark.t2{background:#b9d9f2!important}.caste .dark.t3{background:#d0b9ec!important}.caste .dark.t4{background:#ecd08a!important}
 .caste .hat>img{margin-top:13px}.caste .dark h3{min-height:0}.odds{z-index:1;padding:2px 5px;border-radius:7px;background:#ffffffb8;opacity:1;left:4px;top:4px}
+.price.sell{flex-direction:column;gap:4px;padding:7px 6px;background:#2fb57c;color:#fff;box-shadow:0 4px 0 #1b7f54}.price.sell small{font:700 14px/1.05 Rubik,sans-serif;grid-column:auto}.price.sell span{display:flex;align-items:center;gap:6px}.price.sell:active{box-shadow:0 1px 0 #1b7f54!important}
+.price.sell.wide{flex-direction:row;gap:12px}.price.sell.wide small{font:400 18px/1 var(--head)}
+.cnt{position:absolute;right:5px;top:5px;padding:3px 6px;border-radius:8px;background:var(--ink);color:#fff;font-size:13px;line-height:1}

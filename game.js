@@ -358,12 +358,12 @@ function shop(){
   const done='<span class="done">'+I.yes+'</span>',w=CFG.wallCost[u.wall],q=CFG.gunCost[u.gun];
   const wl='wall'+Math.min(5,u.wall+1);
   const bag=stock();
-  let h=(bag.length?item('hats','Шапки','<span class="once">×'+bag.length+'</span>','<button id="sellall" class="price sellb" aria-label="Продать все шапки за '+worth(bag)+'">+'+worth(bag)+I.coin+'</button>'):'')+item('crew','Боец','<span class="pips">'+[0,1,2].map(i=>'<i class="'+(i<d.team?'on':'')+'"></i>').join('')+'</span>',d.team<3?price('buy-crew',CFG.crewCost,'Новый боец'):done)+item(wl,'Стенка',pips(u.wall),w?price('buy-wall',w,'Стенка'):done)+item('gun','Пушка',pips(u.gun)+'<span class="ammo" role="img" aria-label="Снежков на бой: '+CFG.gunAmmo[Math.min(4,u.gun)]+'">'+'<i></i>'.repeat(CFG.gunAmmo[Math.min(4,u.gun)])+'</span>',q?price('buy-gun',q,'Пушка'):done)+item('tea','Чай','<span class="once">на 1 бой</span>',d.tea?done:price('buy-tea',CFG.teaCost,'Чай, плюс жизнь'));
+  let h=(bag.length?item('hats','Шапки','<span class="once">×'+bag.length+'</span>','<button id="sellall" class="price sell" aria-label="Продать все шапки за '+worth(bag)+'"><small>Продать шапки</small><span>+'+worth(bag)+I.coin+'</span></button>'):'')+item('crew','Боец','<span class="pips">'+[0,1,2].map(i=>'<i class="'+(i<d.team?'on':'')+'"></i>').join('')+'</span>',d.team<3?price('buy-crew',CFG.crewCost,'Новый боец'):done)+item(wl,'Стенка',pips(u.wall),w?price('buy-wall',w,'Стенка'):done)+item('gun','Пушка',pips(u.gun)+'<span class="ammo" role="img" aria-label="Снежков на бой: '+CFG.gunAmmo[Math.min(4,u.gun)]+'">'+'<i></i>'.repeat(CFG.gunAmmo[Math.min(4,u.gun)])+'</span>',q?price('buy-gun',q,'Пушка'):done)+item('tea','Чай','<span class="once">на 1 бой</span>',d.tea?done:price('buy-tea',CFG.teaCost,'Чай, плюс жизнь'));
   h+='<h2>Герои</h2>';
   for(const k in SKINS){const v=SKINS[k],own=!v.cost||d.own.includes(k);if(k=='red'&&!d.own.length)continue;
     h+=item(k,v.name,v.pow?'<span class="pow"><img src="'+icon('pow-'+k)+'" alt="">'+v.pow+'</span>':'',k==cur?done:own?'<button id="wear-'+k+'" class="price wear" aria-label="Выбрать: '+v.name+'">'+I.play+'</button>':price('skin-'+k,v.cost,v.name),k==cur?'cur':'')}
   $('list').innerHTML=h;$('cash').textContent=d.coins;
-  if($('sellall'))$('sellall').onclick=()=>{sell(stock());shop()};
+  if($('sellall'))$('sellall').onclick=()=>{sell(stock());if($('sell')){G.loot=[];$('sell').remove();$('txt').querySelector('.hats')?.classList.add('sold')}shop()};
   const paid=()=>{Save.put();Sound.buy();hud();shop()},on=(id,c,f)=>{const e=$(id);if(e)e.onclick=()=>{if(d.coins<c)return;d.coins-=c;f();paid()}};
   on('buy-crew',CFG.crewCost,()=>{d.team=Math.min(3,d.team+1);if(d.team>2)d.lost={}});on('buy-wall',w,()=>u.wall++);on('buy-gun',q,()=>u.gun++);on('buy-tea',CFG.teaCost,()=>d.tea=1);
   for(const k in SKINS){on('skin-'+k,SKINS[k].cost,()=>{d.own.push(k);d.skin=k});on('wear-'+k,0,()=>d.skin=k)}
@@ -376,7 +376,7 @@ const FAV={fan:'prop',capy:'mandarin',goose:'nest',...BHAT};
 // альбом шапок: найденные цветные, остальные силуэтами; лишние продаются поштучно
 function album(){
   const d=S(),ids=Object.keys(HATS),cell=h=>{const v=HATS[h],n=d.hats[h]||0,ok=d.hf.includes(h);
-    return'<article class="hat t'+v.t+(ok?'':' dark')+'"><span class="odds" aria-label="Шанс встретить: '+(NAMED.has(h)?'секрет':odds(h))+'">'+odds(h)+'</span><img src="'+hatPic(h)+'" alt="'+(ok?'':'Не найдена')+'"><h3>'+(ok?v.n:'')+'</h3>'+(n?'<button id="h-'+h+'" class="price" aria-label="Продать «'+v.n+'» за '+v.p+', в запасе '+n+'">'+(n>1?'<s>×'+n+'</s>':'')+'+'+v.p+I.coin+'</button>':ok?'<span class="cost">'+v.p+I.coin+'</span>':'')+'</article>'};
+    return'<article class="hat t'+v.t+(ok?'':' dark')+'"><span class="odds" aria-label="Шанс встретить: '+(NAMED.has(h)?'секрет':odds(h))+'">'+odds(h)+'</span>'+(n>1?'<b class="cnt">×'+n+'</b>':'')+'<img src="'+hatPic(h)+'" alt="'+(ok?'':'Не найдена')+'"><h3>'+(ok?v.n:'')+'</h3>'+(n?'<button id="h-'+h+'" class="price sell" aria-label="Продать «'+v.n+'» за '+v.p+', в запасе '+n+'"><small>Продать'+(n>1?' одну':'')+'</small><span>+'+v.p+I.coin+'</span></button>':ok?'<span class="cost">'+v.p+I.coin+'</span>':'')+'</article>'};
   $('wlist').innerHTML=[1,2,3,4].map(t=>{const a=ids.filter(h=>HATS[h].t==t).sort((x,y)=>HATS[x].p-HATS[y].p);return'<section class="caste c'+t+'"><h2>'+CASTE[t].n+'<small>'+a.filter(h=>d.hf.includes(h)).length+'/'+a.length+'</small></h2><div class="album">'+a.map(cell).join('')+'</div></section>'}).join('');
   for(const h of ids){const b=$('h-'+h);if(b)b.onclick=()=>{sell([h]);album();$('purse').textContent=S().coins;badge();$('towiki')?.classList.remove('dot')}}
 }
@@ -662,11 +662,13 @@ function collect(id,x,y){
 function flyHat(f){const k=clamp(f.t/.75,0,1),e=k*k*(3-2*k),x=f.x+(118-f.x)*e,y=f.y+(34-f.y)*e-Math.sin(k*Math.PI)*46;g.save();g.translate(x,y);const s=1.5-.6*k;g.scale(s,s);g.rotate(Math.sin(k*9)*.25);HATS[f.id].d('#12958c','#ffd23f');g.restore()}
 const worth=list=>list.reduce((a,h)=>a+HATS[h].p,0);
 const stock=()=>Object.entries(S().hats).flatMap(([h,n])=>HATS[h]?Array(n).fill(h):[]);
-function sell(list){const d=S(),sum=worth(list);for(const h of list)if((d.hats[h]=(d.hats[h]||0)-1)<1)delete d.hats[h];d.coins+=sum;Save.put();Sound.win();return sum}
+function sell(list){ // продаёт только то, что реально есть в запасе
+  const d=S();let sum=0;for(const h of list){if(!(d.hats[h]>0))continue;if(!--d.hats[h])delete d.hats[h];sum+=HATS[h].p}
+  d.coins+=sum;Save.put();if(sum)Sound.win();return sum}
 // окно трофеев после боя
 function lootBox(){
   if(!G.loot.length)return'';const by={};for(const h of G.loot)by[h]=(by[h]||0)+1;
-  return'<div class="loot"><h2>Шапки: '+G.loot.length+'</h2><div class="hats">'+Object.entries(by).sort((a,b)=>HATS[b[0]].p-HATS[a[0]].p).map(([h,n])=>'<figure class="t'+HATS[h].t+(G.fresh.includes(h)?' new':'')+'"><img src="'+hatPic(h)+'" alt="'+HATS[h].n+'">'+(n>1?'<b>×'+n+'</b>':'')+'<figcaption>'+HATS[h].p+'</figcaption></figure>').join('')+'</div><button id="sell" class="price" aria-label="Продать шапки за '+worth(G.loot)+'">+'+worth(G.loot)+I.coin+'</button></div>';
+  return'<div class="loot"><h2>Шапки: '+G.loot.length+'</h2><div class="hats">'+Object.entries(by).sort((a,b)=>HATS[b[0]].p-HATS[a[0]].p).map(([h,n])=>'<figure class="t'+HATS[h].t+(G.fresh.includes(h)?' new':'')+'"><img src="'+hatPic(h)+'" alt="'+HATS[h].n+'">'+(n>1?'<b>×'+n+'</b>':'')+'<figcaption>'+HATS[h].p+'</figcaption></figure>').join('')+'</div><button id="sell" class="price sell wide" aria-label="Продать шапки за '+worth(G.loot)+'"><small>Продать шапки</small><span>+'+worth(G.loot)+I.coin+'</span></button></div>';
 }
 function wireLoot(){const b=$('sell');if(b)b.onclick=()=>{const n=sell(G.loot);G.loot=[];b.outerHTML='<div class="got">+'+n+I.coin+'</div>';$('txt').querySelector('.hats').classList.add('sold');badge()}}
 
