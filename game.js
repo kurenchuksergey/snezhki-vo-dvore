@@ -244,7 +244,7 @@ const nextUp=i=>i.out[0]||(i.extra=i.extra||any(['kid','kid','fast'])); // кт�
 function leave(i){ // следующий в очереди выходит из двери
   const late=!i.out.length,k=nextUp(i),o=foe(k);i.out.shift();i.extra=null;if(late){o.bald=1;o.look.hat=null}
   o.born=0;o.x=i.x-F.x*20+7;o.y=i.y-F.y*20;o.cd=R(1.5,3);goal(o);G.foes.push(o);i.pop=.6;i.cd=i.per=i.out.length?CFG.iglooEvery:CFG.iglooSlow;sfx.land();
-  if(o.boss){G.bossIn=k;G.banner=2.4;Sound.win();buzz('medium')}hud();
+  if(o.boss){G.bossIn=k;G.banner=2.4;Sound.win();buzz('medium');if(k=='bigfan'){o.bt=4.5;say(o,rich('in'),1)}}hud();
 }
 function startLevel(n){
   G.wave=pick=n;G.mode='play';Sound.battle(true);G.calm=0;const lv=level(),d=S();G.loot=[];G.fresh=[];G.picked=0;G.sweep=null;G.walk=0;$('onward').hidden=true;G.newBoss=null;
@@ -516,16 +516,25 @@ function hurt(o,b){
   o.hp-=b.dmg;o.flash=.14;o.wind=0;puff(b.x,b.y,b.z,14);o.team?sfx.foe():sfx.me();o.charge=0;o.ouch=.55;o.laugh=0;hatOff(o,b);if(o.k=='kolb')for(let i=0;i<4;i++)G.bits.push({x:o.x,y:o.y,z:44,vx:R(-90,90),vy:R(-40,40),vz:R(60,150),r:R(4,6),l:1.200,col:i%2?'#f2a08f':'#c2503f'});
   if(o.team){if(o.hp<=0){if(o.look.hat)collect(o.look.hat,o.x,o.y-50,o);if(o.boss&&!S().boss.includes(o.k)){S().boss.push(o.k);G.newBoss=o.k}o.bald=1}
     else if(o.k=='puff'){o.speed=95;o.go=1;Sound.play('toss');say(o,'Сдули!',1)}
-    o.stun=Math.max(o.stun,b.gun?CFG.gunStun:o.calm?.45:CFG.foeDizzy);if(!o.calm&&Math.random()<.3)say(o,any(LINES.hit));buzz('light')}
+    o.stun=Math.max(o.stun,b.gun?CFG.gunStun:o.calm?.45:CFG.foeDizzy);if(o.k=='bigfan')say(o,rich(o.hp<=0?'ko':o.hp==1?'last':'hit'),1);else if(!o.calm&&Math.random()<.3)say(o,any(LINES.hit));buzz('light')}
   else{o.stun=CFG.dizzy;o.inv=.9;G.shake=calm?0:.22;for(const f of alive(G.foes))if(!f.stun&&!f.calm&&Math.random()<.7)f.laugh=R(.9,1.6);const w=any(alive(G.foes).filter(f=>f.laugh));if(w)say(w,any(LINES.win));buzz('heavy')}
   if(o.hp<=0){o.down=.001;for(const[k,h]of held)if(h.o==o)held.delete(k);o.held=false}
   hud();
 }
 
 /* ---------- Иглу, ветер, шапки, реплики ---------- */
-function say(o,t,force){if(!force&&(G.talk>0||calmTalk))return;G.talk=2.2;G.say={o,t,l:1.9}}
+function say(o,t,force){if(!force&&(G.talk>0||calmTalk))return;const l=Math.max(1.9,.9+t.length*.062);G.talk=l+.3;G.say={o,t,l}} // длинную фразу держим дольше
 const calmTalk=false,any=a=>a[Math.random()*a.length|0];
-const LINES={hit:['Ай!','За шиворот!','Шапка!','Я маме скажу','Да ты шуешь!','Не трожь шапку!','Муся?!'],win:['Ха!','Попался!','Изи','Сикс-севен!','Минус шапка','Котость!'],fan:['Щас как дам!','Завтра точно попаду','У меня всё схвачено'],puff:['Я не толстый, я тёплый','Пуф!'],capy:['Можно. А зачем?','Ну снег. Ну и что'],goose:['ГА!'],bigfan:['Доверьтесь мне','Я уже почти кинул'],six:['Сикс-севен!'],cat:['Мяу','Котость'],skel:['Бам'],penguin:['Там гора'],plow:['Осторожно, засосёт']};
+const LINES={hit:['Ай!','За шиворот!','Шапка!','Я маме скажу','Да ты шуешь!','Не трожь шапку!','Муся?!'],win:['Ха!','Попался!','Изи','Сикс-севен!','Минус шапка','Котость!'],fan:['Завтра точно попаду','У меня всё схвачено','Я просто в ресурсе','Скину курс, там всё есть','Это был тестовый бросок','Деньги есть, они в обороте','Я на созвоне, не кидайте'],puff:['Я не толстый, я тёплый','Пуф!'],capy:['Можно. А зачем?','Ну снег. Ну и что'],goose:['ГА!'],six:['Сикс-севен!'],cat:['Мяу','Котость'],penguin:['Там гора']};
+// главный воздухан: богат, крут, но показать прямо сейчас не может. Реплики по кругу, без повторов подряд
+const RICH={
+  in:['Ламбу не взял. Тут парковки нет','Я тут проездом. Из Дубая','Могу купить весь двор. Но не сегодня'],
+  blow:['Наличка просто закончилась','Всё в крипте. Продавать жалко','Перевёл бы, но у банка техработы','Показал бы кошелёк, телефон сел','Деньги есть. Они работают','Миллион почти пришёл. Комиссию ждёт','Часы дома. Они слишком дорогие','Займи до пятницы, верну иксами','Свой остров есть. Связи там нет'],
+  hit:['Это не падение, это коррекция','Просадка. Я докупаю','Так и было в стратегии','Снежок я специально поймал'],
+  last:['Рынок ещё отрастёт!','Сейчас, только фразу от кошелька вспомню'],
+  ko:['Карта в другой куртке!','Завтра всё закрою. Честно']
+},bag={};
+const rich=k=>{const b=bag[k]=bag[k]?.length?bag[k]:[...RICH[k]].sort(()=>Math.random()-.5);return b.pop()};
 const POWER={
   capy(){for(const h of alive(G.heroes)){h.hp=Math.min(h.max,h.hp+1);h.stun=0;h.inv=h.guard=6;pop(h.x,h.y-70,'+1')}},
   dino(){G.shake=calm?0:.6;for(const o of alive(G.foes))hurt(o,{dmg:1,x:o.x,y:o.y,z:34});for(const i of G.igloos)for(let j=0;j<3&&i.hp>0;j++)hitIgloo(i,{x:i.x+R(-15,15),y:i.y,z:R(15,35)});sfx.crash()},
@@ -610,7 +619,7 @@ function bossAct(o,dt){
   if(o.k=='cat'){const e=G.xmas;o.bt=.2;if(e.t!=null)return;o.trot=1;const q=at(e.a+16,e.b+34);o.tx=q.x;o.ty=q.y;o.wait=0; // идёт к ёлке и толкает её лапой
     if(Math.hypot(o.x-q.x,o.y-q.y)<16||o.stuck>7){o.bt=5;o.stuck=o.trot=0;o.paw=1.2;o.wait=1.6;say(o,any(['Оно само','Котость','Я не трогал']),1);const h=any(alive(G.heroes));if(h){const d=Math.hypot(h.x-e.x,h.y-e.y)||1;e.vx=(h.x-e.x)/d*XH;e.vy=(h.y-e.y)/d*XH;e.t=0;e.hit=0}}else o.stuck=(o.stuck||0)+.2}
   if(o.k=='nut'){o.bt=8;o.snap=2.600;o.ate=0;say(o,any(['Щёлк! Щёлк!','Кидай-кидай','Ам!']),1)}
-  if(o.k=='bigfan'){o.bt=6.5;o.blow=2.4;say(o,any(['Щас всё сдую!','Инвестируй в меня','Завтра точно победю']),1);Sound.play('toss')}
+  if(o.k=='bigfan'){o.bt=6.5;o.blow=2.4;say(o,rich('blow'),1);Sound.play('toss')}
 }
 function runGun(dt){ // стреляет игрок: потянул от снегомёта к врагу и отпустил, или просто тронул (тогда по ближайшему открытому)
   const q=G.gun;if(!q)return;q.kick=Math.max(0,q.kick-dt);q.no=Math.max(0,(q.no||0)-dt);if(!q.left)q.cd=Math.max(0,q.cd-dt);
@@ -1087,9 +1096,11 @@ function bossCard(label){
 function windsock(){const k=G.wind/34,x=W/2,y=104,c='#2b2350';line(3,c,[x,y+20],[x,y-12]);g.fillStyle='#e0313c';g.beginPath();g.moveTo(x,y-12);const e=k*44;g.quadraticCurveTo(x+e*.5,y-14+Math.sin(G.t*9)*3,x+e,y-6+(1-Math.abs(k))*14+Math.sin(G.t*9+1)*3);g.lineTo(x,y+3);g.fill()}
 function bubble(){
   const b=G.say;if(!b)return;const n=b.npc,p=n?npcAt(b.o):b.o;if(!n&&(b.o.hp<=0&&b.o.down>.9)){return}
-  g.font='700 14px Rubik,system-ui,sans-serif';g.textAlign='center';const w=g.measureText(b.t).width+20,h=26,py=p.y-(n?b.o.top||66:72*(b.o.size||1)),x=clamp(p.x,w/2+6,W-w/2-6),y=Math.max(76,py-h/2);
-  g.globalAlpha=clamp(b.l*4,0,1);rr(x-w/2-2,y-h/2-2,w+4,h+4,13,INK);g.fillStyle=INK;g.beginPath();g.moveTo(p.x-7,y+h/2);g.lineTo(p.x+7,y+h/2);g.lineTo(p.x,y+h/2+10);g.fill();rr(x-w/2,y-h/2,w,h,11,'#fff');g.fillStyle='#fff';g.beginPath();g.moveTo(p.x-4,y+h/2-1);g.lineTo(p.x+4,y+h/2-1);g.lineTo(p.x,y+h/2+6);g.fill();
-  g.fillStyle=INK;g.fillText(b.t,x,y+5);g.globalAlpha=1;
+  g.font='700 14px Rubik,system-ui,sans-serif';g.textAlign='center';
+  const L2=[b.t];if(b.t.length>21){const m=b.t.length/2,c=[...b.t.matchAll(/ /g)].map(q=>q.index).sort((u,v)=>Math.abs(u-m)-Math.abs(v-m))[0];if(c)L2.splice(0,1,b.t.slice(0,c),b.t.slice(c+1))} // длинное в две строки
+  const w=Math.max(...L2.map(t=>g.measureText(t).width))+20,h=8+18*L2.length,py=p.y-(n?b.o.top||66:72*(b.o.size||1)),x=clamp(p.x,w/2+6,W-w/2-6),y=Math.max(64+h/2,py-h/2),tx=clamp(p.x,x-w/2+16,x+w/2-16);
+  g.globalAlpha=clamp(b.l*4,0,1);rr(x-w/2-2,y-h/2-2,w+4,h+4,13,INK);poly(INK,[tx-7,y+h/2],[tx+7,y+h/2],[tx,y+h/2+10]);rr(x-w/2,y-h/2,w,h,11,'#fff');poly('#fff',[tx-4,y+h/2-1],[tx+4,y+h/2-1],[tx,y+h/2+6]);
+  g.fillStyle=INK;L2.forEach((t,i)=>g.fillText(t,x,y+5+(i-(L2.length-1)/2)*18));g.globalAlpha=1;
 }
 /* ---------- Пасхалки: неигровые персонажи живут своей жизнью ----------
    a, b: где стоит (функции, чтобы пережить поворот экрана), at(t): смещение, draw(x,y,t) */
