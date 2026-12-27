@@ -12,7 +12,7 @@ const THEMES={
   storm:{name:'Метель',ground:'#e3edf4',far:'#c9dae7',path:'#cbdbe8',edge:'#f7fbfe',line:'#cfdeea',foot:'#bccfde',sh:'#b3c8d9',ball:'#96b0c5',mark:'#5533a3',ice:'#bfe0f0',tree:['#5a8d93','#3f6f7d'],wall:['#b7899b','#86677f'],lit:.7}
 };
 const LEVELS=[
-  {name:'Первый снег',theme:'day',start:{kid:4},walls:[],slots:[],decal:'trail',npc:'goose',npc2:'kolobok',props:[['snowman','L',92,-.62]]},
+  {name:'Первый снег',theme:'day',start:{kid:4},walls:[],slots:[[0,0],[.68,30]],decal:'trail',npc:'goose',npc2:'kolobok',props:[['snowman','L',92,-.62]]},
   {name:'Двор у дома',theme:'day',start:{kid:3},igloos:[[.05,.8,['kid','bigfan']]],walls:[[-.55,0,'111'],[.55,.12,'2']],slots:[[-.56,0],[.56,0]],decal:'path',npc:'sweeper',npc2:'everest',props:[['house','R',128,.5],['car','L',80,-.55,'#e0313c']]},
   {name:'Парад снеговиков',theme:'day',start:{kid:4,goose:3},walls:[[0,0,'1221'],[-.75,.6,'1'],[.75,.6,'1']],slots:[[0,0],[-.72,34]],decal:'rings',npc:'dab',npc2:'court',props:[['snowman','L',84,-.75],['snowman','R',64,.75],['snowman','R',72,.3],['snowman','R',108,.55]]},
   {name:'Каток',theme:'dusk',ice:1,start:{kid:3},igloos:[[-.1,.85,['puff','puff','sucker']]],walls:[[-.75,0,'12'],[.05,.35,'111'],[.78,.75,'2']],slots:[[-.6,0],[.55,30]],decal:'rink',npc:'skater',props:[['lamp','L',70,-.7],['lamp','R',60,.75],['garage','R',100,.35,'#4d86c4']]},
@@ -21,7 +21,7 @@ const LEVELS=[
   {name:'Под фонарями',theme:'night',start:{kid:3,fan:1},igloos:[[-.45,.62,['fan','kid','fan','big']]],walls:[[-.4,0,'221'],[.72,.1,'1'],[.25,.62,'122']],slots:[[.15,0],[-.7,32]],decal:'path',npc:'cat',props:[['lamp','L',68,-.65],['lamp','R',52,.7],['lamp','R',54,.12],['house','R',160,.42]]},
   {name:'Детская площадка',theme:'night',start:{kid:3,goose:1},igloos:[[-.25,.85,['goose','fast','goose','kid','six']]],walls:[[-.8,.5,'1'],[-.27,.1,'2'],[.27,.5,'1'],[.8,.1,'2']],slots:[[-.45,0],[.6,28]],decal:'yard',npc:'kids67',npc2:'skeleton',props:[['slide','R',90,.5],['slide','L',96,-.66],['lamp','R',56,.85]]},
   {name:'Замёрзший пруд',theme:'night',start:{capy:4,kid:3},walls:[[-.85,.3,'3'],[0,.72,'11111'],[.85,.3,'3']],slots:[[-.66,6],[.66,6]],decal:'pond',npc:'bath',npc2:'normal',props:[['snowman','L',88,-.68],['lamp','R',60,.55]]},
-  {name:'Метель',theme:'storm',wind:1,start:{kid:3,fast:1},igloos:[[-.45,.72,['fast','kid','fast','cat']]],walls:[[-.6,0,'123'],[.1,.3,'11'],[.7,.62,'321']],slots:[[-.1,0],[.7,34]],decal:'drifts',npc:'penguin',npc2:'surfdog',props:[['car','L',112,-.58,'#8fa9bd'],['garage','R',92,.55,'#7d93a8']]},
+  {name:'Метель',theme:'storm',wind:1,start:{kid:3},igloos:[[-.45,.72,['kid','fast','cat']]],walls:[[-.6,0,'123'],[.1,.3,'11'],[.7,.62,'321']],slots:[[-.1,0],[.7,34]],decal:'drifts',npc:'cook',npc2:'surfdog',props:[['car','L',112,-.58,'#8fa9bd'],['garage','R',92,.55,'#7d93a8']]},
   {name:'Лабиринт',theme:'storm',start:{kid:3},igloos:[[.1,.95,['fan','kid','fast']],[.05,.02,['kid','fan','fast']]],walls:[[-.78,0,'21'],[.8,.05,'12'],[0,.45,'111'],[-.75,.7,'1']],slots:[[0,0],[.7,36]],decal:'rings',npc:'courier',npc2:'tiger',props:[['tower','R',74,.6],['snowman','L',92,-.62]]},
-  {name:'Снежная крепость',theme:'storm',start:{kid:3},igloos:[[0,.95,['fast','puff','big','puff','skel']]],walls:[[-.62,.08,'3113'],[.62,.08,'3113'],[0,.6,'222']],slots:[[-.56,0],[.56,0]],decal:'fort',npc:'ufo',props:[['tower','R',62,.95],['tower','R',62,.2],['tower','T',26,-.8],['tower','L',96,-.6]]}
+  {name:'Снежная крепость',theme:'storm',start:{kid:3},igloos:[[0,.95,['puff','big','puff','skel']]],walls:[[-.62,.08,'3113'],[.62,.08,'3113'],[0,.6,'222']],slots:[[-.56,0],[.56,0]],decal:'fort',npc:'ufo',props:[['tower','R',62,.95],['tower','R',62,.2],['tower','T',26,-.8],['tower','L',96,-.6]]}
 ];
