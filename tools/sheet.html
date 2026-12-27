@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Персонажи «Новогоднего расстрела»</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{--ink:#1d1736;--snow:#eeeafc;--sh:#cfc6ee;--red:#c42836;--teal:#0f7f77;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--snow);color:var(--ink);font:500 16px/1.4 Rubik,system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:20px 16px 64px}
+h1,h2,h3{font-family:"Dela Gothic One",Rubik,sans-serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(26px,7vw,42px)}
+h2{font-size:24px;margin:40px 0 4px}
+h3{font-size:19px}
+p{margin:6px 0 0;max-width:62ch}
+.pick{position:sticky;top:0;z-index:2;background:var(--snow);padding:12px 16px;margin:16px -16px 0;border-bottom:2px solid var(--sh)}
+.pick label{display:block;font-size:14px;margin-bottom:4px}
+select{width:100%;max-width:360px;min-height:46px;font:inherit;font-size:16px;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:10px;padding:0 12px}
+select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.say{display:block;font-weight:400}
+.who{padding:20px 0;border-bottom:2px solid var(--sh)}
+.who>p{font-size:15px;margin-top:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px 8px;margin-top:12px}
+figure{margin:0;text-align:center;min-width:0}
+figure canvas{display:block;width:100%;aspect-ratio:1;background:#dfe9fb;border-radius:12px}
+figcaption{font-size:14px;line-height:1.25;margin-top:5px;overflow-wrap:anywhere}
+.one .who{display:contents}.one .who>h3,.one .who>p{display:none}.one .grid{display:contents}
+.one section{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px 8px}.one h2,.one .intro{grid-column:1/-1}
+.one figure[hidden]{display:none}
+.name{display:none}.one .name{display:block;font-weight:700}.one .mood{display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>Персонажи</h1>
+  <p>Все, кто есть в игре, во всех состояниях. Картинки рисует код самой игры, поэтому здесь ровно то, что на поле.</p>
+  <div class="pick"><label for="sel">Показать</label><select id="sel"><option value="">Всё по персонажам</option></select></div>
+  <div id="out"></div>
+</main>
+<div hidden><!--GAME--></div>
+<script>window.SHEET=1</script>
+<script src="levels.js"></script>
+<script src="save.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+<script>
+{
+const A=snowGame.api,T=A.CFG.types,cells=[];
+// что показываем: [ключ, подпись, поля персонажа]
+const MOODS=[['idle','Спокоен',{}],['angry','Бросает',{wind:.4}],['laugh','Смеётся',{laugh:1}],['ouch','Получил',{ouch:1}],['dizzy','Кружится',{stun:2}],['fear','Боится',{panic:1,go:1}],['sad','Последняя жизнь',{hp:1}],['ko','Выбит',{down:.45}],['bald','Без шапки',{bald:1}]];
+const HERO=[['idle','Спокоен',{}],['angry','Замах',{held:true,charge:.8}],['laugh','Победа',{cheer:1}],['ouch','Получил',{ouch:1}],['dizzy','Кружится',{stun:2}],['fear','Боится',{mood:'fear'}],['sad','Последняя жизнь',{hp:1}],['ko','Выбит',{down:.45}],['bald','Без шапки',{bald:1}],['duck','Присел',{bend:1,duck:1}],['stack','Несёт шапки',{go:1,stack:[{st:'melon',coat:'#12958c',hat:'#ffd23f'},{st:'pom',coat:'#7a4fd0',hat:'#fff'}]}]];
+const MORE={fan:[['act','Дует',{blow:1}]],puff:[['act','Сдулся',{npc:1,flat:1}]],skel:[['act','Стучит, открыт',{bang:1}]],sucker:[['act','Всасывает',{blow:1}]],cat:[['act','Роняет стенку',{paw:1}]],bigfan:[['act','Дует',{blow:1}]]};
+const POW={spider:'Паутина держит всех врагов 4 секунды',oil:'Волна',capy:'Щит на всю команду',dino:'Топот',robot:'Очередь снежков'};
+const LOOKS={kid:{skin:'#ffcfae',hair:'#8a4b22',cut:1,eyes:0,brow:0,nose:1,extra:'freckles',hat:'pom'},fast:{skin:'#d99a6c',hair:'#3b2a24',cut:0,eyes:1,brow:1,nose:0,extra:'tooth',hat:'rooster'},big:{skin:'#f6bd95',hair:'#c2452d',cut:0,eyes:2,brow:2,nose:2,extra:'beard',hat:'ushanka'},puff:{skin:'#ffe0c8',hair:'#e3a548',cut:2,eyes:3,brow:0,nose:1,extra:'',hat:'panama'},goose:{hat:'nest'}};
+const out=document.getElementById('out'),sel=document.getElementById('sel');
+const el=(t,p,txt)=>{const e=document.createElement(t);if(txt)e.textContent=txt;p.append(e);return e};
+function group(title,intro){const s=el('section',out);el('h2',s,title);if(intro)el('p',s,intro).className='intro';return s}
+function person(sec,name,note,list){
+  const w=el('article',sec);w.className='who';el('h3',w,name);if(note)el('p',w,note);const gr=el('div',w);gr.className='grid';
+  for(const[k,label,draw]of list){const f=el('figure',gr),c=el('canvas',f),b=el('figcaption',f);c.width=c.height=264;c.setAttribute('role','img');c.setAttribute('aria-label',name+': '+label);
+    const n=el('span',b,name);n.className='name';const m=el('span',b,label);m.className='mood';f.dataset.k=k;if(k=='act'){f.dataset.k='act';m.className=''}if(k=='npc')el('span',b,'«'+A.NPC[say[label]].say+'»').className='say';cells.push({f,c,x:c.getContext('2d'),draw,on:false});c._i=cells.length-1}
+}
+const say={};const put=(o,q)=>api=>{o.x=0;o.y=0;const z=q/api.depth(0);api.g.scale(z,z);o.step=(o.go?snowGame.t*9:0);if(o.down)api.g.translate(o.team?22:-22,-6);api.man(o)};
+const mk=fn=>{let r;A.paint(document.createElement('canvas').getContext('2d'),a=>r=fn(a));return r};
+const enemy=k=>([key,label,st])=>{const o=mk(a=>a.dummy(k)),t=T[k];o.fx=1;o.hp=o.max=Math.max(2,t.hp);o.size=1;if(LOOKS[k])o.look={...LOOKS[k]};Object.assign(o,st);return[key,label,put(o,t.boss?.92:1.02)]};
+const hero=k=>([key,label,st])=>{const o=mk(a=>a.hero(1,k));Object.assign(o,{npc:1,fx:1,bald:0,size:1},st);return[key,label,put(o,1)]};
+
+const h=group('Наши','Видны со спины, поэтому настроение читается по глазу сбоку.');
+for(const k in A.SK){const s=A.SK[k];person(h,k=='red'?'Обычный боец':s.name,s.cost?s.cost.toLocaleString('ru')+' монет. '+(POW[k]||s.pow):'Есть с начала игры',HERO.map(hero(k)))}
+const e=group('Враги'),b=group('Боссы','Стоят на каждом втором уровне.');
+for(const k in T){const[n,trait]=A.WIKI[k];person(T[k].boss?b:e,n,trait,[...MOODS,...(MORE[k]||[])].map(enemy(k)))}
+const N=group('На фоне','В них не целятся, но их можно задеть. Настроение у них одно.');
+const names={court:'Снежный царь с семьёй',king:'Царь горы',kolobok:'Колобок',everest:'Эверест',shawarma:'Шаурма',skeleton:'Скелет',fisher:'Рыбак',surfdog:'Пёс на доске',goose:'Рабочий гусь',sweeper:'Дворник',dab:'Снеговик',skater:'Фигурист',grill:'Шашлычник',plow:'Снегосос',cat:'Кот',kids67:'Дети 67',bath:'Капибара в бане',penguin:'Пингвин',courier:'Курьер',ufo:'НЛО'};
+for(const k in A.NPC)say[names[k]||k]=k;
+person(N,'Пасхалки','',Object.keys(A.NPC).map(k=>['npc',names[k]||k,a=>{const n=A.NPC[k],q=k=='plow'?.66:k=='court'?.6:Math.min(1,62/(n.top||66))*.95;a.g.translate(0,4);a.g.scale(q,q);if(k=='plow')a.plow({x:-2,y:-22,dir:1});else n.draw({everest:4,court:12,king:6,cat:14,shawarma:-10,fisher:8,grill:14,sweeper:16,courier:4}[k]||0,0,snowGame.t,{t:snowGame.t})}]));
+
+const opts=[...MOODS.map(m=>[m[0],m[1]]),['act','Коронный приём']];
+for(const[k,l]of opts){const o=el('option',sel,'Только «'+l+'» у всех');o.value=k}
+sel.onchange=()=>{const v=sel.value;out.className=v?'one':'';for(const c of cells)c.f.hidden=!!v&&c.f.dataset.k!=v;N.hidden=!!v;out.scrollIntoView({block:'start'})};
+const io=new IntersectionObserver(es=>es.forEach(x=>cells[x.target._i].on=x.isIntersecting),{rootMargin:'80px'});cells.forEach(c=>io.observe(c.c));
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;let last=0,done=0;
+window.sheetFrame=(all)=>{for(const c of cells)if((all||c.on)&&!c.f.hidden){const x=c.x;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,264,264);x.setTransform(3,0,0,3,43*3,78*3);x.save();A.paint(x,c.draw);x.restore()}};
+function loop(t){requestAnimationFrame(loop);if(t-last<33)return;snowGame.t+=calm?0:Math.min(.05,(t-last)/1000);last=t;sheetFrame()}
+snowGame.t=1;requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

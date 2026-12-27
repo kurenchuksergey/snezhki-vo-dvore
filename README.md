@@ -19,6 +19,7 @@ python3 -m http.server 8000
 | `game.js` | игра; весь баланс в `CFG`, герои и цены в `SKINS`, шапки в `HATS`, боссы в `bossAct`, вики в `WIKI`, лобби в `lobbyDraw` |
 | `sound.js` | звуки и музыка, синтезируются на лету. Мелодия: Jingle Bells, Дж. Пирпонт, 1857, общественное достояние |
 | `save.js` | сохранение прогресса |
+| `characters.html` | все персонажи во всех эмоциях, рисует код игры. Собирается командой `python3 tools/sheet.py` из `tools/sheet.html`, после правок `index.html` её нужно повторить |
 
 ## Выложить на GitHub Pages
 
