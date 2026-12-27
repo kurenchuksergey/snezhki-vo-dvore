@@ -52,7 +52,8 @@ const A=snowGame.api,T=A.CFG.types,cells=[];
 const MOODS=[['idle','Спокоен',{}],['angry','Бросает',{wind:.4}],['laugh','Смеётся',{laugh:1}],['ouch','Получил',{ouch:1}],['dizzy','Кружится',{stun:2}],['fear','Боится',{panic:1,go:1}],['sad','Последняя жизнь',{hp:1}],['ko','Выбит',{down:.45}],['bald','Без шапки',{bald:1}]];
 const HERO=[['idle','Спокоен',{}],['angry','Замах',{held:true,charge:.8}],['laugh','Победа',{cheer:1}],['ouch','Получил',{ouch:1}],['dizzy','Кружится',{stun:2}],['fear','Боится',{mood:'fear'}],['sad','Последняя жизнь',{hp:1}],['ko','Выбит',{down:.45}],['bald','Без шапки',{bald:1}],['duck','Присел',{bend:1,duck:1}],['stack','Несёт шапки',{go:1,stack:[{st:'melon',coat:'#12958c',hat:'#ffd23f'},{st:'pom',coat:'#7a4fd0',hat:'#fff'}]}]];
 const MORE={fan:[['act','Дует',{blow:1}]],puff:[['act','Сдулся',{npc:1,flat:1}]],skel:[['act','Стучит, открыт',{bang:1}]],sucker:[['act','Всасывает',{blow:1}]],cat:[['act','Роняет стенку',{paw:1}]],bigfan:[['act','Дует',{blow:1}]]};
-const POW={spider:'Паутина держит всех врагов 4 секунды',oil:'Волна',capy:'Щит на всю команду',dino:'Топот',robot:'Очередь снежков'};
+MORE.spider=[['walk','Бежит',{go:1}]];
+const POW={spider:'Пряжа путает всех врагов на 4 секунды',oil:'Волна',capy:'Щит на всю команду',dino:'Топот',robot:'Очередь снежков'};
 const LOOKS={kid:{skin:'#ffcfae',hair:'#8a4b22',cut:1,eyes:0,brow:0,nose:1,extra:'freckles',hat:'pom'},fast:{skin:'#d99a6c',hair:'#3b2a24',cut:0,eyes:1,brow:1,nose:0,extra:'tooth',hat:'rooster'},big:{skin:'#f6bd95',hair:'#c2452d',cut:0,eyes:2,brow:2,nose:2,extra:'beard',hat:'ushanka'},puff:{skin:'#ffe0c8',hair:'#e3a548',cut:2,eyes:3,brow:0,nose:1,extra:'',hat:'panama'},goose:{hat:'nest'}};
 const out=document.getElementById('out'),sel=document.getElementById('sel');
 const el=(t,p,txt)=>{const e=document.createElement(t);if(txt)e.textContent=txt;p.append(e);return e};
@@ -68,7 +69,7 @@ const enemy=k=>([key,label,st])=>{const o=mk(a=>a.dummy(k)),t=T[k];o.fx=1;o.hp=o
 const hero=k=>([key,label,st])=>{const o=mk(a=>a.hero(1,k));Object.assign(o,{npc:1,fx:1,bald:0,size:1},st);return[key,label,put(o,1)]};
 
 const h=group('Наши','Видны со спины, поэтому настроение читается по глазу сбоку.');
-for(const k in A.SK){const s=A.SK[k];person(h,k=='red'?'Обычный боец':s.name,s.cost?s.cost.toLocaleString('ru')+' монет. '+(POW[k]||s.pow):'Есть с начала игры',HERO.map(hero(k)))}
+for(const k in A.SK){const s=A.SK[k];person(h,k=='red'?'Обычный боец':s.name,s.cost?s.cost.toLocaleString('ru')+' монет. '+(POW[k]||s.pow):'Есть с начала игры',[...HERO,...(k=='spider'?MORE.spider:[])].map(hero(k)))}
 const e=group('Враги'),b=group('Боссы','Стоят на каждом втором уровне.');
 for(const k in T){const[n,trait]=A.WIKI[k];person(T[k].boss?b:e,n,trait,[...MOODS,...(MORE[k]||[])].map(enemy(k)))}
 const N=group('На фоне','В них не целятся, но их можно задеть. Настроение у них одно.');
