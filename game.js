@@ -831,9 +831,9 @@ function humanFace(o){
   if(k.eyes==3&&m!='ouch'){for(const x of[-4,4]){g.strokeStyle='#4a3f78';g.lineWidth=1.3;g.beginPath();g.arc(x,-38,3.6,0,TAU);g.stroke()}line(1.2,'#4a3f78',[-.5,-38],[.5,-38])}
   // брови
   const t=m=='angry'?-1.7:m=='fear'||m=='sad'||m=='ouch'?1.6:0;if(m!='ko'&&(t||k.brow))for(const d of[-1,1])line(k.brow==2?2.2:1.5,k.hair,[d*6.6,-42.6+t*.9],[d*2,-42.6-t*.9]);
-  el(-7.4,-34.5,2.3,1.5,'#ff8f8388');el(7.2,-34.5,2.3,1.5,'#ff8f8388');
+  el(-7.4,-34.5,2.3,1.5,'#ff8f8388');el(4.5,-34.5,1.9,1.5,'#ff8f8388');
   if(k.nose==1)el(.6,-36,1.5,1.2,'#e8806f');if(k.nose==2)el(.6,-36,2.3,1.8,'#f0998a');
-  if(k.extra=='freckles')for(const[x,y]of[[-6,-36.5],[-4.4,-35.2],[5,-36.5],[6.6,-35.6]])el(x,y,.6,.6,'#b5643c');
+  if(k.extra=='freckles')for(const[x,y]of[[-7,-36.2],[-5.4,-35],[3.6,-36.2],[5.2,-35.2]])el(x,y,.6,.6,'#b5643c');
   if(k.extra=='plaster'){g.save();g.translate(6,-41);g.rotate(.6);rr(-3,-1.2,6,2.4,1,'#ffe9c9');g.restore()}
   // рот
   if(m=='ouch')el(0,-31.8,3.2,3.6,'#7a1f3a'),el(0,-30.2,2,1.4,'#ff7f8f');
