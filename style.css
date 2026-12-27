@@ -188,7 +188,15 @@ figure{border-top:4px solid #b4bfd3}figure.t2{border-color:#3aa0ff}figure.t3{bor
 #tget{flex:1;min-height:58px;border:0;border-radius:16px;background:#e0313c;color:#fff;font:700 17px Rubik,sans-serif;box-shadow:0 4px 0 #a91f33;display:flex;align-items:center;justify-content:center;gap:6px}
 #tget svg{width:20px;height:20px}#tget:disabled{background:#d8d2ea;color:#4a4460;box-shadow:none}
 
-#onward{position:fixed;z-index:4;left:14px;bottom:calc(18px + env(safe-area-inset-bottom,0px));min-height:58px;padding:0 18px 0 22px;border:0;border-radius:18px;background:#fff;color:#1d1736;font:700 18px Rubik,sans-serif;box-shadow:0 5px 0 #b7aee0;display:flex;align-items:center;gap:8px}
+#onward{position:fixed;z-index:4;left:14px;bottom:calc(18px + env(safe-area-inset-bottom,0px));min-height:58px;padding:0 18px 0 22px;border:0;border-radius:18px;background:var(--red);color:#fff;white-space:nowrap;font:700 18px Rubik,sans-serif;box-shadow:0 5px 0 var(--redd);display:flex;align-items:center;gap:8px}
 #onward[hidden]{display:none}
 #onward svg{width:20px;height:20px}
-#onward.done{background:#e0313c;color:#fff;box-shadow:0 5px 0 #a91f33}
+#reset{min-height:48px;margin-top:10px;border-radius:15px;background:none;color:#fff;font:700 16px Rubik,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px}#reset svg{width:20px;height:20px}
+/* невысокое окно, например Telegram на компьютере: талон встаёт в шапку вместо названия, отряд и соперники стоят только во дворе */
+@media(max-height:720px){
+#map{grid-template-rows:auto minmax(0,1fr) 104px auto}
+#map h1{visibility:hidden}#map .who{display:none}
+#totalon{top:10px;left:max(12px,calc(50% - 298px));min-height:46px;width:auto;padding:0 14px;border-radius:10px;transform:none;animation:none;box-shadow:0 3px 0 #14163f66;align-content:center;gap:2px}
+#totalon b{font-size:15px}#totalon small{font-size:12px}#totalon::before{display:none}
+#sheet{padding-top:10px}
+}
