@@ -19,7 +19,7 @@ const CFG={
   gunCost:[200,500,1000], gunReload:10, gunShots:[1,2,3], gunSpread:13, gunStun:.35, // снегомёт: перезарядка, снежков за выстрел по уровням, разброс
   coverDepth:42,   // насколько близко к стенке нужно стоять, чтобы она прикрывала
   stroll:92,       // шаг бойцов, когда собирают шапки
-  teaCost:120, crewCost:60, // новый обычный боец взамен выбывшего
+  teaCost:120, crewCost:60, slotCost:[0,100,600], // вернуть выбывшего; впервые нанять второго и третьего
   idle:[2.2,4.2], idleMiss:62, // бойцы без пальца кидают сами: раз во сколько секунд и насколько мажут
   ultTime:20, // секунд на зарядку суперсилы
   iglooHp:7, iglooEvery:5, iglooSlow:8, maxFoes:6, lateFoes:4, // иглу: прочность, секунд между выходами, сколько врагов одновременно на поле;
@@ -234,6 +234,7 @@ function goal(o,run){ // run: стенку разбили, бежит к бли�
 // (на нём выходишь прежним составом) или купить нового. lost[уровень] = с каким составом туда вошли
 const squad=()=>S().squad.filter(k=>SKINS[k]).slice(0,3), room=()=>3-squad().length; // герои в отряде и сколько мест осталось обычным
 const roster=n=>[...squad(),...Array(clamp(Math.max(S().team,S().lost[n]||0),squad().length?0:1,room())).fill('red')];
+const crewPrice=()=>S().team<S().top?CFG.crewCost:CFG.slotCost[Math.min(2,S().team)]; // место, которое уже было занято, дешевле
 const crewIcons=n=>{const a=roster(n);return'<span class="crew" role="img" aria-label="Бойцов: '+a.length+' из 3">'+[0,1,2].map(i=>'<img src="'+icon('skin-'+(a[i]||'red'))+'" alt="" class="'+(a[i]?'':'gone')+'">').join('')+'</span>'};
 // враг либо стоит на поле с начала боя, либо по одному выходит из иглу. Больше они ниоткуда не берутся
 const kinds=l=>[...new Set([...Object.keys(l.start),...(l.igloos||[]).flatMap(i=>i[2])])];
@@ -246,7 +247,7 @@ function leave(i){ // следующий в очереди выходит из �
   if(o.boss){G.bossIn=k;G.banner=2.4;Sound.win();buzz('medium')}hud();
 }
 function startLevel(n){
-  G.wave=pick=n;G.mode='play';Sound.battle(true);G.calm=0;const lv=level(),d=S();G.loot=[];G.fresh=[];G.picked=0;G.sweep=null;G.newBoss=null;
+  G.wave=pick=n;G.mode='play';Sound.battle(true);G.calm=0;const lv=level(),d=S();G.loot=[];G.fresh=[];G.picked=0;G.sweep=null;G.walk=0;$('onward').hidden=true;G.newBoss=null;
   layout();{const a=roster(n),pos=[[],[0],[0,2],[0,1,2]][a.length];G.heroes=a.map((k,i)=>hero(pos[i],k))}G.balls=[];G.foes=[];G.bits=[];G.pops=[];G.hats=[];G.say=null;G.talk=1.5;G.banner=2;G.fx=null;G.volley=0;G.fire=1.6;G.next=0;held.clear();
   if(d.tea){for(const h of G.heroes)h.hp=++h.max;d.tea=0;Save.put()}
   setWalls();
@@ -311,13 +312,20 @@ function card(top,go,onG,alt,onA,withShop){
   b($('go'),go);$('alt').hidden=!alt;if(alt)b($('alt'),alt);onGo=onG;onAlt=onA;$('buy').hidden=!withShop;$('redo').hidden=true;$('ov').hidden=false;wireLoot();badge();
 }
 // красная точка на ларьке: на что-то уже хватает
-function badge(){const d=S(),c=d.coins,u=d.up,w=CFG.wallCost[u.wall],q=CFG.gunCost[u.gun],on=w<=c||q<=c||(d.team<room()&&CFG.crewCost<=c)||Object.entries(SKINS).some(([k,s])=>s.cost&&s.cost<=c&&!d.own.includes(k));
+function badge(){const d=S(),c=d.coins,u=d.up,w=CFG.wallCost[u.wall],q=CFG.gunCost[u.gun],on=w<=c||q<=c||(d.team<room()&&crewPrice()<=c)||Object.entries(SKINS).some(([k,s])=>s.cost&&s.cost<=c&&!d.own.includes(k));
   for(const e of document.querySelectorAll('.stallbtn'))e.classList.toggle('dot',!!on)}
-function pause(){if(G.mode!='play')return;G.mode='pause';drop();card('',['play','Продолжить'],()=>{G.mode='play';$('ov').hidden=true},['map','На карту'],()=>travel(0,openMap))}
+function pause(){if(G.mode!='play')return;if(G.walk)return onward();G.mode='pause';drop();card('',['play','Продолжить'],()=>{G.mode='play';$('ov').hidden=true},['map','На карту'],()=>travel(0,openMap))}
 // звёзды = доля оставшегося здоровья отряда; лишняя жизнь от чая прощает одно попадание
 const rate=()=>3*G.heroes.reduce((a,h)=>a+clamp(h.hp,0,CFG.heroHp),0)/(G.heroes.length*CFG.heroHp);
 // почему столько звёзд: каждый боец и его оставшиеся жизни
 const report=()=>'<div class="report">'+G.heroes.map(h=>'<div role="img" aria-label="Жизни: '+Math.max(0,h.hp)+' из '+h.max+'"><img src="'+icon('skin-'+h.skin)+'" alt="" class="'+(h.hp>0?'':'gone')+'"><span>'+Array.from({length:h.max},(_,i)=>'<i class="'+(i<h.hp?'on':'')+'">'+I.hp+'</i>').join('')+'</span></div>').join('')+'</div>';
+// бой окончен, шапки собраны. Если на карте есть ненайденные пасхалки, ждём: их можно спокойно потрогать, дальше по кнопке
+const hiddenEggs=()=>G.npcs.filter(n=>!S().eg[n.egg]);
+function stroll(){
+  if(!hiddenEggs().length)return win();G.walk=1;$('ults').hidden=true;$('onward').hidden=false;$('onward').classList.remove('done');
+  for(const n of G.npcs)if(n.pos){const p=npcAt(n);if(p.x<50||p.x>W-50)n.t=17*.42} // кто гуляет за краем, выходит в кадр
+}
+function onward(){if(!G.walk)return;G.walk=0;$('onward').hidden=true;win()}
 function win(){
   for(const id of G.loot)own(id);
   const d=S(),n=rate(),i=G.wave-1,reg=G.heroes.filter(h=>h.skin=='red'),was=reg.length,now=alive(reg).length,again=(d.st[i]||0)>0,last=G.wave==LEVELS.length;
@@ -349,7 +357,7 @@ function scene(k){
   else if(k.startsWith('wall')){const m=MINE[k[4]-1];g.translate(m[1]?6:26,m[1]?12:6);g.scale(m[1]?.72:.8,m[1]?.72:.8);if(m[1])wall({...newWall(132,58,m[1],0)});if(m[1])me(168,82,{duck:m[1]=='111'?1:0});wall({...newWall(58,84,m[0],0)});me(96,108,{duck:m[0]=='111'?1:0})}
   else if(k=='gun'){g.save();g.translate(112,88);g.scale(1.15,1.15);gun({x:0,y:0,kick:0});g.restore();fly(76,42,.6,.55);bad(40,72,{mood:'ouch',hatless:1});boom(47,38)}
   else if(k=='tea'){me(52,88);g.save();g.translate(72,30);g.scale(1.05,1.05);el(31,54,20,5,TH.sh);rr(14,28,30,26,8,'#e0313c');g.strokeStyle='#e0313c';g.lineWidth=5;g.beginPath();g.arc(46,39,7,-1.5,1.5);g.stroke();el(29,29,15,4.5,'#fff');el(29,29.5,12.5,3.2,'#a9592b');for(const x of[23,33])line(3,'#b9b4e6',[x,22],[x+3,17],[x,12],[x+3,7]);g.restore();heart(50,20,1.5,'#e0313c');line(3.4,INK,[27,20],[35,20]);line(3.4,INK,[31,16],[31,24])}
-  else if(k=='crew'){me(38,86);me(80,92);g.globalAlpha=.3;me(122,86);g.globalAlpha=1;el(134,34,13,13,'#12958c');line(4.500,'#fff',[127,34],[141,34]);line(4.500,'#fff',[134,27],[134,41])}
+  else if(k.startsWith('crew')){const n=+k[4];[[38,86],[80,92],[122,86]].forEach(([x,y],i)=>{g.globalAlpha=i<n?1:.3;me(x,y)});g.globalAlpha=1;if(n<3){const x=[52,94,134][n];el(x,34,13,13,'#12958c');line(4.500,'#fff',[x-7,34],[x+7,34]);line(4.500,'#fff',[x,27],[x,41])}}
   else if(k=='red'){me(40,86);me(80,92,{held:0});me(120,86)}
   else if(k=='capy'){H(80,92,{size:1.25});arc(80,60,37,0,TAU,4,'#ffb84a');g.globalAlpha=.18;el(80,60,37,37,'#ffb84a');g.globalAlpha=1;ball(30,34);boom(43,42);ball(134,40);boom(120,46);heart(128,78,1.2,'#e0313c');heart(31,76,1.2,'#e0313c')}
   else if(k=='dino'){for(let i=0;i<3;i++){g.strokeStyle='#4fb06a';g.lineWidth=3.5-i*.6;g.beginPath();g.ellipse(112,92,22+i*22,9+i*8,0,Math.PI*.7,Math.PI*1.5);g.stroke()}H(118,90,{size:1.35});bad(30,58,{down:.2,hatless:1});bad(62,46,{mood:'ouch',hatless:1})}
@@ -369,14 +377,14 @@ function shop(){
   const steps=(names,n,id,cost)=>'<ol class="steps">'+names.map(([a,b],i)=>'<li class="'+(i<n?'have':i==n?'next':'')+'">'+(i<n?I.yes:'')+'<b>'+a+'</b><small>'+b+'</small></li>').join('')+'</ol>';
   const wl='wall'+Math.min(MINE.length,u.wall+1);
   const bag=stock();
-  let h=(bag.length?item('hats','Шапки','<span class="once">×'+bag.length+'</span>','<button id="sellall" class="price sell" aria-label="Продать все шапки за '+worth(bag)+'"><small>Продать шапки</small><span>+'+worth(bag)+I.coin+'</span></button>'):'')+item('crew','Боец','<span class="pips">'+Array.from({length:room()},(_,i)=>'<i class="'+(i<d.team?'on':'')+'"></i>').join('')+'</span>',d.team<room()?price('buy-crew',CFG.crewCost,'Новый боец'):done)+item(wl,u.wall?WALLS[u.wall-1][0]+' стоит':'Стенки нет',steps(WALLS,u.wall),w?price('buy-wall',w,WALLS[u.wall][0]):done,'tall')+item('gun',u.gun?'Снегомёт стоит':'Снегомёта нет',steps([['Снегомёт','1 снежок: потяни на врага'],['Двойной','2 снежка подряд'],['Тройной','3 снежка подряд']],u.gun),q?price('buy-gun',q,'Снегомёт'):done,'tall')+item('tea','Чай','<span class="once">на 1 бой</span>',d.tea?done:price('buy-tea',CFG.teaCost,'Чай, плюс жизнь'));
+  let h=(bag.length?item('hats','Шапки','<span class="once">×'+bag.length+'</span>','<button id="sellall" class="price sell" aria-label="Продать все шапки за '+worth(bag)+'"><small>Продать шапки</small><span>+'+worth(bag)+I.coin+'</span></button>'):'')+item('crew'+Math.min(3,d.team),d.team<room()?'Нанять бойца':'Отряд полный','<span class="pips">'+Array.from({length:room()},(_,i)=>'<i class="'+(i<d.team?'on':'')+'"></i>').join('')+'</span>',d.team<room()?price('buy-crew',crewPrice(),'Новый боец'):done)+item(wl,u.wall?WALLS[u.wall-1][0]+' стоит':'Стенки нет',steps(WALLS,u.wall),w?price('buy-wall',w,WALLS[u.wall][0]):done,'tall')+item('gun',u.gun?'Снегомёт стоит':'Снегомёта нет',steps([['Снегомёт','1 снежок: потяни на врага'],['Двойной','2 снежка подряд'],['Тройной','3 снежка подряд']],u.gun),q?price('buy-gun',q,'Снегомёт'):done,'tall')+item('tea','Чай','<span class="once">на 1 бой</span>',d.tea?done:price('buy-tea',CFG.teaCost,'Чай, плюс жизнь'));
   h+='<h2>Герои</h2>';
   for(const k in SKINS){if(k=='red')continue;const v=SKINS[k],own=d.own.includes(k),on=squad().includes(k);
     h+=item(k,v.name,'<span class="pow"><img src="'+icon('pow-'+k)+'" alt="">'+v.pow+'</span>',own?'<button id="wear-'+k+'" class="price '+(on?'in':'wear')+'" aria-pressed="'+on+'">'+(on?I.yes+'В отряде':'Взять')+'</button>':price('skin-'+k,v.cost,v.name),on?'cur':'')}
   $('list').innerHTML=h;$('cash').textContent=d.coins;
   if($('sellall'))$('sellall').onclick=()=>{sell(stock());if($('sell')){G.loot=[];$('sell').remove();$('txt').querySelector('.hats')?.classList.add('sold')}shop()};
   const paid=()=>{Save.put();Sound.buy();hud();shop()},on=(id,c,f)=>{const e=$(id);if(e)e.onclick=()=>{if(d.coins<c)return;d.coins-=c;f();paid()}};
-  on('buy-crew',CFG.crewCost,()=>{d.team=Math.min(3,d.team+1);if(d.team>=room())d.lost={}});on('buy-wall',w,()=>u.wall++);on('buy-gun',q,()=>u.gun++);on('buy-tea',CFG.teaCost,()=>d.tea=1);
+  on('buy-crew',crewPrice(),()=>{d.team=Math.min(3,d.team+1);d.top=Math.max(d.top,d.team);if(d.team>=room())d.lost={}});on('buy-wall',w,()=>u.wall++);on('buy-gun',q,()=>u.gun++);on('buy-tea',CFG.teaCost,()=>d.tea=1);
   for(const k in SKINS){const join=()=>d.squad=[...squad().slice(room()?0:1),k]; // мест три: четвёртый герой сменяет первого
     on('skin-'+k,SKINS[k].cost,()=>{d.own.push(k);join()});on('wear-'+k,0,()=>squad().includes(k)?d.squad=squad().filter(q=>q!=k):join())}
 }
@@ -771,17 +779,17 @@ function collect(id,x,y,o,keep){ // шапки твои, только если �
   if(keep)own(id);else G.loot.push(id);
   let h=o&&G.hats.find(h=>h.o==o);
   if(!h){h={o,x,y:y+(o?50:30),z:o?44*o.size:30,vx:R(-45,45),vy:R(-25,25),vz:R(90,140),rot:0,vr:R(-8,8),s:Math.min(1.15,(o?.size||1)*.94),coat:o?.coat||'#12958c',hat:o?.hat||'#ffd23f',st:id};G.hats.push(h)}
-  h.loot=id;if(HATS[id].t>2){pop(clamp(x,70,W-70),y-24,HATS[id].n+'!');Sound.win()}
+  h.loot=id;if(HATS[id].t>2){pop(clamp(x,90,W-90),y-(keep?74:24),HATS[id].n+'!');Sound.win()}
 }
 // бой окончен: уцелевшие бегут за шапками и складывают их стопкой на голову. Касание экрана ускоряет
 function sweep(dt){
-  const w=G.sweep;w.t+=dt;const mine=alive(G.heroes),lie=G.hats.filter(h=>h.loot),v=(w.fast?520:CFG.stroll)*dt;
+  if(G.walk)return;const w=G.sweep;w.t+=dt;const mine=alive(G.heroes),lie=G.hats.filter(h=>h.loot),v=(w.fast?520:CFG.stroll)*dt;
   for(const h of mine){h.go=0;if(h.bend>0){h.bend-=dt*(w.fast?4:1);continue} // наклонился за шапкой
     if(!h.want||!G.hats.includes(h.want)){h.want=null;let b=1e9;for(const q of lie){if(!q.rest||mine.some(m=>m!=h&&m.want==q))continue;const d=Math.hypot(q.x-h.x,q.y-h.y);if(d<b){b=d;h.want=q}}}
     const q=h.want;if(!q)continue;const dx=q.x-h.x,dy=q.y-h.y,l=Math.hypot(dx,dy);
     if(l>9){const k=Math.min(1,v/l);h.x+=dx*k;h.y+=dy*k;h.go=1;h.step+=dt*(w.fast?17:9)}
     else{G.hats=G.hats.filter(e=>e!=q);h.want=null;(h.stack=h.stack||[]).push(q);h.bend=.45;G.picked++;Sound.play(['b1','b2','b3'][G.picked%3]);puff(q.x,q.y,2,5);hud()}}
-  if(!lie.length&&!mine.some(h=>h.bend>0)){for(const h of mine)h.cheer=1;if((w.end=(w.end||0)+dt)>(w.fast?.5:1.3))win()}
+  if(!lie.length&&!mine.some(h=>h.bend>0)){for(const h of mine)h.cheer=1;if((w.end=(w.end||0)+dt)>(w.fast?.5:1.3))stroll()}
   else if(w.t>22)w.fast=1;
 }
 const worth=list=>list.reduce((a,h)=>a+HATS[h].p,0);
@@ -1256,6 +1264,7 @@ function draw(){
   all.sort((a,b)=>b[0]-a[0]);
   for(const[,f,o]of all)f(o);
   gunMark(G.gun);
+  if(G.walk)for(const n of hiddenEggs()){const p=npcAt(n),b=Math.sin(G.t*5)*4,R1=(n.room||40)*.8+b,Y=p.y-(n.mid||24);g.globalAlpha=.9;g.setLineDash([9,8]);g.lineDashOffset=-G.t*22;arc(p.x,Y,R1,0,TAU,3.500,'#ffc21f');g.setLineDash([]);g.globalAlpha=1;const y=Y-R1-15-Math.abs(Math.sin(G.t*4))*6;el(p.x,y,14.500,14.500,INK);el(p.x,y,12.500,12.500,'#ffc21f');g.font='18px "Dela Gothic One",Rubik,sans-serif';g.textAlign='center';g.fillStyle=INK;g.fillText('?',p.x,y+6.500)}
   for(const[x,y]of marks){mark(x,y,13,'#e0313c',1);el(x,y,3,1.8,'#e0313c')} // поверх толпы, чтобы метка не терялась
   {const e=G.xmas;if(e&&e.t!=null&&e.t<1.65)for(const k of[.6,.95])mark(e.x+e.vx*k,e.y+e.vy*k,17+Math.sin(e.t*16)*2,'#e0313c',.9)} // куда упадёт ёлка, видно и за стенкой
   for(const b of G.bits){g.globalAlpha=clamp(b.l*3,0,1);el(b.x,b.y-b.z,b.r+.8,b.r+.8,'#c0b6ea');el(b.x,b.y-b.z,b.r,b.r,b.col)}g.globalAlpha=1;
@@ -1370,7 +1379,7 @@ function travel(at,go){
 /* ---------- Управление: несколько пальцев сразу ---------- */
 const held=new Map(),K=()=>innerWidth/W;
 cv.addEventListener('pointerdown',e=>{
-  if(G.mode!='play')return;if(G.sweep){G.sweep.fast=1;return}const x=e.clientX/K(),y=e.clientY/K();let best=null,bd=95;
+  if(G.mode!='play')return;const x=e.clientX/K(),y=e.clientY/K();if(G.walk){const near=G.npcs.map(n=>{const p=npcAt(n);return[n,Math.hypot(p.x-x,p.y-(n.mid||24)-y)]}).sort((a,b)=>a[1]-b[1])[0];if(near&&near[1]<72){egg(near[0]);if(!hiddenEggs().length)$('onward').classList.add('done')}return}if(G.sweep){G.sweep.fast=1;return}let best=null,bd=95;
   for(const h of alive(G.heroes)){if(h.held)continue;const d=Math.hypot(h.x-x,h.y-24-y);if(d<bd){bd=d;best=h}}
   for(const n of G.npcs){const p=npcAt(n),d=Math.hypot(p.x-x,p.y-(n.mid||24)-y);if(d<36&&d<bd){egg(n);return}}
   const q=G.gun;if(q&&!q.held&&Math.hypot(q.x-x,q.y-22-y)<Math.min(42,bd)){e.preventDefault();if(q.cd>0||q.left){q.no=.35;return}try{cv.setPointerCapture(e.pointerId)}catch(_){}q.held=true;q.X=null;held.set(e.pointerId,{gun:q,x,y});return}
@@ -1387,7 +1396,7 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('pointerdown',Sound.unlock,true);addEventListener('keydown',Sound.unlock,true);
 $('go').onclick=()=>onGo&&onGo();$('alt').onclick=()=>onAlt&&onAlt();
 $('pau').onclick=pause;$('coins').onclick=()=>openShop(()=>{drawMap();crew()});$('reset').onclick=()=>drawMap(true);$('redo').onclick=()=>travel(0,()=>startLevel(G.wave));$('buy').onclick=()=>openShop(badge);$('back').onclick=()=>{$('store').hidden=true;shopBack?.()};
-$('totalon').onclick=openTalon;$('wback').onclick=()=>{$('wiki').hidden=true};$('tfoe').onclick=()=>tab(false);$('that').onclick=()=>tab(true);
+$('totalon').onclick=openTalon;$('onward').onclick=onward;$('onward').innerHTML='Дальше'+I.play;$('wback').onclick=()=>{$('wiki').hidden=true};$('tfoe').onclick=()=>tab(false);$('that').onclick=()=>tab(true);
 for(const[id,k]of[['back','back'],['wback','back'],['buy','stall'],['reset','again']])$(id).innerHTML=I[k];
 Sound.mute=store.get('snow.mute')==='1';
 const ms=()=>document.querySelectorAll('.snd').forEach(b=>{b.classList.toggle('off',Sound.mute);b.setAttribute('aria-pressed',!Sound.mute)});

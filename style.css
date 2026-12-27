@@ -187,3 +187,8 @@ figure{border-top:4px solid #b4bfd3}figure.t2{border-color:#3aa0ff}figure.t3{bor
 #talon .row{display:flex;gap:10px;width:min(340px,calc(100% - 40px));padding-bottom:20px}
 #tget{flex:1;min-height:58px;border:0;border-radius:16px;background:#e0313c;color:#fff;font:700 17px Rubik,sans-serif;box-shadow:0 4px 0 #a91f33;display:flex;align-items:center;justify-content:center;gap:6px}
 #tget svg{width:20px;height:20px}#tget:disabled{background:#d8d2ea;color:#4a4460;box-shadow:none}
+
+#onward{position:fixed;z-index:4;left:14px;bottom:calc(18px + env(safe-area-inset-bottom,0px));min-height:58px;padding:0 18px 0 22px;border:0;border-radius:18px;background:#fff;color:#1d1736;font:700 18px Rubik,sans-serif;box-shadow:0 5px 0 #b7aee0;display:flex;align-items:center;gap:8px}
+#onward[hidden]{display:none}
+#onward svg{width:20px;height:20px}
+#onward.done{background:#e0313c;color:#fff;box-shadow:0 5px 0 #a91f33}
