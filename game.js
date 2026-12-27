@@ -69,10 +69,10 @@ function layout(){
   const w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio||1,2);
   const old=[...G.heroes,...G.foes,...G.walls,...G.igloos,...G.hats,...(G.gun?[G.gun]:[])].map(o=>{const q=inv(o.x,o.y),t=o.tx!=null&&inv(o.tx,o.ty);return[o,q.a/A,q.b/B,t&&t.a/A,t&&t.b/B]});
   cv.width=w*d;cv.height=h*d;
-  sc=Math.min(w/420,h/620);W=w/sc;H=h/sc;
+  sc=Math.min(w/350,h/560);W=w/sc;H=h/sc;
   const k=clamp((W/H-.65)/.6,0,1),mix=(a,b)=>a+(b-a)*k;
-  F={x:mix(-.38,-.8),y:mix(-.925,-.6)};L={x:mix(.93,.84),y:mix(-.37,-.5)};det=L.x*F.y-L.y*F.x;
-  A=mix(118,140);C={x:W/2,y:(H+74)/2};
+  F={x:mix(-.31,-.8),y:mix(-.95,-.6)};L={x:mix(.945,.84),y:mix(-.33,-.5)};det=L.x*F.y-L.y*F.x;
+  A=mix(106,140);C={x:W/2,y:(H+74)/2};
   B=Math.min((W/2-16-A*L.x)/-F.x,((H-74)/2-14+A*L.y)/-F.y,290);
   EB=B*.14;HB=-B*.36;
   for(const[o,a,b,ta,tb]of old){Object.assign(o,at(a*A,b*B));if(o.tx!=null){const t=at(ta*A,tb*B);o.tx=t.x;o.ty=t.y}}
@@ -468,7 +468,7 @@ function openWiki(){
   $('wiki').hidden=false;
 }
 function egg(n){
-  const d=S();G.say={o:n,t:n.say,l:3,npc:1};G.talk=3;if(n.t-(n.fall??-9)>3)n.fall=n.t;
+  const d=S();if(!n.seen){n.seen=1;const p=npcAt(n);puff(p.x,p.y,10,16)}G.say={o:n,t:n.say,l:3,npc:1};G.talk=3;if(n.t-(n.fall??-9)>3)n.fall=n.t;
   if(!d.eg[n.egg]){d.eg[n.egg]=1;const p=npcAt(n);collect(n.gift||any(Object.keys(CHANCE).filter(h=>HATS[h].t==3&&!d.hf.includes(h)))||'disco',p.x,p.y-30,null,1);Save.put()}
 }
 
@@ -572,7 +572,7 @@ function world(dt){
   // из иглу выходят по одному; если на поле пусто, ждать не заставляют
   for(const i of G.igloos){i.hit=Math.max(0,i.hit-dt);i.pop=Math.max(0,(i.pop||0)-dt);if(i.hp<=0)continue;
     const n=alive(G.foes).length;if(!n&&i.out.length)i.cd=Math.min(i.cd,1.2);i.full=n>=(i.out.length?CFG.maxFoes:CFG.lateFoes);if(!i.full){const was=i.cd;i.cd-=dt;if(was>1&&i.cd<=1)sfx.wall();if(i.cd<=0)leave(i)}}
-  for(const n of G.npcs)n.t+=dt;
+  for(const n of G.npcs){n.t+=dt;if(n.seen)n.out=Math.min(1,(n.out||0)+dt*3.5)}
 }
 function hatOff(o,b){if(o.bald||!o.team&&SKINS[o.skin].st==null)return;o.bald=1;const k=o.team?1:-1;
   G.hats.push({o,x:o.x,y:o.y,z:44*o.size,vx:F.x*k*R(20,55)+R(-35,35),vy:F.y*k*R(20,45),vz:R(90,140),rot:0,vr:R(-9,9),s:o.size*depth(o.y),coat:o.coat,hat:o.hat,st:o.team?o.look.hat:SKINS[o.skin].st})}
@@ -1107,7 +1107,8 @@ function bubble(){
    a, b: где стоит (функции, чтобы пережить поворот экрана), at(t): смещение, draw(x,y,t) */
 const folk=(x,y,o)=>man({team:1,npc:1,hp:3,max:3,x,y,size:1,wait:0,step:0,stun:0,arm:0,wind:0,flash:0,down:0,born:0,duck:0,look:{skin:'#ffcfae',hair:'#6b6f86',cut:2,eyes:0,brow:0,nose:1,extra:'',hat:0},coat:'#ff8a3c',dark:'#c9601d',hat:'#ffd23f',...o});
 const steam=(x,y,t,n=4,c='#ffffff')=>{for(let i=0;i<n;i++){const q=(t*.45+i/n)%1;g.globalAlpha=(1-q)*.55;el(x+Math.sin(q*7+i*2)*6,y-q*42,4+q*8,4+q*7,c)}g.globalAlpha=1};
-const tip=(s,X,Y,c=INK)=>{g.font='700 15px Rubik,sans-serif';g.textAlign='center';const w=g.measureText(s).width+16;rr(X-w/2-1.800,Y-17.800,w+3.600,25.600,9,INK);rr(X-w/2,Y-16,w,22,8,'#fff');poly('#fff',[X-4,Y+5],[X+5,Y+5],[X,Y+12]);g.fillStyle=c;g.fillText(s,X,Y+.500)};
+let mum=0; // спрятавшиеся пасхалки молчат
+const tip=(s,X,Y,c=INK)=>{if(mum)return;g.font='700 15px Rubik,sans-serif';g.textAlign='center';const w=g.measureText(s).width+16;rr(X-w/2-1.800,Y-17.800,w+3.600,25.600,9,INK);rr(X-w/2,Y-16,w,22,8,'#fff');poly('#fff',[X-4,Y+5],[X+5,Y+5],[X,Y+12]);g.fillStyle=c;g.fillText(s,X,Y+.500)};
 const low=(f,off)=>({a:()=>A*f,b:()=>-B-off}); // перед полем, ближе к зрителю
 const NPC={
   court:{...low(-.72,20),say:'Плов готов. Мы подождём',room:62,mid:20,top:80,draw(x,y,t){ // снежный царь с семьёй у казана: горячо, ближе не подвинуться
@@ -1227,7 +1228,13 @@ function npcPic(k){if(npcPics[k])return npcPics[k];const c=document.createElemen
   NPC[k].draw({everest:4,court:12,tiger:2,cook:3,cat:14,shawarma:-10,grill:14,sweeper:16,courier:4}[k]||0,0,k=='ufo'?3.6:k=='skater'?1:4.3);[g,TH]=keep;return npcPics[k]=c.toDataURL()}
 const makeNpc=k=>({...NPC[k]});
 const npcAt=n=>{if(n.pos)return n.pos(n);const p=at(n.a(),n.b()),[x,y]=n.off?n.off(n.t):[0,0];return{x:clamp(p.x+x,40,W-34),y:Math.min(H-16,p.y+y)}};
-const npcDraw=n=>{const p=npcAt(n);n.draw(p.x,p.y,n.t,n)};
+// пасхалка сидит за сугробом и изредка выглядывает; тронешь, выскочит целиком
+const npcDraw=n=>{const p=npcAt(n),k=n.out||0;if(k>=1)return n.draw(p.x,p.y,n.t,n);
+  const r=(n.room||38)*.95,h=(n.top||66)-14,q=(n.t+n.egg*2.3)%6.5,peek=q<2?Math.sin(q/2*Math.PI):0,up=.2+.3*peek,e=k<.7?k/.7:1,show=up+(1-up)*(1-(1-e)**2);
+  g.save();g.beginPath();g.rect(p.x-r*1.15,p.y-h-60,r*2.3,h+66);g.clip();mum=k<.6;n.draw(p.x,p.y+h*(1-show),n.t,n);mum=0;g.restore();
+  g.save();g.translate(p.x,p.y+6);g.scale(1+k*.3,1-k);g.globalAlpha=1;el(5,3,r+6,9,TH.sh);
+  const heap=(c,d)=>{g.fillStyle=c;g.beginPath();g.moveTo(-r-2,2);g.bezierCurveTo(-r*.8,-13+d,-r*.55,-23+d,-r*.2,-17+d);g.bezierCurveTo(r*.1,-29+d,r*.5,-24+d,r*.6,-13+d);g.bezierCurveTo(r*.85,-13+d,r,-4,r+2,2);g.quadraticCurveTo(0,10,-r-2,2);g.fill()};heap('#c9c0ee',0);heap('#fff',2.5);
+  g.fillStyle='#e6e0fa';g.beginPath();g.ellipse(r*.35,-3,r*.4,4,0,0,TAU);g.fill();g.restore()};
 function wall(w){
   const T=20,mine=!w.team,top='#fff',face=mine?'#cfe6fb':'#e3dbf9',end=mine?'#a5c6ec':'#bfb3e6';
   for(let i=w.n-1;i>=0;){ // соседние столбики одной высоты = одна плита; от дальних к ближним
@@ -1281,7 +1288,7 @@ function draw(){
   for(const b of G.bits){g.globalAlpha=clamp(b.l*3,0,1);el(b.x,b.y-b.z,b.r+.8,b.r+.8,'#c0b6ea');el(b.x,b.y-b.z,b.r,b.r,b.col)}g.globalAlpha=1;
   if(TH==THEMES.storm&&!calm){g.fillStyle='#fff';for(let i=0;i<70;i++){const v=60+i%5*26,x=(i*97.3+G.t*v*1.3)%(W+40)-20,y=(i*53.9+G.t*v)%(H+20)-10;g.beginPath();g.arc(x,y,1.2+i%3*.8,0,TAU);g.fill()}}
   g.textAlign='center';g.lineJoin='round';
-  const label=(t,x,y,s,c)=>{g.font=s+'px "Dela Gothic One",Rubik,sans-serif';g.lineWidth=s*.28;g.strokeStyle='#fff';g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y)};
+  const label=(t,x,y,s,c)=>{g.font=s+'px "Dela Gothic One",Rubik,sans-serif';const m=g.measureText(t).width+s*.3;if(m>W-16)s*=(W-16)/m;g.font=s+'px "Dela Gothic One",Rubik,sans-serif';g.lineWidth=s*.28;g.strokeStyle='#fff';g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y)};
   if(G.fx)powerFx(G.fx);if(G.wind)windsock();bubble();
   for(const p of G.pops){g.globalAlpha=clamp(p.l*3,0,1);label(p.t,p.x,p.y,16,'#e0313c')}g.globalAlpha=1;
   if(G.mode=='play'){
@@ -1417,7 +1424,7 @@ addEventListener('keydown',e=>{if(e.code=='Space'&&G.mode=='play'){e.preventDefa
 addEventListener('resize',()=>{layout();LB.bg=null});
 
 /* ---------- Запуск ---------- */
-G.api={step,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB,showTrek,openTalon}; // для тестов
+G.api={step,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB,K,showTrek,openTalon}; // для тестов
 // рисует кого угодно на чужом холсте: этим пользуется characters.html
 G.api.paint=(ctx,fn)=>{const keep=[g,TH];g=ctx;TH=THEMES.day;try{fn({...TOOLS(),depth,trek,clerk,peng,man,hero,dummy,face,igloo,depth})}finally{[g,TH]=keep}};
 Object.assign(G.api,{WIKI,NPC,CFG});
