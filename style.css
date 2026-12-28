@@ -27,11 +27,11 @@ svg{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-l
 #map header,#store header,#wiki header{position:relative;display:flex;align-items:center;gap:8px;padding:10px 12px;max-width:620px;width:100%;margin:auto}
 #map h1{flex:1;font-size:clamp(15px,4.6vw,20px);color:#fff}
 #map .purse{color:var(--ink)}
-#field{position:relative;max-width:520px;width:100%;margin:auto;height:100%}
+#field{position:relative;max-width:500px;width:calc(100% - 36px);margin:26px auto 0;height:calc(100% - 26px)}
 #tree,#trail{position:absolute;inset:0;width:100%;height:100%;overflow:visible;stroke:none}
 #trail path{vector-effect:non-scaling-stroke;fill:none}
 #trail .base{stroke:#0a2f38;stroke-width:4px}#trail .done{stroke:#ffd95e;stroke-width:4px}
-#top{position:absolute;left:50%;top:5%;width:58px;height:58px;margin:-34px 0 0 -29px;fill:#c9b98a;stroke:#2b2350;stroke-width:2.4}
+#top{position:absolute;left:50%;top:7%;width:50px;height:50px;margin:-36px 0 0 -25px;fill:#c9b98a;stroke:#2b2350;stroke-width:2.4}
 #top.on{fill:#ffd23f;filter:drop-shadow(0 0 12px #ffe27a)}
 #nodes button{position:absolute;width:52px;height:60px;margin:-26px 0 0 -26px;padding:0;background:none}
 #nodes button::before{content:"";position:absolute;left:18px;top:-6px;width:16px;height:12px;border-radius:4px 4px 0 0;background:#2b2350}
@@ -132,7 +132,6 @@ figure.new::before{content:"";position:absolute;left:-3px;top:-3px;width:14px;he
 .hat.dark{background:#ffffffb0!important}
 .t1{background:#e6ebf7!important}.hat.dark{background:#ffffffb0!important}
 #yard{pointer-events:none}
-#tree{animation:sway 5s ease-in-out infinite alternate;transform-origin:50% 100%}@keyframes sway{from{transform:skewX(-.6deg)}to{transform:skewX(.6deg)}}
 #trail .done{stroke-dasharray:14 9;animation:run 1.1s linear infinite}@keyframes run{to{stroke-dashoffset:-23}}
 #nodes .lit b{animation:glow 2.4s ease-in-out infinite alternate}#nodes button:nth-child(3n) b{animation-delay:-.8s}#nodes button:nth-child(3n+1) b{animation-delay:-1.6s}@keyframes glow{from{filter:brightness(.86)}to{filter:brightness(1.12)}}
 @media (max-height:660px){#nodes b{width:44px;height:44px;margin:4px;font-size:17px}#nodes .stars svg{width:16px;height:16px}#nodes .stars{bottom:3px}}
