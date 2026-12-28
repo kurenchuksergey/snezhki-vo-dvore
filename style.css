@@ -214,4 +214,4 @@ figure{border-top:4px solid #b4bfd3}figure.t2{border-color:#3aa0ff}figure.t3{bor
 .hat{container-type:inline-size;min-width:0}.hat h3,.hat q{width:100%}.hat q{font-size:clamp(9px,calc(100cqw / var(--n) / .66),13px)!important}
 .caste .blank{min-height:150px;background:#a9b7c4;border-top-color:#94a4b3}
 #talon .late{font-weight:700;color:#c2182b}
-#talon .stamp{top:-12px;right:8px}
+#talon .stamp{top:62px;right:16px}
