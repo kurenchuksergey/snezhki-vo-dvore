@@ -6,7 +6,7 @@
 <meta name="claude:search" content="Новогодний расстрел: браузерная аркада про снежки для телефона и Telegram, раньше называлась «Снежки во дворе». Игрок водит пальцем трёх бойцов, кидает снежки в волны врагов, собирает и продаёт их шапки, побеждает боссов на каждом втором уровне и покупает героев. Уровни висят гирляндой на новогодней ёлке в живом зимнем дворе. Вид сверху наискосок, много мемов. Snowball fight arcade.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rubik:wght@500;700&display=swap">
-<link rel="stylesheet" href="style.css?v=9395bff0">
+<link rel="stylesheet" href="style.css?v=24872f35">
 </head>
 <body>
 <canvas id="c" aria-label="Игровое поле"></canvas>
@@ -49,8 +49,9 @@
   <div id="list"></div>
 </section>
 
-<section id="wiki" aria-label="Вики: противники" hidden>
-  <header><button id="wback" class="sq" aria-label="Назад"></button><div class="tabs" role="tablist"><button id="tfoe" role="tab">Враги</button><button id="that" role="tab"><svg viewBox="0 0 24 24" class="hatico"><path d="M4 16a8 8 0 0 1 16 0z" fill="#e0313c"/><path d="M3 15.500h18v4.500H3z" fill="#fff"/><circle cx="12" cy="5.500" r="2.800" fill="#fff"/></svg><span id="nhat"></span></button></div></header>
+<section id="wiki" aria-label="Коллекция" hidden>
+  <header><button id="wback" class="sq" aria-label="Назад"></button><div class="tabs" role="tablist"><button id="tfoe" role="tab">Враги<small></small></button><button id="that" role="tab">Шапки<small></small></button><button id="tegg" role="tab">Пасхалки<small></small></button></div></header>
+  <div id="total"></div>
   <div id="wlist"></div>
 </section>
 
@@ -62,10 +63,10 @@
 <script src="save.js?v=55c99415"></script>
 <script src="sound.js?v=895215c2"></script>
 <script src="cast.js?v=e4adf852"></script>
-<script src="lines.js?v=f056175c"></script>
+<script src="lines.js?v=a2c05961"></script>
 <script src="ai.js?v=f427dfbb"></script>
 <script src="bosses.js?v=00daf8f1"></script>
-<script src="game.js?v=d4d00195"></script>
+<script src="game.js?v=177fd135"></script>
 <script>
 { // новогодняя ёлка: ярусы, снег на ветках
   const tiers=[[63,47,96],[43,40,78],[24,30,58],[7,20,38]]; // верх, полуширина, низ

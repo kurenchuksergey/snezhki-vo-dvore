@@ -55,6 +55,8 @@ const RULES = [
   ['10.1', 'пасхалок по две, на последнем одна', `return LEVELS.every((l, i) => [l.npc, l.npc2].filter(Boolean).length == (i == 11 ? 1 : 2))`],
   ['10.5', 'пасхалки выше окна итогов и ниже кнопок', `return LEVELS.every((_, i) => { start(i + 1); win(); const top = document.getElementById('card').getBoundingClientRect().top; return G.npcs.every(n => { const o = A.host(n), y = (o.y - o.top * .5) * A.K(); return y > 58 && y < top }) })`],
   ['10.6', 'первая находка дарит шапку, и она остаётся при проигрыше', `start(1); A.egg(G.npcs[0]); lose(); return Object.keys(d().hats).length == 1`],
+  ['11.3', 'три вкладки коллекции, счётчики и общая полоска', `start(1); const zero = A.progress()[0]; A.egg(G.npcs[0]); A.openMap(); document.getElementById('towiki').click(); const n = ['tfoe', 'that', 'tegg'].map(id => document.querySelector('#' + id + ' small').textContent), f = Object.values(A.found()); document.getElementById('wback').click(); return A.progress()[0] == zero + 2 && f[2][0] == 1 && n.every((x, i) => x == f[i].join(' из ')) && !!document.querySelector('#towiki .meter') || n.join()`],
+  ['11.6', 'названия шапок и фразы пасхалок помещаются в карточки', `Save.reset(); d().hf = Object.keys(A.HATS); d().eg = d().eg.length ? d().eg.map(() => 1) : Array(24).fill(1); d().lv = 12; A.openMap(); const bad = []; for (const id of ['that', 'tegg']) { A.tab(id); document.querySelectorAll('#wlist h3, #wlist q').forEach(e => { if (e.scrollWidth > e.clientWidth + 1) bad.push(e.textContent) }) } document.getElementById('wback').click(); return !bad.length || bad.join()`],
 ];
 
 const frame = document.createElement('iframe');

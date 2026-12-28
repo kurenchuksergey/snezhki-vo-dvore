@@ -296,7 +296,7 @@ const I={ // контурные значки кнопок
   hp:'<svg viewBox="0 0 24 24" class="hpi"><path d="M12 20.500C-3 11 6 1.500 12 7.500 18 1.500 27 11 12 20.500z"/></svg>',
   bolt:'<svg viewBox="0 0 24 24" class="bolt"><path d="M13.500 2.500 5 13.500h6l-1.500 8 9-11.500h-6.500z"/></svg>',
   aim:'<svg viewBox="0 0 24 24" class="aim"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>',
-  book:'<svg viewBox="0 0 48 48" class="stall"><path d="M10 6h26a3 3 0 0 1 3 3v33H13a5 5 0 0 1-5-5V8a2 2 0 0 1 2-2z" fill="#43b9f0"/><path d="M8 37a5 5 0 0 1 5-5h26v10H13a5 5 0 0 1-5-5z" fill="#fff"/><path d="M19 15a5 5 0 1 1 7 4.500c-1.600.8-2.300 1.500-2.300 3.500"/><path d="M23.700 27.300v.1"/></svg>',
+  cards:'<svg viewBox="0 0 48 48" class="stall"><rect x="4" y="4" width="19" height="19" rx="4" fill="#cfe8ff"/><rect x="25" y="4" width="19" height="19" rx="4" fill="#ffe9b0"/><rect x="4" y="25" width="19" height="19" rx="4" fill="#d9f3df"/><rect x="25" y="25" width="19" height="19" rx="4" fill="#ddd7f0"/><path d="M8 16.500a5.500 6 0 0 1 11 0z" fill="#e0313c" stroke-width="1.800"/><path d="M7.500 17.500h12" stroke="#fff" stroke-width="3"/><path d="M34.500 7.500c2.400 0 4 3.400 4 6a4 4 0 0 1-8 0c0-2.600 1.600-6 4-6z" fill="#fff" stroke-width="1.800"/><path d="M9.500 33.500h.1M17.500 33.500h.1M9.500 38.500c2.500 2 5.500 2 8 0" stroke-width="2.600"/><path d="M32 32a2.700 2.700 0 1 1 3.700 2.500c-.9.400-1.200.8-1.200 1.900M34.500 40v.1" stroke-width="2.400"/></svg>',
   flag:'<svg viewBox="0 0 24 24"><path d="M6 21V4h12l-3 4.500 3 4.500H6"/></svg>',
   back:'<svg viewBox="0 0 24 24"><path d="M14.500 5 7.500 12l7 7"/></svg>',
   lock:'<svg viewBox="0 0 24 24"><path d="M7.500 11V8a4.500 4.500 0 0 1 9 0v3M5.500 11h13v9h-13z"/></svg>',
@@ -377,7 +377,7 @@ function shop(){
   for(const k in SKINS){const join=()=>d.squad=[...squad().slice(room()?0:1),k]; // мест три: четвёртый герой сменяет первого
     on('skin-'+k,SKINS[k].cost,()=>{d.own.push(k);join()});on('wear-'+k,0,()=>squad().includes(k)?d.squad=squad().filter(q=>q!=k):join())}
 }
-/* ---------- Вики: числа берутся прямо из CFG ---------- */
+/* ---------- Противники: числа берутся прямо из CFG ---------- */
 const WIKI={kid:['Пацан с района','Отвечает за асфальт'],fast:['Шустрый','Бегает, но мажет'],big:['Здоровяк','Крошит стенки'],goose:['Гусь','Поймай, если сможешь'],fan:['Воздухан','Обещает, но не попадает'],puff:['Надувала','Надувной. Попал и сдул'],capy:['Капибара','Почти не кружится голова'],penguin:['Пингвин-нигилист','Просто идёт к горе'],kolb:['Батон Колбаскин','Орёт дважды. Перед вторым прячься'],sucker:['Пухосос','Всосёт и выплюнет'],six:['Сикс-севен','Кидает по два'],cat:['Котость','Роняет ёлку, следи за тенью'],nut:['Щелкунчик','Ловит ртом. Три поймал, наелся'],bigfan:['Главный воздухан','Сдувает снежки'],ham:['Хомяк с пушкой','Пальнёт и улетит. Тогда и бей'],krampus:['Крампус','Уголь сносит стенки'],yaga:['Баба-яга','Летает и сыплет сверху'],mouse:['Мышиный король','Уходи от его мышей'],koschei:['Кощей','Лечится. Сбей, пока светится'],igloo:['Иглу','Выпускает врагов, пока цело']};
 const firstSeen=k=>LEVELS.findIndex(l=>kinds(l).includes(k)||k=='igloo'&&l.igloos)+1;
 const BHAT={penguin:'iceberg',kolb:'headset',sucker:'fluff',six:'foam',cat:'ears',bigfan:'goldprop',nut:'shako',ham:'helmet',krampus:'antlers',yaga:'shawl',mouse:'crown',koschei:'viking'};
@@ -385,12 +385,30 @@ const FAV={fan:'prop',capy:'mandarin',goose:'nest',...BHAT};
 // альбом шапок: найденные цветные, остальные силуэтами; лишние продаются поштучно
 function album(){
   const d=S(),ids=Object.keys(HATS),cell=h=>{const v=HATS[h],n=d.hats[h]||0,ok=d.hf.includes(h);
-    return'<article class="hat t'+v.t+(ok?'':' dark')+'"><span class="odds" aria-label="Шанс встретить: '+(NAMED.has(h)?'секрет':odds(h))+'">'+odds(h)+'</span>'+(n>1?'<b class="cnt">×'+n+'</b>':'')+'<img src="'+hatPic(h)+'" alt="'+(ok?'':'Не найдена')+'"><h3>'+(ok?v.n:'')+'</h3>'+(n?'<button id="h-'+h+'" class="price sell" aria-label="Продать «'+v.n+'» за '+v.p+', в запасе '+n+'"><small>Продать'+(n>1?' одну':'')+'</small><span>+'+v.p+I.coin+'</span></button>':ok?'<span class="cost">'+v.p+I.coin+'</span>':'')+'</article>'};
+    return'<article class="hat t'+v.t+(ok?'':' dark')+'"><span class="odds" aria-label="Шанс встретить: '+(NAMED.has(h)?'секрет':odds(h))+'">'+odds(h)+'</span>'+(n>1?'<b class="cnt">×'+n+'</b>':'')+'<img src="'+hatPic(h)+'" alt="'+(ok?'':'Не найдена')+'"><h3 '+fit(v.n)+'>'+(ok?v.n:'')+'</h3>'+(n?'<button id="h-'+h+'" class="price sell" aria-label="Продать «'+v.n+'» за '+v.p+', в запасе '+n+'"><small>Продать'+(n>1?' одну':'')+'</small><span>+'+v.p+I.coin+'</span></button>':ok?'<span class="cost">'+v.p+I.coin+'</span>':'')+'</article>'};
   $('wlist').innerHTML=[1,2,3,4].map(t=>{const a=ids.filter(h=>HATS[h].t==t).sort((x,y)=>HATS[x].p-HATS[y].p);return'<section class="caste c'+t+'"><h2>'+CASTE[t].n+'<small>'+a.filter(h=>d.hf.includes(h)).length+'/'+a.length+'</small></h2><div class="album">'+a.map(cell).join('')+'</div></section>'}).join('');
   for(const h of ids){const b=$('h-'+h);if(b)b.onclick=()=>{sell([h]);album();$('purse').textContent=S().coins;badge();$('towiki')?.classList.remove('dot')}}
 }
-function tab(hats){for(const[id,on]of[['tfoe',!hats],['that',hats]]){$(id).classList.toggle('on',on);$(id).setAttribute('aria-selected',on)}$('nhat').textContent=S().hf.length+'/'+Object.keys(HATS).length;$('wlist').scrollTop=0;hats?album():openWiki()}
-// Поход к горе: сцена после победы над пингвином, её же можно пересмотреть в вики
+/* ---------- Коллекция: три вкладки и общий счёт ---------- */
+const known=k=>BOSS[k]?S().boss.includes(k):firstSeen(k)<=Math.max(S().lv,S().seen);
+const EGGS=LEVELS.flatMap((l,i)=>[[l.npc,i,i],[l.npc2,i,i+LEVELS.length]].filter(e=>e[0])); // [кто, уровень, номер в сохранении]
+const found=()=>{const foes=Object.keys(WIKI),hats=Object.keys(HATS);return{
+  tfoe:[foes.filter(known).length,foes.length],
+  that:[hats.filter(h=>S().hf.includes(h)).length,hats.length],
+  tegg:[EGGS.filter(e=>S().eg[e[2]]).length,EGGS.length]}};
+const progress=()=>{const a=Object.values(found());return[a.reduce((s,q)=>s+q[0],0),a.reduce((s,q)=>s+q[1],0)]};
+const meter=()=>{const[n,all]=progress();return'<span class="meter"><i style="width:'+n/all*100+'%"></i></span>'};
+const fit=t=>'style="--n:'+Math.max(...t.split(/[\s-]+/).map(w=>w.length))+'"'; // самое длинное слово: по нему карточка подбирает размер букв
+const PAGES={tfoe:()=>openWiki(),that:()=>album(),tegg:()=>eggPage()};
+function tab(id){
+  for(const[k,[n,all]]of Object.entries(found())){const b=$(k);b.classList.toggle('on',k==id);b.setAttribute('aria-selected',k==id);b.querySelector('small').textContent=n+' из '+all}
+  const[n,all]=progress();$('total').innerHTML='<span>Открыто '+n+' из '+all+'</span>'+meter();
+  $('wlist').scrollTop=0;PAGES[id]();$('wiki').hidden=false;
+}
+function eggPage(){
+  const d=S();$('wlist').innerHTML='<section class="caste c5"><div class="album">'+EGGS.map(([k,l,i])=>{const t=LINES.npc[k][0];return'<article class="hat'+(d.eg[i]?'':' dark')+'"><img src="'+npcPic(k)+'" alt="">'+(d.eg[i]?'<q '+fit(t)+'>'+t+'</q>':'<span class="lv">'+I.flag+(l+1)+'</span>')+'</article>'}).join('')+'</div></section>';
+}
+// Поход к горе: сцена после победы над пингвином, её же можно пересмотреть в коллекции
 function peng(x,y,q,t,front,walk=1){const w=Math.sin(t*8)*walk;g.save();el(x+q*8,y,q*15,q*4.500,'#9aa7d6');g.translate(x,y);g.rotate(w*.085);g.scale(q,q);
   el(-5,-1.500-Math.max(0,w)*2.500,5,2.600,'#ff8a3c');el(5,-1.500-Math.max(0,-w)*2.500,5,2.600,'#ff8a3c');for(const d of[-1,1]){g.save();g.translate(d*11,-27);g.rotate(-d*(.28+w*d*.16));el(0,9,3.600,11,'#171a38');g.restore()}
   el(0,-20,12.500,18.500,'#2b2f52');if(front)el(0,-17,8.500,14,'#fff');el(0,-41,8.800,8.300,'#2b2f52');
@@ -445,15 +463,11 @@ function openWiki(){
   const five=(v,steps)=>1+steps.filter(x=>v>=x).length,dots=n=>[0,1,2,3,4].map(i=>'<i class="'+(i<n?'on':'')+'"></i>').join('');
   const row=(ic,label,n,max)=>'<p role="img" aria-label="'+label+': '+n+(max?' из '+max:'')+'">'+ic+(max?'<span class="pips">'+dots(n)+'</span>':'<b>'+n+'</b>')+'</p>';
   $('wlist').innerHTML=Object.entries(WIKI).sort((a,b)=>firstSeen(a[0])-firstSeen(b[0])).map(([k,[name,trait]])=>{
-    const seen=BOSS[k]?S().boss.includes(k):firstSeen(k)<=Math.max(S().lv,S().seen),t=CFG.types[k];
+    const seen=known(k),t=CFG.types[k];
     if(!seen)return'<article class="foe dark'+(BOSS[k]?' bossy':'')+'"><img src="'+icon(k)+'" alt="Ещё не встречался"><div><h3>?</h3><span class="lv">'+I.lock+firstSeen(k)+'</span></div></article>';
     const st=t?row(I.hp,'Жизни',t.hp)+row(I.bolt,'Скорость',five(t.speed,[28,40,60,100]),5)+row(I.aim,'Меткость',five(-t.aim,[-2,-1.5,-1.1,-.75]),5)+(FAV[k]?'<p class="fav"><img src="'+hatPic(FAV[k])+'" alt="Любимая шапка: '+HATS[FAV[k]].n+'"></p>':'')
       :k=='igloo'?row(I.hp,'Прочность',CFG.iglooHp)+'<p class="fav"><img src="'+hatPic('igloo')+'" alt="Шапка: Иглу"></p>':'';
     return'<article class="foe'+(BOSS[k]?' bossy':'')+'"><img src="'+icon(k)+'" alt=""><div><h3>'+name+'</h3><span class="trait">'+trait+'</span><div class="stats">'+st+'</div>'+(k=='penguin'?'<button id="seetrek" class="see">'+I.play+'К горе</button>':'')+'</div></article>'}).join('');if($('seetrek'))$('seetrek').onclick=showTrek;
-  // пасхалки: кого уже нашёл на картах, остальные силуэтами с номером уровня
-  const eggs=LEVELS.flatMap((l,i)=>[l.npc&&[l.npc,i,i],l.npc2&&[l.npc2,i,i+LEVELS.length]].filter(Boolean)),d=S();
-  $('wlist').insertAdjacentHTML('beforeend','<section class="caste c5"><h2>Пасхалки<small>'+eggs.filter(e=>d.eg[e[2]]).length+'/'+eggs.length+'</small></h2><div class="album">'+eggs.map(([k,l,i])=>'<article class="hat'+(d.eg[i]?'':' dark')+'"><img src="'+npcPic(k)+'" alt="">'+(d.eg[i]?'<q>'+LINES.npc[k][0]+'</q>':'<span class="lv">'+I.flag+(l+1)+'</span>')+'</article>').join('')+'</div></section>');
-  $('wiki').hidden=false;
 }
 function egg(n){
   const d=S();n.stay=7;if(!n.seen){n.seen=1;const p=npcAt(n);puff(p.x,p.y,8,10);sfx.land()}{const a=LINES.npc[n.id]||[];n.said=(n.said??-1)+1;G.say={o:n,t:a[n.said%a.length],l:3,npc:1}};G.talk=3;if(n.t-(n.fall??-9)>3)n.fall=n.t;
@@ -483,9 +497,9 @@ function drawMap(sure){
     $('no').onclick=()=>{drawMap();LB.bg=null};$('yes').onclick=()=>{Save.reset();pick=1;hud();drawMap()};return}
   const extra=[l.ice&&'ice',l.igloos&&'igloo',l.wind&&'wind'].filter(Boolean),NAME={kid:'пацаны',fast:'шустрые',big:'здоровяки',goose:'гуси',fan:'воздуханы',puff:'надувалы',capy:'капибары',ice:'лёд',igloo:'иглу',wind:'ветер'};
   sh.innerHTML='<div class="who" aria-label="'+l.name+'">'+crewIcons()+'<u></u>'+kinds(l).map(k=>'<span class="'+(BOSS[k]&&!d.boss.includes(k)?'dark':'')+'">'+img(k,BOSS[k]?'босс':NAME[k])+'</span>').join('')+extra.map(k=>'<span class="ex">'+img(k,NAME[k])+'</span>').join('')+'</div>'
-    +'<div class="acts"><button id="toshop" class="stallbtn" aria-label="Магазин">'+I.stall+'</button><button id="towiki" class="stallbtn" aria-label="Вики: противники">'+I.book+'</button><button id="play" class="main" aria-label="Играть уровень '+pick+'">'+I.play+'<span>'+pick+'</span></button></div>';
+    +'<div class="acts"><button id="toshop" class="stallbtn" aria-label="Магазин">'+I.stall+'</button><button id="towiki" class="stallbtn" aria-label="Коллекция: открыто '+progress().join(' из ')+'">'+I.cards+meter()+'</button><button id="play" class="main" aria-label="Играть уровень '+pick+'">'+I.play+'<span>'+pick+'</span></button></div>';
   $('play').onclick=()=>{const b=$('lv'+pick).getBoundingClientRect();travel([b.left+b.width/2,b.top+b.height/2],()=>startLevel(pick))};
-  $('toshop').onclick=()=>openShop(()=>{drawMap();crew()});$('towiki').onclick=()=>tab(false);if(!ready().length)$('play').onclick=$('toshop').onclick;badge();$('towiki').classList.remove('dot');
+  $('toshop').onclick=()=>openShop(()=>{drawMap();crew()});$('towiki').onclick=()=>tab('that');if(!ready().length)$('play').onclick=$('toshop').onclick;badge();$('towiki').classList.remove('dot');
 }
 function drop(){for(const h of held.values()){if(h.gun){h.gun.held=false;continue}h.o.held=false;h.o.charge=0}held.clear()}
 
@@ -1454,7 +1468,7 @@ addEventListener('pointerdown',Sound.unlock,true);addEventListener('keydown',Sou
 $('go').onclick=()=>onGo&&onGo();$('alt').onclick=()=>onAlt&&onAlt();
 $('pau').onclick=pause;$('coins').onclick=()=>openShop(()=>{drawMap();crew()});$('buy').onclick=()=>openShop(()=>{ // вернулся из магазина: в окне боя уже новые сердечки
   if(G.mode=='over')return loseCard();const r=$('txt').querySelector('.report');if(r)r.outerHTML=report();badge()});$('back').onclick=()=>{$('store').hidden=true;shopBack?.()};
-$('totalon').onclick=openTalon;$('wback').onclick=()=>{$('wiki').hidden=true};$('tfoe').onclick=()=>tab(false);$('that').onclick=()=>tab(true);
+$('totalon').onclick=openTalon;$('wback').onclick=()=>{$('wiki').hidden=true};for(const id in PAGES)$(id).onclick=()=>tab(id);
 for(const[id,k]of[['back','back'],['wback','back'],['buy','stall']])$(id).innerHTML=I[k];
 Sound.mute=store.get('snow.mute')==='1';
 const ms=()=>document.querySelectorAll('.snd').forEach(b=>{b.classList.toggle('off',Sound.mute);b.setAttribute('aria-pressed',!Sound.mute)});
@@ -1464,7 +1478,7 @@ addEventListener('keydown',e=>{if(e.code=='Space'&&G.mode=='play'){e.preventDefa
 addEventListener('resize',()=>{layout();LB.bg=null});
 
 /* ---------- Запуск ---------- */
-G.api={hurt,roster,ready,health,healCost,heal,hire,openShop,CFG,LINES,step,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB,K,showTrek,openTalon,host,scene:()=>scenery}; // для тестов
+G.api={found,progress,hurt,roster,ready,health,healCost,heal,hire,openShop,CFG,LINES,step,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB,K,showTrek,openTalon,host,scene:()=>scenery}; // для тестов
 // рисует кого угодно на чужом холсте: этим пользуется characters.html
 G.api.paint=(ctx,fn)=>{const keep=[g,TH];g=ctx;TH=THEMES.day;try{fn({...TOOLS(),depth,trek,clerk,peng,man,hero,dummy,face,igloo,depth})}finally{[g,TH]=keep}};
 Object.assign(G.api,{WIKI,NPC,CFG,icon});
