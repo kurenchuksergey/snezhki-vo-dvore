@@ -19,25 +19,29 @@ const HELPERS = `
 const G = snowGame, A = G.api, d = () => Save.data;
 const run = (s, stop = () => false) => { for (let i = 0; i < s * 60 && G.mode == 'play' && !stop(); i++) A.step(1 / 60) };
 const start = (level, save = {}) => { Save.reset(); Object.assign(d(), save); A.startLevel(level) };
+const hit = o => { o.inv = 0; A.hurt(o, { dmg: 1, x: o.x, y: o.y, z: 20 }) };
 const kill = o => { o.inv = 0; o.hp = 1; A.hurt(o, { dmg: 1, x: o.x, y: o.y, z: 20 }) };
 const win = () => { G.foes.forEach(o => { o.hp = 0; o.down = .1 }); G.igloos.forEach(i => i.hp = 0); G.balls = []; run(60) };
 const lose = () => { G.heroes.filter(h => h.hp > 0).forEach(kill); run(5) };
-const team = () => A.roster().join();
 `;
 
 // [пункт, что проверяем, код]. Правило выполнено, если код вернул true
 const RULES = [
-  ['3.1', 'новая игра с одного бойца', `start(1); return team() == 'red'`],
-  ['3.2', 'погиб и победили: в следующем бою его нет', `start(2, {team: 3, top: 3}); kill(G.heroes[0]); win(); A.startLevel(3); return G.mode == 'play' && G.heroes.length == 2`],
-  ['3.3', 'поражение: погибшие не вернулись', `start(2, {team: 3, top: 3}); lose(); return G.mode == 'over' && team() == 'red'`],
-  ['3.3', 'повтор пройденного уровня: погибший не вернулся', `start(2, {team: 3, top: 3, lv: 5, st: [3, 3, 3, 3]}); kill(G.heroes[0]); win(); return team() == 'red,red'`],
-  ['3.3', 'вышел на карту: погибший не вернулся', `start(2, {team: 3, top: 3}); kill(G.heroes[0]); A.openMap(); return team() == 'red,red'`],
-  ['3.3', 'перезапуск: гибель уже в сохранении', `start(2, {team: 3, top: 3}); kill(G.heroes[0]); return JSON.parse(localStorage.snow_save).team == 2`],
-  ['3.4', 'герой не теряется', `start(2, {team: 0, squad: ['queen'], own: ['queen']}); lose(); return team() == 'queen'`],
-  ['3.4', 'герой остался, обычный погиб', `start(2, {team: 2, top: 3, squad: ['queen'], own: ['queen']}); lose(); return team() == 'queen' || team()`],
-  ['3.5', 'совсем никого: один выходит бесплатно', `start(1); lose(); return team() == 'red'`],
-  ['3.6', 'цены бойцов 15, 40, 150', `start(1); const p = [A.crewPrice()]; A.hire(); p.push(A.crewPrice()); A.hire(); kill(A.startLevel(1) || G.heroes[0]); p.push(A.crewPrice()); return p.join() == '40,150,15' || p.join()`],
-  ['3.6', 'купленный после потерь боец появляется', `start(2, {team: 2, top: 2}); lose(); A.hire(); return team() == 'red,red'`],
+  ['3.1', 'новая игра с одного бойца', `start(1); return G.heroes.length == 1 && A.roster().join() == 'red0'`],
+  ['3.1', 'наём: 40 и 150', `return A.CFG.slotCost.slice(1).join() == '40,150'`],
+  ['3.2', 'раны переносятся в следующий бой', `start(2, {team: 3}); hit(G.heroes[0]); win(); A.startLevel(3); return G.heroes.map(h => h.hp).sort().join() == '2,3,3' || G.heroes.map(h => h.hp).join()`],
+  ['3.3', 'выход на карту не лечит', `start(2, {team: 1}); hit(G.heroes[0]); A.openMap(); return A.health('red0') == 2`],
+  ['3.3', 'рана сразу в сохранении', `start(2, {team: 1}); hit(G.heroes[0]); return JSON.parse(localStorage.snow_save).wounds.red0 == 1`],
+  ['3.4', 'после поражения все на месте', `start(2, {team: 2, squad: ['queen'], own: ['queen']}); lose(); return A.roster().sort().join() == 'queen,red0,red1'`],
+  ['3.5', 'боец без сердечек на носилках, а не в бою', `start(2, {team: 3, wounds: {red1: 3}}); return G.heroes.length == 2 && G.beds.join() == 'red1'`],
+  ['3.7', '5 за сердечко, полностью 15, герой по той же цене', `start(1, {team: 3, own: ['queen'], squad: ['queen'], wounds: {red0: 1, red1: 3, queen: 4}}); const p = ['red0', 'red1', 'queen'].map(A.healCost).join(); return p == '5,15,15' || p`],
+  ['3.7', 'лечение снимает монеты и поднимает бойца', `start(1, {team: 2, coins: 20, wounds: {red1: 3}}); A.heal('red1'); return d().coins == 5 && A.health('red1') == 3`],
+  ['3.7', 'без монет не лечат', `start(1, {team: 2, coins: 14, wounds: {red1: 3}}); return !A.heal('red1') && A.health('red1') == 0`],
+  ['3.8', 'все лежат: одного бесплатно, второго уже за монеты', `start(2, {team: 2}); lose(); const free = A.healCost('red0') == 0 && A.healCost('red1') == 0; A.heal('red0'); return free && A.health('red0') == 3 && A.healCost('red1') == 15`],
+  ['3.9', 'пока все лежат, бой не начать', `start(2, {team: 1}); lose(); const off = document.getElementById('go').disabled; document.querySelector('#card [data-heal=red0]').click(); return off && !document.getElementById('go').disabled`],
+  ['3.10', 'мест меньше, чем обычных: идут самые здоровые', `start(2, {team: 3, squad: ['queen'], own: ['queen'], wounds: {red0: 3}}); return A.roster().join() == 'queen,red1,red2'`],
+  ['7.6', 'чай не лечит раны', `start(2, {team: 1, tea: 1, wounds: {red0: 1}}); const with4 = G.heroes[0].hp; hit(G.heroes[0]); return with4 == 3 && A.health('red0') == 2`],
+  ['8.3', 'вышел раненым, ничего не потерял: три мандаринки', `start(2, {team: 1, wounds: {red0: 2}}); win(); return d().st[1] == 3`],
   ['4.1', 'без покупок своих стенок нет ни на одном уровне', `return LEVELS.every((_, i) => { start(i + 1); return !G.walls.some(w => !w.team) })`],
   ['4.2', 'стенок ровно столько, сколько куплено', `const n = [1, 2, 3].map(w => { start(2, {up: {wall: w, gun: 0}}); return G.walls.filter(w => !w.team).map(w => w.col.join('')).join('+') }); return n.join() == '111,222,222+222' || n.join()`],
   ['4.4', 'два этажа спасают и при броске, один нет', `const f = w => { start(2, {up: {wall: w, gun: 0}}); const q = G.walls.find(w => !w.team), v = A.inv(q.x, q.y), h = G.heroes[0]; Object.assign(h, A.at(v.a, v.b - 20)); const calm = A.safe(h); h.charge = .5; return [calm, A.safe(h)] }; const r = [f(1), f(2)].join(); return r == 'true,false,true,true' || r`],

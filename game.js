@@ -19,7 +19,8 @@ const CFG={
   gunCost:[90,220,380], gunReload:10, gunShots:[1,2,3], gunSpread:13, gunStun:.35, // снегомёт: перезарядка, снежков за выстрел по уровням, разброс
   coverDepth:42,   // насколько близко к стенке нужно стоять, чтобы она прикрывала
   stroll:92,       // шаг бойцов, когда собирают шапки
-  teaCost:30, crewCost:15, slotCost:[0,40,150], // вернуть выбывшего; впервые нанять второго и третьего
+  teaCost:30, slotCost:[0,40,150], // нанять второго и третьего бойца
+  heal:5, // лечение: монет за сердечко, одинаково для обычных и героев
   idle:[2.2,4.2], idleMiss:62, // бойцы без пальца кидают сами: раз во сколько секунд и насколько мажут
   ultTime:20, // секунд на зарядку суперсилы
   iglooHp:7, iglooEvery:5, iglooSlow:8, maxFoes:6, lateFoes:4, // иглу: прочность, секунд между выходами, сколько врагов одновременно на поле;
@@ -66,7 +67,7 @@ const level=()=>LEVELS[G.wave-1];
 let C={x:200,y:380},L={x:.93,y:-.37},F={x:-.38,y:-.925},A=118,B=200,EB=30,HB=-72,det=1;
 const at=(a,b)=>({x:C.x+a*L.x+b*F.x,y:C.y+a*L.y+b*F.y});
 const inv=(x,y)=>{x-=C.x;y-=C.y;return{a:(x*F.y-y*F.x)/det,b:(L.x*y-L.y*x)/det}};
-const G={mode:'map',wave:1,gun:null,heroes:[],foes:[],balls:[],walls:[],igloos:[],hats:[],loot:[],fresh:[],picked:0,sweep:null,npcs:[],bits:[],pops:[],t:0,fire:0,shake:0,banner:0,next:0};
+const G={mode:'map',wave:1,gun:null,heroes:[],foes:[],balls:[],walls:[],igloos:[],hats:[],loot:[],fresh:[],picked:0,sweep:null,npcs:[],beds:[],bits:[],pops:[],t:0,fire:0,shake:0,banner:0,next:0};
 window.snowGame=G; // для отладки в консоли
 
 function layout(){
@@ -210,15 +211,25 @@ function hero(i,k='red'){const own=k!='red',hp=CFG.heroHp+(own?1:0);return{team:
 const face=k=>({skin:any(['#ffcfae','#f6bd95','#ffe0c8','#d99a6c','#a86f48']),hair:any(['#3b2a24','#8a4b22','#e3a548','#c2452d','#6b6f86']),cut:R(0,3)|0,eyes:R(0,4)|0,brow:R(0,3)|0,nose:R(0,3)|0,extra:k=='big'?any(['beard','stache','beard']):any(['','','freckles','plaster','tooth','braces']),hat:hatFor(k)});
 const bossFace=k=>dummy(k).look;
 function foe(k){const t=CFG.types[k];const o={team:1,k,...t,look:t.boss?bossFace(k):face(k),max:t.hp,...at(R(-A,A),B+R(34,60)),tx:0,ty:0,wait:0,step:0,stun:0,arm:0,wind:0,cd:R(1.4,4),down:0,flash:0,born:R(0,1.6)};if(BOSS_CLASS[k])o.brain=new BOSS_CLASS[k](o,world4ai);return o}
-// Отряд (SPEC, раздел 3). Обычный боец погиб: его больше нет, нового покупают. Герои не теряются.
-// S().team: сколько обычных бойцов есть. Если нет вообще никого, один боец выходит бесплатно, чтобы игра не вставала
+// Отряд (SPEC, раздел 3). Бойцы не пропадают: раны остаются между боями, лечат в магазине.
+// id бойца: red0, red1, red2 или имя героя. S().wounds[id]: сколько сердечек не хватает
+const kind=id=>id.startsWith('red')?'red':id, full=id=>CFG.heroHp+(kind(id)=='red'?0:1), health=id=>full(id)-Math.min(full(id),S().wounds[id]||0);
 const squad=()=>S().squad.filter(k=>SKINS[k]).slice(0,3), room=()=>3-squad().length; // герои в отряде и сколько мест осталось обычным
-const regulars=()=>clamp(S().team,squad().length?0:1,room());
-const roster=()=>[...squad(),...Array(regulars()).fill('red')];
-const crewPrice=()=>regulars()<S().top?CFG.crewCost:CFG.slotCost[Math.min(2,regulars())]; // место, которое уже было занято, дешевле
-const hire=()=>{const d=S();d.team=regulars()+1;d.top=Math.max(d.top,d.team)};
-const bury=()=>{S().team=regulars()-1;Save.put()}; // сразу в момент гибели: ни проигрыш, ни выход, ни перезапуск бойца не вернут
-const crewIcons=()=>{const a=roster();return'<span class="crew" role="img" aria-label="Бойцов: '+a.length+' из 3">'+[0,1,2].map(i=>'<img src="'+icon('skin-'+(a[i]||'red'))+'" alt="" class="'+(a[i]?'':'gone')+'">').join('')+'</span>'};
+const reds=()=>Array.from({length:S().team},(_,i)=>'red'+i), everyone=()=>[...reds(),...S().own.filter(k=>SKINS[k])];
+const roster=()=>[...squad(),...reds().sort((a,b)=>health(b)-health(a)).slice(0,room())]; // если места не всем, идут самые здоровые
+const ready=()=>roster().filter(id=>health(id)>0), lying=()=>roster().filter(id=>health(id)<=0);
+const wound=h=>{const n=full(h.id)-clamp(h.hp,0,full(h.id));if(n)S().wounds[h.id]=n;else delete S().wounds[h.id];Save.put()}; // сразу при попадании: выход и перезапуск не лечат
+const freeCare=id=>!ready().length&&roster().includes(id); // все лежат: одного лечим бесплатно
+const healCost=id=>freeCare(id)?0:CFG.heal*Math.min(CFG.heroHp,full(id)-health(id)); // герой с четырьмя сердечками не дороже обычного бойца
+const heal=id=>{const c=healCost(id),d=S();if(!d.wounds[id]||c>d.coins)return false;d.coins-=c;delete d.wounds[id];Save.put();return true};
+const hire=()=>S().team++;
+const hearts=(n,max)=>'<span class="hearts" role="img" aria-label="Жизни: '+n+' из '+max+'">'+Array.from({length:max},(_,i)=>'<i class="'+(i<n?'on':'')+'">'+I.hp+'</i>').join('')+'</span>';
+const portrait=id=>icon((health(id)>0?'skin-':'bed-')+kind(id));
+// лазарет: одинаковый в магазине и в окне поражения
+const ward=ids=>'<div class="ward">'+ids.map(id=>{const n=health(id),c=healCost(id),poor=c>S().coins;
+  return'<div class="'+(n?'':'down')+'"><img src="'+portrait(id)+'" alt="'+SKINS[kind(id)].name+'">'+hearts(n,full(id))+(n==full(id)?'<span class="ok">'+I.yes+'</span>':'<button data-heal="'+id+'" class="price'+(c?'':' free')+'"'+(poor?' disabled':'')+' aria-label="Подлечить, '+(c?'цена '+c:'бесплатно')+'">'+(c?(poor?I.lock:'')+c+I.coin:'Бесплатно')+'</button>')+'</div>'}).join('')+'</div>';
+const wireWard=(box,after)=>{for(const b of box.querySelectorAll('[data-heal]'))b.onclick=()=>{if(heal(b.dataset.heal)){Sound.buy();after()}}};
+const crewIcons=()=>{const a=roster(),up=ready().length;return'<span class="crew" role="img" aria-label="В строю: '+up+' из 3">'+[0,1,2].map(i=>'<img src="'+(a[i]?portrait(a[i]):icon('skin-red'))+'" alt="" class="'+(a[i]?'':'gone')+'">').join('')+'</span>'};
 // враг либо стоит на поле с начала боя, либо по одному выходит из иглу. Больше они ниоткуда не берутся
 const kinds=l=>[...new Set([...Object.keys(l.start),...(l.igloos||[]).flatMap(i=>i[2])])];
 // бой идёт, пока есть враги на поле или цело хоть одно иглу
@@ -230,9 +241,10 @@ function leave(i){ // следующий в очереди выходит из �
   if(o.boss){G.bossIn=k;G.banner=2.4;Sound.win();buzz('medium');talk(o,'in',1)}hud();
 }
 function startLevel(n){
+  if(!ready().length)return openShop(()=>{openMap()}); // некому идти: сначала в лазарет
   G.wave=pick=n;G.mode='play';Sound.battle(true);G.calm=0;const lv=level(),d=S();G.loot=[];G.fresh=[];G.picked=0;G.sweep=null;G.newBoss=null;
-  layout();{const a=roster(),pos=[[],[0],[0,2],[0,1,2]][a.length];G.heroes=a.map((k,i)=>hero(pos[i],k))}G.balls=[];G.foes=[];G.bits=[];G.pops=[];G.mice=[];G.hats=[];G.say=null;G.talk=1.5;G.banner=2;G.fx=null;G.volley=0;G.fire=1.6;G.next=0;held.clear();
-  if(d.tea){for(const h of G.heroes)h.hp=++h.max;d.tea=0;Save.put()}
+  layout();{const a=ready(),pos=[[],[0],[0,2],[0,1,2]][a.length];G.heroes=a.map((id,i)=>{const h=hero(pos[i],kind(id));h.id=id;h.hp=h.from=health(id);return h});G.beds=lying()}G.balls=[];G.foes=[];G.bits=[];G.pops=[];G.mice=[];G.hats=[];G.say=null;G.talk=1.5;G.banner=2;G.fx=null;G.volley=0;G.fire=1.6;G.next=0;held.clear();
+  if(d.tea){for(const h of G.heroes){h.hp++;h.max++}d.tea=0;Save.put()}
   setWalls();
   G.igloos=(lv.igloos||[]).map(([a,b,out],i)=>({...at(A*a,EB+(B-40-EB)*b),hp:CFG.iglooHp,max:CFG.iglooHp,out:[...out],cd:5+i*2.5,per:5+i*2.5,hit:0}));G.bossIn=null;
   G.xmas=kinds(lv).includes('cat')?{a:A*.4,b:4,...at(A*.4,4),t:null}:null;
@@ -265,6 +277,7 @@ function icon(k){
   else if(k=='ice'){el(32,40,26,14,'#fff');el(32,40,23,11.500,'#a9d8f2');line(2,'#fff',[20,38],[30,34],[38,40],[46,37]);line(6,'#e0313c',[24,14],[26,28],[42,30]);line(2.5,'#5b6285',[20,35],[46,35])}
   else if(k=='wind'){line(4,INK,[14,56],[14,12]);g.fillStyle='#e0313c';g.beginPath();g.moveTo(14,12);g.quadraticCurveTo(34,8,54,20);g.lineTo(52,28);g.quadraticCurveTo(34,30,14,30);g.fill();rr(26,11,7,18,1,'#fff')}
   else if(k=='lose'){g.translate(32,58);g.scale(1.02,1.02);folk(0,0,{mood:'sad',coat:'#e0313c',dark:'#ab1c35',hat:'#fff',hatless:1,look:{skin:'#ffcfae',hair:'#8a4b22',cut:1,eyes:0,brow:1,nose:1,extra:'',hat:0}})}
+  else if(k.startsWith('bed-')){g.translate(33,50);g.scale(.82,.82);stretcher(0,0,k.slice(4))}
   else if(sk){g.translate(32,59);man({...hero(1),bald:0,skin:sk,...SKINS[sk],size:1.02,x:0,y:0,npc:1,duck:0,held:false})}
   else if(o?.boss){g.translate(32,60);g.scale(.88,.88);man(dummy(k))}
   else if(o){const s=(k=='big'?.9:1.05);g.translate(32,59);g.scale(s,s);man({team:1,npc:1,k,...o,size:1,max:o.hp,x:0,y:0,wait:0,step:0,stun:0,arm:0,wind:0,flash:0,down:0,born:0,duck:0,look:{skin:'#ffcfae',hair:'#8a4b22',cut:0,eyes:0,brow:1,nose:1,extra:k=='big'?'beard':'',hat:0}})}
@@ -292,16 +305,16 @@ const I={ // контурные значки кнопок
 };
 function card(top,go,onG,alt,onA,withShop){
   $('txt').innerHTML=top;const b=(e,[k,label])=>{e.innerHTML=I[k];e.setAttribute('aria-label',label)};
-  b($('go'),go);$('alt').hidden=!alt;if(alt)b($('alt'),alt);onGo=onG;onAlt=onA;$('buy').hidden=!withShop;$('ov').hidden=false;wireLoot();badge();
+  b($('go'),go);$('go').disabled=false;$('alt').hidden=!alt;if(alt)b($('alt'),alt);onGo=onG;onAlt=onA;$('buy').hidden=!withShop;$('ov').hidden=false;wireLoot();badge();
 }
 // красная точка на ларьке: на что-то уже хватает
-function badge(){const d=S(),c=d.coins,u=d.up,w=CFG.wallCost[u.wall],q=CFG.gunCost[u.gun],on=w<=c||q<=c||(regulars()<room()&&crewPrice()<=c)||Object.entries(SKINS).some(([k,s])=>s.cost&&s.cost<=c&&!d.own.includes(k));
+function badge(){const d=S(),c=d.coins,u=d.up,w=CFG.wallCost[u.wall],q=CFG.gunCost[u.gun],on=w<=c||q<=c||(d.team<room()&&CFG.slotCost[d.team]<=c)||everyone().some(id=>health(id)<full(id)&&healCost(id)<=c)||Object.entries(SKINS).some(([k,s])=>s.cost&&s.cost<=c&&!d.own.includes(k));
   for(const e of document.querySelectorAll('.stallbtn'))e.classList.toggle('dot',!!on)}
 function pause(){if(G.mode!='play')return;G.mode='pause';drop();card('',['play','Продолжить'],()=>{G.mode='play';$('ov').hidden=true},['map','На карту'],()=>travel(0,openMap))}
-// мандаринки = доля оставшегося здоровья отряда; лишняя жизнь от чая прощает одно попадание
-const rate=()=>3*G.heroes.reduce((a,h)=>a+clamp(h.hp,0,CFG.heroHp),0)/(G.heroes.length*CFG.heroHp);
-// почему столько мандаринок: каждый боец и его оставшиеся жизни
-const report=()=>'<div class="report">'+G.heroes.map(h=>'<div role="img" aria-label="Жизни: '+Math.max(0,h.hp)+' из '+h.max+'"><img src="'+icon('skin-'+h.skin)+'" alt="" class="'+(h.hp>0?'':'gone')+'"><span>'+Array.from({length:h.max},(_,i)=>'<i class="'+(i<h.hp?'on':'')+'">'+I.hp+'</i>').join('')+'</span></div>').join('')+'</div>';
+// мандаринки = сколько сердечек отряд сохранил из тех, с которыми вышел; лишняя жизнь от чая прощает одно попадание
+const rate=()=>3*G.heroes.reduce((a,h)=>a+clamp(h.hp,0,h.from),0)/G.heroes.reduce((a,h)=>a+h.from,0);
+// отряд после боя: у кого сколько осталось, раненые на носилках
+const report=()=>'<div class="report">'+roster().map(id=>'<div><img src="'+portrait(id)+'" alt="">'+hearts(health(id),full(id))+'</div>').join('')+'</div>';
 function win(){
   for(const id of G.loot)own(id);
   const d=S(),n=rate(),i=G.wave-1,last=G.wave==LEVELS.length;
@@ -309,11 +322,15 @@ function win(){
   card((G.newBoss?'<div class="reveal"><img src="'+icon(G.newBoss)+'" alt=""><h2>'+BOSS[G.newBoss]+'</h2></div>':'')+'<div class="sum">'+stars(n)+report()+'</div>'+lootBox(),last?['map','На карту']:['play','Следующий уровень'],last?()=>travel(0,openMap):()=>travel(0,()=>startLevel(G.wave+1)),last?null:['map','На карту'],()=>travel(0,openMap),1);
   if(G.newBoss=='penguin')showTrek();
 }
-// проиграл: обычные бойцы погибли, шапки остались на поле. Уровень можно начать снова тем, кто есть
+// проиграл: все на носилках, шапки остались на поле. Одного лечим бесплатно, остальных за монеты
 function lose(){
-  G.mode='over';$('ults').hidden=true;drop();Save.put();
-  card('<div class="lose">'+img('lose','Поражение')+'</div>'+leftBox(),['again','Ещё раз'],()=>travel(0,()=>startLevel(G.wave)),['map','На карту'],()=>travel(0,openMap),1);
+  G.mode='over';$('ults').hidden=true;drop();Save.put();loseCard();
   try{tg?.HapticFeedback?.notificationOccurred('error')}catch(e){}
+}
+function loseCard(){
+  const ids=roster();
+  card('<div class="lose"><h2>'+(ready().length?'Готовы к бою':'Кого подлечить?')+'</h2>'+ward(ids)+'</div>'+leftBox(),['again','Ещё раз'],()=>travel(0,()=>startLevel(G.wave)),['map','На карту'],()=>travel(0,openMap),1);
+  $('go').disabled=!ready().length;wireWard($('txt'),loseCard);
 }
 /* ---------- Магазин: отдельный экран, на каждой картинке видно, что даёт покупка ---------- */
 const scenes={};
@@ -349,7 +366,7 @@ function shop(){
   const steps=(names,n,id,cost)=>'<ol class="steps">'+names.map(([a,b],i)=>'<li class="'+(i<n?'have':i==n?'next':'')+'">'+(i<n?I.yes:'')+'<b>'+a+'</b><small>'+b+'</small></li>').join('')+'</ol>';
   const wl='wall'+Math.min(MINE.length,u.wall+1);
   const bag=stock();
-  let h=(bag.length?item('hats','Шапки','<span class="once">×'+bag.length+'</span>','<button id="sellall" class="price sell" aria-label="Продать все шапки за '+worth(bag)+'"><small>Продать шапки</small><span>+'+worth(bag)+I.coin+'</span></button>'):'')+item('crew'+Math.min(3,regulars()),regulars()<room()?'Нанять бойца':'Отряд полный','<span class="pips">'+Array.from({length:room()},(_,i)=>'<i class="'+(i<regulars()?'on':'')+'"></i>').join('')+'</span>',regulars()<room()?price('buy-crew',crewPrice(),'Новый боец'):done)+item(wl,u.wall?WALLS[u.wall-1][0]+' стоит':'Стенки нет',steps(WALLS,u.wall),w?price('buy-wall',w,WALLS[u.wall][0]):done,'tall')+item('gun',u.gun?'Снегомёт стоит':'Снегомёта нет',steps([['Снегомёт','1 снежок: потяни на врага'],['Двойной','2 снежка подряд'],['Тройной','3 снежка подряд']],u.gun),q?price('buy-gun',q,'Снегомёт'):done,'tall')+item('tea','Чай','<span class="once">на 1 бой</span>',d.tea?done:price('buy-tea',CFG.teaCost,'Чай, плюс жизнь'));
+  let h=(bag.length?item('hats','Шапки','<span class="once">×'+bag.length+'</span>','<button id="sellall" class="price sell" aria-label="Продать все шапки за '+worth(bag)+'"><small>Продать шапки</small><span>+'+worth(bag)+I.coin+'</span></button>'):'')+'<article class="care"><h3>Лазарет</h3>'+ward(everyone())+'</article>'+item('crew'+Math.min(3,d.team),d.team<room()?'Нанять бойца':'Отряд полный','<span class="pips">'+Array.from({length:room()},(_,i)=>'<i class="'+(i<d.team?'on':'')+'"></i>').join('')+'</span>',d.team<room()?price('buy-crew',CFG.slotCost[d.team],'Новый боец'):done)+item(wl,u.wall?WALLS[u.wall-1][0]+' стоит':'Стенки нет',steps(WALLS,u.wall),w?price('buy-wall',w,WALLS[u.wall][0]):done,'tall')+item('gun',u.gun?'Снегомёт стоит':'Снегомёта нет',steps([['Снегомёт','1 снежок: потяни на врага'],['Двойной','2 снежка подряд'],['Тройной','3 снежка подряд']],u.gun),q?price('buy-gun',q,'Снегомёт'):done,'tall')+item('tea','Чай','<span class="once">на 1 бой</span>',d.tea?done:price('buy-tea',CFG.teaCost,'Чай, плюс жизнь'));
   h+='<h2>Герои</h2>';
   for(const k in SKINS){if(k=='red')continue;const v=SKINS[k],own=d.own.includes(k),on=squad().includes(k);
     h+=item(k,v.name,'<span class="pow"><img src="'+icon('pow-'+k)+'" alt="">'+v.pow+'</span>',own?'<button id="wear-'+k+'" class="price '+(on?'in':'wear')+'" aria-pressed="'+on+'">'+(on?I.yes+'В отряде':'Взять')+'</button>':price('skin-'+k,v.cost,v.name),on?'cur':'')}
@@ -357,7 +374,7 @@ function shop(){
   $('list').innerHTML=h;if($('reset'))$('reset').onclick=()=>{$('store').hidden=true;drawMap(true)};$('cash').textContent=d.coins;
   if($('sellall'))$('sellall').onclick=()=>{sell(stock());if($('sell')){G.loot=[];$('sell').remove();$('txt').querySelector('.hats')?.classList.add('sold')}shop()};
   const paid=()=>{Save.put();Sound.buy();hud();shop()},on=(id,c,f)=>{const e=$(id);if(e)e.onclick=()=>{if(d.coins<c)return;d.coins-=c;f();paid()}};
-  on('buy-crew',crewPrice(),hire);on('buy-wall',w,()=>u.wall++);on('buy-gun',q,()=>u.gun++);on('buy-tea',CFG.teaCost,()=>d.tea=1);
+  wireWard($('list'),()=>{hud();shop()});on('buy-crew',CFG.slotCost[d.team],hire);on('buy-wall',w,()=>u.wall++);on('buy-gun',q,()=>u.gun++);on('buy-tea',CFG.teaCost,()=>d.tea=1);
   for(const k in SKINS){const join=()=>d.squad=[...squad().slice(room()?0:1),k]; // мест три: четвёртый герой сменяет первого
     on('skin-'+k,SKINS[k].cost,()=>{d.own.push(k);join()});on('wear-'+k,0,()=>squad().includes(k)?d.squad=squad().filter(q=>q!=k):join())}
 }
@@ -469,7 +486,7 @@ function drawMap(sure){
   sh.innerHTML='<div class="who" aria-label="'+l.name+'">'+crewIcons()+'<u></u>'+kinds(l).map(k=>'<span class="'+(BOSS[k]&&!d.boss.includes(k)?'dark':'')+'">'+img(k,BOSS[k]?'босс':NAME[k])+'</span>').join('')+extra.map(k=>'<span class="ex">'+img(k,NAME[k])+'</span>').join('')+'</div>'
     +'<div class="acts"><button id="toshop" class="stallbtn" aria-label="Магазин">'+I.stall+'</button><button id="towiki" class="stallbtn" aria-label="Вики: противники">'+I.book+'</button><button id="play" class="main" aria-label="Играть уровень '+pick+'">'+I.play+'<span>'+pick+'</span></button></div>';
   $('play').onclick=()=>{const b=$('lv'+pick).getBoundingClientRect();travel([b.left+b.width/2,b.top+b.height/2],()=>startLevel(pick))};
-  $('toshop').onclick=()=>openShop(()=>{drawMap();crew()});$('towiki').onclick=()=>tab(false);badge();$('towiki').classList.remove('dot');
+  $('toshop').onclick=()=>openShop(()=>{drawMap();crew()});$('towiki').onclick=()=>tab(false);if(!ready().length)$('play').onclick=$('toshop').onclick;badge();$('towiki').classList.remove('dot');
 }
 function drop(){for(const h of held.values()){if(h.gun){h.gun.held=false;continue}h.o.held=false;h.o.charge=0}held.clear()}
 
@@ -491,7 +508,8 @@ function hurt(o,b){
     else if(o.k=='puff'){o.speed=95;o.go=1;Sound.play('toss');talk(o,'hit',1)}
     o.stun=Math.max(o.stun,b.gun?CFG.gunStun:o.calm?.45:CFG.foeDizzy);if(o.boss)talk(o,o.hp<=0?'ko':o.hp==1?'last':'hit',1);else if(!o.calm&&o.k!='puff'&&Math.random()<.3)talk(o,'hit');buzz('light')}
   else{o.stun=CFG.dizzy;o.inv=.9;G.shake=calm?0:.22;for(const f of alive(G.foes))if(!f.stun&&!f.calm&&Math.random()<.7)f.laugh=R(.9,1.6);const w=any(alive(G.foes).filter(f=>f.laugh));const b0=alive(G.foes).find(f=>f.boss&&!f.stun);if(Math.random()<.4)talk(o,'hit');else if(b0||w)talk(b0||w,'win');buzz('heavy')}
-  if(o.hp<=0){if(!o.team&&o.skin=='red')bury();o.down=.001;for(const[k,h]of held)if(h.o==o)held.delete(k);o.held=false}
+  if(!o.team)wound(o);
+  if(o.hp<=0){o.down=.001;for(const[k,h]of held)if(h.o==o)held.delete(k);o.held=false}
   hud();
 }
 
@@ -501,7 +519,7 @@ const calmTalk=false,any=a=>a[Math.random()*a.length|0];
 // фраза на случай из lines.js: сперва своя, иначе общая для всех врагов
 const talk=(o,when,force)=>{const t=nextLine(LINES[o.team?o.k:o.skin],when)||(o.team&&!o.boss&&nextLine(LINES.any,when));if(t)say(o,t,force)};
 const POWER={
-  capy(){for(const h of alive(G.heroes)){h.hp=Math.min(h.max,h.hp+1);h.stun=0;h.inv=h.guard=6;pop(h.x,h.y-70,'+1')}},
+  capy(){for(const h of alive(G.heroes)){h.hp=Math.min(h.max,h.hp+1);wound(h);h.stun=0;h.inv=h.guard=6;pop(h.x,h.y-70,'+1')}},
   dino(){G.shake=calm?0:.6;for(const o of alive(G.foes))hurt(o,{dmg:1,x:o.x,y:o.y,z:34});for(const i of G.igloos)for(let j=0;j<3&&i.hp>0;j++)hitIgloo(i,{x:i.x+R(-15,15),y:i.y,z:R(15,35)});sfx.crash()},
   robot(h){G.volley=14;G.shooter=h},
   queen(){for(const o of alive(G.foes))if(!(o.born>0)){o.stun=Math.max(o.stun,4);o.ice=4;o.wind=0}},
@@ -1250,6 +1268,21 @@ function gun(q){
   // ствол смотрит туда, куда целится
   const a=[x+dx*2,y-21+dy*2],e=[x+dx*30,y-27+dy*25];line(14,INK,a,e);line(10,full?'#ff8a3c':'#e8a52a',a,e);line(3,'#ffe0a0',[a[0]-2,a[1]-2],[e[0]-2,e[1]-1]);el(e[0],e[1],7.500,6.500,INK);el(e[0]+dx*1.500,e[1]+dy*1.500,4.200,3.600,full?'#fff':'#5b4a92');
 }
+/* ---------- Раненые: лежат на носилках справа внизу, в бою не участвуют ---------- */
+const bedAt=i=>({x:W-50,y:H-22-i*62});
+function stretcher(x,y,k){
+  const pole=dy=>{line(5,INK,[x-39,y+dy],[x+39,y+dy]);line(2.6,'#c98a4b',[x-39,y+dy],[x+39,y+dy])};
+  el(x+3,y+7,36,8,TH.sh);pole(-9);rr(x-31,y-11,62,16,4,'#b9c3dd');rr(x-31,y-13,62,15,4,'#fff');
+  man({...hero(1,k),x:x-20,y:y-3,npc:1,down:1,size:.86/depth(y),wait:0,duck:0});
+  // одеяло с крестом
+  rr(x-29,y-20,34,19,6,'#7fb8e6');rr(x,y-20,6,19,3,'#fff');rr(x-16,y-17,4,12,1,'#e0313c');rr(x-20,y-13,12,4,1,'#e0313c');pole(4);
+}
+function patient(p,id){
+  stretcher(p.x,p.y,kind(id));
+  const x=p.x-12,y=p.y-41;rr(x-31,y-10,62,20,10,INK);rr(x-29,y-8,58,16,8,'#fff'); // сердечек нет
+  heart(x-17,y,.62,'#c9c2e2');line(2,'#fff',[x-18,y-5],[x-15,y-1],[x-19,y+1],[x-16,y+5]);
+  g.font='700 12px Rubik,system-ui,sans-serif';g.textAlign='center';g.fillStyle='#c2182b';g.fillText('0 из '+full(id),x+8,y+4.3);
+}
 function gunMark(q){if(!q?.held||q.X==null)return;g.save();g.globalAlpha=.8;g.strokeStyle='#ff8a3c';g.lineWidth=2.400;g.setLineDash([3,7]);g.lineDashOffset=-G.t*30;g.beginPath();g.moveTo(q.x+q.dx*32,q.y-27+q.dy*25);g.lineTo(q.X,q.Y);g.stroke();g.setLineDash([]);g.restore();mark(q.X,q.Y,18,'#ff8a3c',1);el(q.X,q.Y,3.500,2.200,'#ff8a3c')}
 const mark=(x,y,r,c,a)=>{g.globalAlpha=a;g.strokeStyle=c;g.lineWidth=2.5;g.beginPath();g.ellipse(x,y,r,r*.55,0,0,TAU);g.stroke();g.globalAlpha=1};
 function draw(){
@@ -1267,6 +1300,7 @@ function draw(){
   if(G.xmas){const e=G.xmas,k=xmasLean(e);all.push([far({x:e.x+(e.vx||0)*k,y:e.y+(e.vy||0)*k})-k*20,xmas,e])}
   if(G.gun)all.push([far(G.gun),gun,G.gun]);for(const m of G.mice)all.push([far(m),mouse,m]);
   for(const i of G.igloos)all.push([far(i),igloo,i]);for(const h of G.hats)all.push([far(h),flyingHat,h]);
+  G.beds.forEach((id,i)=>{const p=bedAt(i);all.push([far(p),()=>patient(p,id)])});
   for(const n of G.npcs)all.push([(n.out||0)>.3?-1e6:1e6,npcDraw,n]);
   all.sort((a,b)=>b[0]-a[0]);
   for(const[,f,o]of all)f(o);
@@ -1310,7 +1344,7 @@ function lobbyLayout(){
   crew();
 }
 function crew(){ // справа твой отряд, слева соперники в шапках из твоей коллекции
-  const a=roster(),y=LB.gy+LB.yh*.62,w=LB.w,mid=w/2,sp=Math.min(46,w*.105),S0={npc:1,wait:0,duck:0,born:0,charge:0};
+  const a=ready().map(kind),y=LB.gy+LB.yh*.62,w=LB.w,mid=w/2,sp=Math.min(46,w*.105),S0={npc:1,wait:0,duck:0,born:0,charge:0};
   LB.mine=a.map((k,i)=>({...hero(i,k),...S0,bald:0,size:.92,x:mid+Math.min(w*.4,170)-i*sp,y:y+[0,16,-3][i],cd:R(.5,3)}));
   const have=S().hf.filter(h=>HATS[h]),near=kinds(LEVELS[pick-1]).filter(k=>!BOSS[k]),ks=[0,1,2].map(i=>near[i%near.length]||'kid');
   LB.foes=[0,1,2].map(i=>{const f=foe(ks[i]);if(have.length)f.look.hat=any(have);else f.look.hat=['pom','ushanka','rooster'][i];return{...f,...S0,npc:1,size:f.size*.92,x:mid-Math.min(w*.4,170)+i*sp,y:y+[2,18,-2][i],cd:R(.5,3)}});
@@ -1401,7 +1435,8 @@ cv.addEventListener('pointerup',e=>release(e));cv.addEventListener('pointercance
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('pointerdown',Sound.unlock,true);addEventListener('keydown',Sound.unlock,true);
 $('go').onclick=()=>onGo&&onGo();$('alt').onclick=()=>onAlt&&onAlt();
-$('pau').onclick=pause;$('coins').onclick=()=>openShop(()=>{drawMap();crew()});$('buy').onclick=()=>openShop(badge);$('back').onclick=()=>{$('store').hidden=true;shopBack?.()};
+$('pau').onclick=pause;$('coins').onclick=()=>openShop(()=>{drawMap();crew()});$('buy').onclick=()=>openShop(()=>{ // вернулся из магазина: в окне боя уже новые сердечки
+  if(G.mode=='over')return loseCard();const r=$('txt').querySelector('.report');if(r)r.outerHTML=report();badge()});$('back').onclick=()=>{$('store').hidden=true;shopBack?.()};
 $('totalon').onclick=openTalon;$('wback').onclick=()=>{$('wiki').hidden=true};$('tfoe').onclick=()=>tab(false);$('that').onclick=()=>tab(true);
 for(const[id,k]of[['back','back'],['wback','back'],['buy','stall']])$(id).innerHTML=I[k];
 Sound.mute=store.get('snow.mute')==='1';
@@ -1412,7 +1447,7 @@ addEventListener('keydown',e=>{if(e.code=='Space'&&G.mode=='play'){e.preventDefa
 addEventListener('resize',()=>{layout();LB.bg=null});
 
 /* ---------- Запуск ---------- */
-G.api={hurt,roster,crewPrice,hire,CFG,LINES,step,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB,K,showTrek,openTalon,host,scene:()=>scenery}; // для тестов
+G.api={hurt,roster,ready,health,healCost,heal,hire,everyone,openShop,CFG,LINES,step,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB,K,showTrek,openTalon,host,scene:()=>scenery}; // для тестов
 // рисует кого угодно на чужом холсте: этим пользуется characters.html
 G.api.paint=(ctx,fn)=>{const keep=[g,TH];g=ctx;TH=THEMES.day;try{fn({...TOOLS(),depth,trek,clerk,peng,man,hero,dummy,face,igloo,depth})}finally{[g,TH]=keep}};
 Object.assign(G.api,{WIKI,NPC,CFG,icon});

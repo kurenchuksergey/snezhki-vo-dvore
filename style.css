@@ -88,7 +88,7 @@ svg.hpi{fill:var(--red);stroke:none}svg.bolt{fill:#ffc21f;stroke:#7a4a00;stroke-
 .dark>img{background:none!important;filter:brightness(0) opacity(.3)}.lv{display:flex;align-items:center;gap:5px;font:400 18px/1 var(--head)}.lv svg{width:20px;height:20px}
 .crew{display:flex;justify-content:center}.crew img{width:46px!important;height:46px;margin:0 -5px}.crew .gone{filter:brightness(0) opacity(.16)}
 .report{display:flex;justify-content:center;gap:18px}.report img{display:block;width:62px;height:62px;margin:0 auto}.report .gone{filter:brightness(0) opacity(.16)}
-.report span{display:flex;justify-content:center;gap:1px}.report i{color:#ddd7f0}.report i svg{display:block;width:19px;height:19px;fill:#ddd7f0}.report i.on svg{fill:var(--red)}
+.hearts{display:flex;justify-content:center;gap:1px}.hearts svg{display:block;width:19px;height:19px;fill:#ddd7f0}.hearts .on svg{fill:var(--red)}
 .who .crew{flex:none!important}.who u{width:3px;height:34px;border-radius:2px;background:#d6cff0;margin:0 8px}
 article.cur{box-shadow:0 0 0 4px #ffc21f,0 8px 0 #5d4a8c}
 article>img{display:block;width:100%;aspect-ratio:480/300;border-radius:16px;background:#dcebf9}
@@ -117,7 +117,7 @@ svg.hatico{width:26px;height:26px;stroke-width:1.8;stroke:var(--ink)}
 /* трофеи после боя */
 .sum{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 #card .sum .stars{margin:0;justify-content:flex-start;gap:2px}#card .sum .stars svg{width:46px;height:46px}#card .sum .stars i:nth-child(2){transform:none}
-.sum .report{gap:6px}.sum .report img{width:44px;height:44px}.sum .report i svg{width:13px;height:13px}
+.sum .report{gap:6px}.sum .report img{width:44px;height:44px}.sum .hearts svg{width:13px;height:13px}
 .loot h2{font-size:24px;margin:0 0 8px}.hats{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:7px;margin-bottom:10px}
 figure{position:relative;margin:0;border-radius:14px;background:#e9edf7;padding:2px 2px 5px;text-align:center}figure img{display:block;width:100%;max-width:62px;margin:auto}
 figcaption{font:400 14px/1 var(--head)}figure>b{position:absolute;right:4px;top:4px;padding:3px 5px;border-radius:8px;background:var(--ink);color:#fff;font-size:13px;line-height:1}
@@ -196,3 +196,13 @@ figure{border-top:4px solid #b4bfd3}figure.t2{border-color:#3aa0ff}figure.t3{bor
 #totalon b{font-size:15px}#totalon small{font-size:12px}#totalon::before{display:none}
 #sheet{padding-top:10px}
 }
+
+/* лазарет */
+.care{display:block;padding:12px 10px 14px}.care h3{margin:0 0 4px 6px}
+.ward{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}.ward>div{display:flex;flex-direction:column;align-items:center;gap:5px}
+.ward img{display:block;width:72px!important;height:72px!important;aspect-ratio:1!important;margin:0!important;background:none!important}
+.ward .price{width:100%!important;min-height:44px;margin:0!important;padding:0 6px!important;font-size:17px!important}.ward .price.free{background:#12958c;color:#fff;box-shadow:0 4px 0 #0b6d70;font-size:14px!important}
+.ward .ok{display:grid;place-items:center;height:44px;color:#12958c}.ward .ok svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.lose h2{text-align:center;margin:0 0 6px}.lose .ward{display:flex;justify-content:center;gap:12px}.lose .ward>div{flex:0 1 104px}
+.main:disabled{opacity:.35;box-shadow:none}
+.lose .ward{padding-bottom:8px}
