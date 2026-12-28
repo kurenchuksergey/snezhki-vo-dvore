@@ -282,7 +282,7 @@ class Granny extends Boss {
   };
 }
 
-/* Уровень 9. Летит на самодельном вертолёте над нашей половиной и сыплет снежки. В полёте не достать */
+/* Уровень 9. Летит на личном вертолёте над нашей половиной и сыплет снежки. В полёте не достать */
 class MomsFriendSon extends Boss {
   states = {
     walk: { seconds: 6, next: 'flight' },
@@ -309,24 +309,29 @@ class MomsFriendSon extends Boss {
   };
 }
 
-/* Уровень 10. Свистит, и к нам бегут три мыши. Догнала бойца: щекочет, тот роняет снежок. От мыши можно уйти */
-class MouseKing extends Boss {
+/* Уровень 10. Скажет цитату, наберёт воздуха и завоет: метель сносит наши снежки, а его летят ровно.
+   Попал, пока набирает воздух: воя не будет */
+class Wolf extends Boss {
+  static GALE = 120; // сила ветра на вое. Обычная метель 34
   states = {
-    walk: { seconds: 5.5, next: 'whistle' },
-    whistle: {
-      seconds: 1.4, next: 'walk',
+    walk: { seconds: 5.5, next: 'breathe' },
+    breathe: {
+      seconds: 1.2, next: 'howl',
+      enter: () => { this.say('act'); this.body.wait = 1.3 }
+    },
+    howl: {
+      seconds: 3.4, next: 'walk',
       enter: () => {
-        this.say('act'); this.sound('gun'); this.body.wait = 1.4;
-        const { G, L } = { ...this.game, ...this.game.field() };
-        for (const step of [-1, 0, 1]) {
-          const hero = this.randomHero();
-          if (hero) G.mice.push({ x: this.body.x + step * 24 * L.x, y: this.body.y + step * 24 * L.y, tx: hero.x, ty: hero.y, t: 0 }); // бежит туда, где боец был в момент свистка
-        }
+        this.sound('toss'); this.game.shake(.15);
+        this.body.wait = 1.6;
+        this.game.G.howl = Wolf.GALE * (Math.random() < .5 ? -1 : 1);
       },
-      tick: () => { this.body.act = this.left },
-      exit: () => { this.body.act = 0 }
+      tick: () => { this.body.act = this.left > 1.8 ? 1 : 0 }, // воет, потом ходит, а метель ещё метёт
+      exit: () => { this.game.G.howl = 0; this.body.act = 0 }
     }
   };
+
+  onStun() { if (this.state != 'walk') this.go('walk') }
 }
 
 /* Уровень 11. Открывает рот, ловит снежки и плюёт обратно. Поймал три: объелся, можно бить */
@@ -370,4 +375,4 @@ class Koschei extends Boss {
   onStun() { if (this.state == 'heal') { this.healing = false; this.go('walk') } }
 }
 
-const BOSS_CLASS = { bigfan: BigFan, sucker: Vacuum, penguin: Penguin, six: SixSeven, cat: Cat, kolb: Sausage, ham: Hamster, granny: Granny, son: MomsFriendSon, mouse: MouseKing, nut: Nutcracker, koschei: Koschei };
+const BOSS_CLASS = { bigfan: BigFan, sucker: Vacuum, penguin: Penguin, six: SixSeven, cat: Cat, kolb: Sausage, ham: Hamster, granny: Granny, son: MomsFriendSon, wolf: Wolf, nut: Nutcracker, koschei: Koschei };
