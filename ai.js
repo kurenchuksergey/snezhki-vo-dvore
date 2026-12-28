@@ -113,7 +113,7 @@ function makeAI(game) {
     if (l < 4) { // пришёл
       o.dash = false;
       if (o.hide && shelter(o)) { o.wait = R(...AI.sit); o.hide = false }
-      else { if (!o.wait) goal(o); o.wait = R(...AI.rest) }
+      else { goal(o); o.wait = R(...AI.rest) } // постоит и пойдёт на новое место
       return;
     }
     const speed = o.dash ? AI.dashSpeed(o.speed) : o.hurry ? AI.hurrySpeed : o.panic > 0 ? AI.panicSpeed(o.speed) : o.speed;
@@ -162,7 +162,7 @@ function makeAI(game) {
       return;
     }
     o.cd -= dt;
-    if (o.cd <= 0 && G.fire <= 0 && targets.length && inv(o.x, o.y).b < field().B + 6) { // готов бросать, и толпа давно не кидала
+    if (o.cd <= 0 && (o.boss || G.fire <= 0) && targets.length && inv(o.x, o.y).b < field().B + 6) { // готов бросать, и толпа давно не кидала. Босс очереди не ждёт
       o.wind = shelter(o) ? AI.windup.cover : AI.windup.open;
       G.fire = AI.teamPause(G.wave);
       return;

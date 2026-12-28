@@ -221,6 +221,12 @@ const wound=h=>{const n=full(h.id)-clamp(h.hp,0,full(h.id));if(n)S().wounds[h.id
 const freeCare=id=>!ready().length&&roster().includes(id); // все лежат: одного лечим бесплатно
 const healCost=id=>freeCare(id)?0:CFG.heal*Math.min(CFG.heroHp,full(id)-health(id)); // герой с четырьмя сердечками не дороже обычного бойца
 const heal=id=>{const c=healCost(id),d=S();if(!d.wounds[id]||c>d.coins)return false;d.coins-=c;delete d.wounds[id];Save.put();return true};
+// подлечить всех разом: сначала тех, кто на носилках, и на сколько хватит монет
+function healPlan(){
+  const hurt=roster().filter(id=>health(id)<full(id)).sort((a,b)=>health(a)-health(b)),total=hurt.reduce((s,id)=>s+healCost(id),0),ids=[];let cost=0;
+  for(const id of hurt)if(cost+healCost(id)<=S().coins){ids.push(id);cost+=healCost(id)}
+  return{hurt,ids,cost,total}}
+const healAll=()=>{for(const id of healPlan().ids)heal(id)};
 const hire=()=>S().team++;
 const hearts=(n,max)=>'<span class="hearts" role="img" aria-label="Жизни: '+n+' из '+max+'">'+Array.from({length:max},(_,i)=>'<i class="'+(i<n?'on':'')+'">'+I.hp+'</i>').join('')+'</span>';
 const portrait=id=>icon((health(id)>0?'skin-':'bed-')+kind(id));
@@ -318,10 +324,16 @@ function win(){
   for(const id of G.loot)own(id);
   const d=S(),n=rate(),i=G.wave-1,last=G.wave==LEVELS.length;
   d.st[i]=Math.max(d.st[i]||0,n);d.lv=Math.max(d.lv,Math.min(LEVELS.length,G.wave+1));pick=Math.min(LEVELS.length,G.wave+1);Save.put();G.mode='shop';$('ults').hidden=true;drop();
-  card((G.newBoss?'<div class="reveal"><img src="'+icon(G.newBoss)+'" alt=""><h2>'+BOSS[G.newBoss]+'</h2></div>':'')+'<div class="sum">'+stars(n)+report()+'</div>'+lootBox(),last?['map','На карту']:['play','Следующий уровень'],last?()=>travel(0,openMap):()=>travel(0,()=>startLevel(G.wave+1)),last?null:['map','На карту'],()=>travel(0,openMap),1);
-  if(G.newBoss=='penguin')showTrek();
+  card((G.newBoss?'<div class="reveal"><img src="'+icon(G.newBoss)+'" alt=""><h2>'+BOSS[G.newBoss]+'</h2></div>':'')+'<div class="sum">'+stars(n)+report()+'</div><div id="care"></div>'+lootBox(),last?['map','На карту']:['play','Следующий уровень'],last?()=>travel(0,openMap):()=>travel(0,()=>startLevel(G.wave+1)),last?null:['map','На карту'],()=>travel(0,openMap),1);
+  careBar();if(G.newBoss=='penguin')showTrek();
 }
 // проиграл: все на носилках, шапки остались на поле. Одного лечим бесплатно, остальных за монеты
+function careBar(){ // кнопка лечения в окне итогов
+  const e=$('care');if(!e)return;const p=healPlan(),ok=p.ids.length;e.hidden=!p.hurt.length;
+  e.innerHTML='<button id="healall" class="price wide"'+(ok?'':' disabled')+'><small>'+(ok&&p.cost<p.total?'Подлечить, на сколько хватит':'Подлечить всех')+'</small><span>'+(ok?'':I.lock)+(ok?p.cost:p.total)+I.coin+'</span></button>';
+  $('healall').onclick=()=>{healAll();Sound.buy();refreshCard()};
+}
+function refreshCard(){const r=$('txt').querySelector('.report');if(r)r.outerHTML=report();careBar();badge()}
 function lose(){
   G.mode='over';$('ults').hidden=true;drop();Save.put();loseCard();
   try{tg?.HapticFeedback?.notificationOccurred('error')}catch(e){}
@@ -450,12 +462,12 @@ function trek(w,h,t){
   [[.1,.72,1],[.2,.665,.8],[.05,.63,.66],[.15,.61,.58],[.88,.74,1.050],[.95,.67,.8]].forEach(([x,y,q],i)=>peng(w*x,h*y,u/300*q,t*.25+i,i%3!=1,.25));
   const[x,y,q]=way(go);peng(x,y,q,t,stop&&t>3.500&&t<5.100,stop?.15:1);
   const word=(s,X,Y,z,a)=>{g.globalAlpha=clamp(a,0,1);g.font=z+'px "Dela Gothic One",Rubik,sans-serif';g.textAlign='center';g.lineJoin='round';g.lineWidth=z*.3;g.strokeStyle='#fff';g.strokeText(s,X,Y);g.fillStyle='#2b2f52';g.fillText(s,X,Y);g.globalAlpha=1};
-  if(stop)word('Там гора',x,y-q*62,u*.058,Math.min((t-3.500)*4,(5.300-t)*4));if(t>9.400)word('Но зачем?',w/2,h*.8,u*.085,Math.min((t-9.400)*1.500,(T-t)*3));
+  if(t>9.400)word('But why?',w/2,h*.8,u*.085,Math.min((t-9.400)*1.500,(T-t)*3));
   g.fillStyle='#fff';for(let i=0;i<40;i++){const v=12+i%5*7;g.beginPath();g.arc((i*97+t*v*1.500)%(w+20)-10,(i*53+t*v)%h,1+i%3*.8,0,TAU);g.fill()}
 }
 function showTrek(){
   const c=document.createElement('canvas'),b=document.createElement('button');b.id='trek';b.setAttribute('aria-label','Пингвин идёт к горе. Нажми, чтобы закрыть');b.append(c);document.body.append(b);
-  const t0=performance.now(),end=()=>{b.remove()};b.onclick=end;
+  const t0=performance.now(),hush=Sound.trek(),end=()=>{hush();b.remove()};b.onclick=end;
   (function f(n){if(!b.isConnected)return;const d=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight,t=(n-t0)/1000;if(t>12.900)return end();if(c.width!=w*d||c.height!=h*d){c.width=w*d;c.height=h*d}
     const keep=[g,TH];g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);trek(w,h,Math.max(0,t));[g,TH]=keep;requestAnimationFrame(f)})(t0);
 }
@@ -818,7 +830,7 @@ function lootBox(){
   if(!G.loot.length)return'';const by={};for(const h of G.loot)by[h]=(by[h]||0)+1;
   return'<div class="loot"><h2>Шапки: '+G.loot.length+'</h2><div class="hats">'+Object.entries(by).sort((a,b)=>HATS[b[0]].p-HATS[a[0]].p).map(([h,n])=>'<figure class="t'+HATS[h].t+(G.fresh.includes(h)?' new':'')+'"><img src="'+hatPic(h)+'" alt="'+HATS[h].n+'">'+(n>1?'<b>×'+n+'</b>':'')+'<figcaption>'+HATS[h].p+'</figcaption></figure>').join('')+'</div><button id="sell" class="price sell wide" aria-label="Продать шапки за '+worth(G.loot)+'"><small>Продать шапки</small><span>+'+worth(G.loot)+I.coin+'</span></button></div>';
 }
-function wireLoot(){const b=$('sell');if(b)b.onclick=()=>{const n=sell(G.loot);G.loot=[];b.outerHTML='<div class="got">+'+n+I.coin+'</div>';$('txt').querySelector('.hats').classList.add('sold');badge()}}
+function wireLoot(){const b=$('sell');if(b)b.onclick=()=>{const n=sell(G.loot);G.loot=[];b.outerHTML='<div class="got">+'+n+I.coin+'</div>';$('txt').querySelector('.hats').classList.add('sold');careBar();badge()}}
 
 function flyingHat(h){g.save();el(h.x+3,h.y+1,9*h.s,4*h.s,TH.sh);g.translate(h.x,h.y-h.z-2);g.scale(h.s,h.s);g.rotate(h.rot);hatShape(h.st,h.coat,h.hat);g.restore()}
 // лица: настроение решает, что рисовать
@@ -1285,6 +1297,7 @@ function host(n){
     let m=-Math.abs(hid-.28)*4+r()*.7;                                   // заслонена примерно на треть
     if(hid>.5)m-=6;                                                      // но узнать можно
     if(v.b<B+4&&Math.abs(v.a)<A+16)m-=2.5;                               // не под ногами у врагов
+    if(scenery.some(o=>o.k=='snowman'&&Math.abs(o.x-x)<hw+o.r+22&&y>o.y-o.h-14&&y-top<o.y+14))m-=6; // не сливается со снеговиком
     if(G.igloos.some(g=>Math.hypot(g.x-x,(g.y-24-y)*.9)<52+hw))m-=4;
     if(level().wind&&Math.abs(x-W/2)<62&&y-top<132)m-=4;                 // там флюгер
     for(const o of others){const d=Math.hypot(o.x-x,(o.y-y)*1.5);if(d<120)m-=(120-d)/20}
@@ -1497,7 +1510,7 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('pointerdown',Sound.unlock,true);addEventListener('keydown',Sound.unlock,true);
 $('go').onclick=()=>onGo&&onGo();$('alt').onclick=()=>onAlt&&onAlt();
 $('pau').onclick=pause;$('coins').onclick=()=>openShop(()=>{drawMap();crew()});$('buy').onclick=()=>openShop(()=>{ // вернулся из магазина: в окне боя уже новые сердечки
-  if(G.mode=='over')return loseCard();const r=$('txt').querySelector('.report');if(r)r.outerHTML=report();badge()});$('back').onclick=()=>{$('store').hidden=true;shopBack?.()};
+  if(G.mode=='over')return loseCard();refreshCard()});$('back').onclick=()=>{$('store').hidden=true;shopBack?.()};
 $('totalon').onclick=openTalon;$('wback').onclick=()=>{$('wiki').hidden=true};for(const id in PAGES)$(id).onclick=()=>tab(id);
 for(const[id,k]of[['back','back'],['wback','back'],['buy','stall']])$(id).innerHTML=I[k];
 Sound.mute=store.get('snow.mute')==='1';
@@ -1508,7 +1521,7 @@ addEventListener('keydown',e=>{if(e.code=='Space'&&G.mode=='play'){e.preventDefa
 addEventListener('resize',()=>{layout();LB.bg=null});
 
 /* ---------- Запуск ---------- */
-G.api={ticket,found,progress,hurt,roster,ready,health,healCost,heal,hire,openShop,CFG,LINES,step,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB,K,showTrek,openTalon,host,scene:()=>scenery}; // для тестов
+G.api={refreshCard,ticket,found,progress,hurt,roster,ready,health,healCost,heal,hire,openShop,CFG,LINES,step,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB,K,showTrek,openTalon,host,scene:()=>scenery}; // для тестов
 // рисует кого угодно на чужом холсте: этим пользуется characters.html
 G.api.paint=(ctx,fn)=>{const keep=[g,TH];g=ctx;TH=THEMES.day;try{fn({...TOOLS(),depth,trek,clerk,peng,man,hero,dummy,face,igloo,depth})}finally{[g,TH]=keep}};
 Object.assign(G.api,{WIKI,NPC,CFG,icon});

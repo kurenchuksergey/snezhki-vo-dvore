@@ -54,6 +54,19 @@ const Sound=(()=>{
   return{
     unlock(){try{if(!ac){ac=new(window.AudioContext||webkitAudioContext)();build()}if(ac.state!='running'&&!document.hidden)ac.resume();startMusic()}catch(e){}},
     get mute(){return mute},set mute(v){mute=v;vol()},battle(v){quiet=v?.6:1;vol()},_music:{PARTS,phrase,LEVEL},play,bank,
+    // сцена с пингвином: свой орган и ветер, 13 секунд. Возвращает функцию «замолчать»
+    trek(){
+      if(mute||!ac||ac.state!='running')return()=>{};
+      const out=ac.createGain(),t0=ac.currentTime+.05;out.gain.value=0;out.gain.linearRampToValueAtTime(.16,t0+1.2);out.gain.setValueAtTime(.16,t0+11);out.gain.linearRampToValueAtTime(0,t0+12.8);out.connect(ac.destination);
+      if(mus)mus.gain.setTargetAtTime(0,ac.currentTime,.1); // фоновая мелодия ждёт
+      const pipe=(semi,t,len,v)=>{const f=220*2**(semi/12),g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.12);g.gain.setValueAtTime(v,t+len-.15);g.gain.linearRampToValueAtTime(0,t+len+.2);g.connect(out);
+        for(const[k,a]of[[1,1],[2,.5],[4,.22],[6,.08]]){const o=ac.createOscillator(),e=ac.createGain();o.frequency.value=f*k*(1+k*.0006);e.gain.value=a;o.connect(e).connect(g);o.start(t);o.stop(t+len+.3)}};
+      // ре минор: четыре аккорда по 1,6 с и ещё раз, сверху неспешный голос
+      [[-19,-7,-4,0],[-23,-11,-7,-2],[-14,-7,-2,2],[-24,-12,-8,-3]].forEach((ch,i)=>{for(const r of[0,1])ch.forEach((n,k)=>pipe(n,t0+(i+r*4)*1.6,1.6,k?.13:.26))});
+      [5,8,10,8,5,3,5,7,5,8,12,10,8,7,4,5].forEach((n,i)=>pipe(n,t0+i*.8,.8,.17));
+      const n=ac.sampleRate*3,buf=ac.createBuffer(1,n,ac.sampleRate),z=buf.getChannelData(0);for(let i=0;i<n;i++)z[i]=Math.random()*2-1;
+      const w=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),lfo=ac.createOscillator(),deep=ac.createGain();w.buffer=buf;w.loop=true;f.type='bandpass';f.frequency.value=520;f.Q.value=1.4;g.gain.value=.35;lfo.frequency.value=.21;deep.gain.value=260;lfo.connect(deep).connect(f.frequency);w.connect(f).connect(g).connect(out);w.start();lfo.start();w.stop(t0+13);lfo.stop(t0+13);
+      return()=>{out.gain.cancelScheduledValues(ac.currentTime);out.gain.setTargetAtTime(0,ac.currentTime,.08);setTimeout(()=>out.disconnect(),500);vol()}},
     win(){play('b1');play('b2',.13);play('b3',.26)},buy(){play('b2');play('b3',.07)}
   };
 })();

@@ -215,3 +215,6 @@ figure{border-top:4px solid #b4bfd3}figure.t2{border-color:#3aa0ff}figure.t3{bor
 .caste .blank{min-height:150px;background:#a9b7c4;border-top-color:#94a4b3}
 #talon .late{font-weight:700;color:#c2182b}
 #talon .stamp{top:62px;right:16px}
+
+/* лечение в окне итогов */
+#care{margin:6px 0 10px}#care[hidden]{display:none}.price.wide{flex-direction:row;gap:12px;background:#12958c;color:#fff;box-shadow:0 4px 0 #0b6d70}.price.wide small{font:700 16px/1.1 Rubik,sans-serif}.price.wide span{display:flex;align-items:center;gap:6px}.price.wide:disabled{background:#e9e5f5;color:#6b6488;box-shadow:none}.price.wide.sell{background:#2fb57c;box-shadow:0 4px 0 #1b7f54}
