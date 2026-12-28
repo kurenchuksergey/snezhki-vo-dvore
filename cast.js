@@ -65,15 +65,69 @@ const CAST = {
         const M = m == 'act' ? 'angry' : m == 'idle' && i == 1 ? 'laugh' : m; eyes(M, [X - 4.4, X + 4.4], y - 2.5, 1.5, INK, 1);
         if (m == 'act') { const f = 1 + Math.sin(t * 20 + i) * .15; poly('#ff8a3c', [X - 5, y + 6], [X + 5, y + 6], [X + 9 * f, y + 21], [X, y + 28 * f], [X - 9 * f, y + 21]); poly('#ffd23f', [X - 3, y + 7], [X + 3, y + 7], [X + 4, y + 16], [X, y + 20 * f], [X - 4, y + 16]) } else mouth(m == 'idle' ? (i == 2 ? 'sad' : 'idle') : m, X, y + 7, .7) }); g.lineCap = 'butt'
     } },
-  koschei: { h: 70, name: 'Кощей', act: 'Лечится',
-    draw({ g, el, rr, line, poly, arc, eyes, mouth, INK, TAU }, m, t) {
-      const up = m == 'act' ? Math.abs(Math.sin(t * 3)) * 7 : 0; if (m == 'act') { for (let i = 0; i < 10; i++) { const a = i * TAU / 10 + t; line(2.6, '#8fe07a', [Math.cos(a) * 26, -30 + Math.sin(a) * 30], [Math.cos(a) * 33, -30 + Math.sin(a) * 37]) } } g.translate(0, -up);
-      const w = Math.sin(t * 2) * 1.5; poly('#2f3a52', [-11, -34], [11, -34], [20 + w, -3], [12, -7], [6 + w, -1], [0, -6], [-6 + w, -1], [-12, -7], [-20 + w, -3]); rr(-6, -7, 4.5, 8, 1.5, '#d9d4c2'); rr(2, -7, 4.5, 8, 1.5, '#d9d4c2');
-      rr(-9, -33, 18, 23, 4, '#495a7d'); for (let i = 0; i < 3; i++) line(2, '#e9e4d2', [-6, -29 + i * 4.5], [6, -29 + i * 4.5]); line(2, '#e9e4d2', [0, -31], [0, -17]); rr(-10, -15, 20, 4, 1, '#ffc21f');
-      line(4.6, '#495a7d', [-10, -31], [-18, -21], [-14, -13]); line(4.6, '#495a7d', [10, -31], [18, -23]); el(-13.5, -12, 3, 3, '#e9e4d2'); el(19, -23, 3, 3, '#e9e4d2');
-      g.save(); g.translate(24, -29); g.rotate(Math.sin(t * 3) * .08); el(0, 0, 7, 9, '#8fb9a0'); el(0, 0, 6, 8, '#e8f7e4'); line(1.6, '#3c7a35', [0, -5], [0, 5]); el(-2, -3, 1.4, 2, '#fff'); g.restore();
-      el(0, -46, 10.5, 11.5, '#e2e6c9'); rr(-7, -40, 14, 8, 4, '#e2e6c9'); poly('#c9cfab', [-9, -44], [-5, -38], [-6, -44]); poly('#c9cfab', [9, -44], [5, -38], [6, -44]); eyes(m == 'act' ? 'angry' : m, [-4.4, 4.4], -47, 1.6, INK, 1, '#7d8a5d'); poly('#b9bf98', [-1.6, -43], [1.6, -43], [0, -40]); mouth(m == 'act' ? 'laugh' : m, 0, -36, .8);
-      poly('#ffc21f', [-11, -54], [-13, -68], [-7, -60], [-4, -72], [0, -61], [4, -72], [7, -60], [13, -68], [11, -54]); el(0, -57, 2.2, 2.2, '#e0313c')
+  chad: { h: 76, name: 'Гигаснеговик', role: 'Босс', act: 'Поднял глыбу',
+    draw({ g, el, rr, line, poly, arc, eyes, mouth, INK }, m, t, { bald, flex } = {}) {
+      const act = m == 'act', S = '#dfe8fb', D = '#8fa3d6', L = '#ffffff', b = Math.sin(t * 2.4) * .8;
+      // ноги-комья и таз
+      for (const d of [-1, 1]) { el(d * 9, -6, 9, 7, D); el(d * 9 - 1, -7, 8, 6, S) }
+      poly(D, [-11, -14], [11, -14], [9, -26], [-9, -26]); el(0, -17, 12, 7, S);
+      // торс клином
+      g.save(); g.translate(0, -b * .5);
+      poly(D, [-9, -20], [9, -20], [23, -47], [-23, -47]); poly(S, [-9, -20], [6, -20], [19, -47], [-22, -47]);
+      for (const d of [-1, 1]) { el(d * 9.5, -43, 10.5, 8, D); el(d * 9.5 - .8, -44, 9.8, 7.2, L) } line(1.4, D, [0, -49], [0, -21]);
+      for (const y of [-33, -28, -23]) for (const d of [-1, 1]) { el(d * 3.8, y, 3.5, 2.4, D); el(d * 3.8 - .3, y - .5, 3, 1.9, L) }
+      for (const y of [-38, -47]) el(0, y, 1.5, 1.5, INK);
+      // руки: шар на шар
+      const ball = (x, y, r) => { el(x, y, r, r, D); el(x - r * .12, y - r * .14, r * .87, r * .85, S); el(x - r * .3, y - r * .4, r * .35, r * .25, L) };
+      if (act) { for (const d of [-1, 1]) { ball(d * 22, -52, 8); ball(d * 20, -66, 6.5); ball(d * 14, -77, 5) } const k = Math.sin(t * 20) * .7; el(k, -93, 20, 17, D); el(k - 1, -94, 18.5, 15.5, L); poly(S, [k - 10, -96], [k - 2, -102], [k + 5, -92], [k - 4, -87]); poly(S, [k + 7, -99], [k + 12, -94], [k + 6, -90]) }
+      else if (flex) { const k = Math.abs(Math.sin(t * 5)) * 1.6; for (const d of [-1, 1]) { ball(d * 24, -48, 9 + k); ball(d * 34, -54, 6.5); ball(d * 29, -66, 5.5) } }
+      else for (const d of [-1, 1]) { ball(d * 24, -43, 8.5); ball(d * 28, -31, 6.5); ball(d * 25, -21, 5) }
+      // голова: подбородок шире лба
+      g.translate(0, -49); g.scale(1.2, 1.16); g.translate(0, 50);
+      poly(D, [-9, -72], [9, -72], [12, -60], [12.5, -53], [8.5, -48.5], [-8.5, -48.5], [-12.5, -53], [-12, -60]); poly(S, [-9, -72], [7, -72], [10, -60], [10.5, -53.5], [6.5, -50], [-8, -50], [-12, -53.5], [-11.5, -60]); line(1.3, D, [0, -53.5], [0, -51]); line(1.4, D, [-9, -57], [-6.5, -53]); line(1.4, D, [9, -57], [6.5, -53]);
+      if (flex) for (const d of [-1, 1]) { line(2, INK, [d * 2.6, -63], [d * 7, -63.4]); line(2.4, INK, [d * 2, -66.6], [d * 8, -67.6]) }
+      else if (m == 'idle') for (const d of [-1, 1]) { line(2.8, INK, [d * 2.6, -63.4], [d * 6.6, -63.6]); line(2.6, INK, [d * 1.8, -66], [d * 8, -67.4]) }
+      else eyes(act ? 'angry' : m, [-4.8, 4.8], -63.500, 1.6, INK, 1, INK);
+      if (flex) { g.globalAlpha *= .35 + .25 * Math.sin(t * 9); el(0, -60, 9, 7, '#ff8b3d'); g.globalAlpha = 1 }
+      poly('#ff8b3d', [-2.4, -62], [2.4, -62], [-7, -56.800]); poly('#d96a1a', [2.4, -62], [1, -59.500], [-7, -56.800]);
+      if (m == 'idle' || flex) line(1.7, INK, [-3, -54.6], [1, -54.4], [4.6, -56]); else mouth(act ? 'angry' : m, 0, -55, .75);
+      if (!bald) { g.translate(0, -2.5); poly('#ffc21f', [-9.5, -69], [-6.5, -84], [7.5, -84], [10.5, -69]); poly('#e09a00', [4, -69], [3.5, -84], [7.5, -84], [10.5, -69]); rr(-11.5, -71, 23, 4, 2, '#e09a00'); el(.5, -84, 7, 1.8, '#ffe27a') }
+      else for (const x of [-4, 0, 4]) line(1.5, '#7a4326', [x, -69], [x * 1.6, -75]);
+      g.restore();
+      if (flex) for (let i = 0; i < 5; i++) { const a = t * 1.4 + i * 1.257, x = Math.cos(a) * 40, y = -52 + Math.sin(a) * 26, q = 2 + Math.sin(t * 7 + i * 2) * 1.6; line(1.8, '#ffc21f', [x - q, y], [x + q, y]); line(1.8, '#ffc21f', [x, y - q * 1.4], [x, y + q * 1.4]) }
+    } },
+  mix: { h: 84, name: 'Сборная боссов', role: 'Босс', act: 'Едет на диване',
+    draw({ g, el, rr, line, poly, arc, eyes, mouth, INK, TAU }, m, t, { bald, swat, rain, form = 0, hp = 8 } = {}) {
+      const act = m == 'act', S = '#dfe8fb', D = '#a9b9e0', L = '#ffffff', shake = act ? Math.sin(t * 46) : 0;
+      // деталь прилетает на место по кругу, пока робот собирается
+      const part = (i, on, draw) => { if (!on) return; const k = Math.min(1, Math.max(0, form * 1.5 - i * .1)), a = i * 1.3 + k * 4; g.save(); g.translate(Math.cos(a) * 95 * k, Math.sin(a) * 60 * k); g.rotate(k * 5); draw(); g.restore() };
+      const cube = (x, y, w, h) => { rr(x - w / 2, y - h, w, h, 4, D); rr(x - w / 2, y - h, w * .8, h, 4, S); rr(x - w / 2, y - h, w * .8, h * .22, 3, L) };
+      g.save(); g.translate(shake, 0);
+      if (act) for (let i = 0; i < 4; i++) { const q = (t * 2.4 + i / 4) % 1; g.globalAlpha = (1 - q) * .8; el((i % 2 ? 1 : -1) * (26 + q * 16), -1 - q * 6, 4 + q * 5, 3 + q * 4, '#fff') } g.globalAlpha = 1;
+      if (hp > 2) part(1, 1, () => { for (const d of [-1, 1]) rr(d * 25 - 3, -5, 6, 6, 2, '#4a2d1c'); rr(-31, -36, 62, 31, 8, '#7a3f52'); rr(-31, -36, 62, 6, 4, '#97566b'); for (const [x, y] of [[-24, -25], [24, -25]]) { for (let i = 0; i < 5; i++) el(x + Math.cos(i * 1.257) * 2.4, y + Math.sin(i * 1.257) * 2.4, 1.6, 1.6, '#e6a34f') } rr(-28, -17, 56, 13, 5, '#97566b') });
+      const y0 = hp > 2 ? 0 : 11; g.translate(0, y0);
+      // ноги: валенки бабушки
+      part(2, 1, () => { for (const d of [-1, 1]) { rr(d * 9 - 4.5, -16, 9, 14, 3, '#9a96a8'); rr(d * 9 - 6, -7, 13, 7, 3.5, '#9a96a8'); rr(d * 9 - 4.5, -16, 9, 3, 1.4, '#c4c0d0') } });
+      // туловище: снежный куб, пропеллер воздухана и номер шесть-семь
+      part(0, 1, () => { cube(0, -14, 36, 32); arc(0, -30, 9, 0, TAU, 2.4, '#8d93ad'); g.save(); g.translate(0, -30); g.rotate(t * (rain || act ? 14 : 3)); for (let i = 0; i < 3; i++) { g.rotate(TAU / 3); el(4.4, 0, 4, 2.2, '#ffc21f') } g.restore(); el(0, -30, 2, 2, '#e0313c'); g.font = '700 7px Rubik,system-ui,sans-serif'; g.textAlign = 'center'; g.fillStyle = '#e0313c'; g.fillText('67', -11, -17.5) });
+      // шланг Пухососа вместо левой руки (на картинке справа)
+      part(3, 1, () => { const w = Math.sin(t * 3) * 3; g.lineCap = 'round'; for (const [c, q] of [['#5b4a9a', 8], ['#8f7be0', 5]]) { g.strokeStyle = c; g.lineWidth = q; g.beginPath(); g.moveTo(17, -38); g.quadraticCurveTo(34, -40, 30, -24 + w); g.stroke() } g.lineCap = 'butt'; poly('#5b4a9a', [26, -26 + w], [34, -26 + w], [38, -15 + w], [22, -15 + w]); el(30, -15 + w, 8, 2.2, INK) });
+      // шар с ёлки котости
+      part(4, 1, () => { line(1.2, INK, [13, -20], [13, -15]); el(13, -11, 4.6, 4.6, '#e0313c'); el(11.6, -12.6, 1.4, 1.2, '#fff') });
+      // бита Бонк-пса
+      if (hp > 4) part(5, 1, () => { const k = swat ? Math.sin(t * 15) * .7 - .3 : -.35, X = -26, Y = swat ? -44 : -34; line(7, D, [-17, -38], [X, Y]); g.save(); g.translate(X, Y); g.rotate(k); line(5, '#8a5a3c', [0, 5], [0, -12]); line(10.5, '#8a5a3c', [0, -18], [0, -38]); line(8.4, '#e8bb7c', [0, -18], [0, -38]); line(2, '#f8dcae', [-2.200, -19], [-2.200, -37]); g.restore(); el(X, Y, 5, 5, L) });
+      else { line(7, D, [-17, -38], [-26, -26]); el(-26, -25, 5, 5, L) }
+      // голова: куб, наушники Батона, платок бабушки, бабочка пингвина не влезла
+      part(6, 1, () => { cube(0, -47, 30, 24); rr(-11.5, -66, 23, 13, 3, '#1f2444'); arc(0, -61, 17, Math.PI * 1.08, TAU - .25, 3.6, '#2b2350'); for (const d of [-1, 1]) { rr(d * 16.5 - 3.5, -66, 7, 13, 3, '#2b2350'); rr(d * 16.500 - 1.800, -63, 3.600, 7, 1.600, '#43b9f0') }
+        const c = act || swat ? '#ff6a5c' : hp <= 2 ? '#8fd4ff' : '#7dffb0', e = m == 'ouch' || m == 'ko' ? 'x' : m == 'dizzy' ? 'o' : act || swat || m == 'angry' ? 'v' : '-';
+        for (const d of [-1, 1]) { const x = d * 5.4, y = -61; if (e == 'x') { line(1.7, c, [x - 2, y - 2], [x + 2, y + 2]); line(1.7, c, [x + 2, y - 2], [x - 2, y + 2]) } else if (e == 'o') arc(x, y, 2.3, 0, TAU, 1.6, c); else if (e == 'v') line(2.2, c, [x - d * 2.6, y + 1], [x + d * 2.6, y - 2]); else rr(x - 1.7, y - 2.6, 3.4, 5, 1, c) }
+        line(1.6, c, [-4, -55.6], [-1.3, m == 'sad' ? -57 : -54.6], [1.3, m == 'sad' ? -57 : -54.6], [4, -55.6]);
+        rr(-15, -50, 30, 5.5, 2.7, '#cbbce8'); for (const x of [-10, -4, 2, 8]) el(x, -47.2, 1.2, 1.2, '#fff') });
+      // уши волка
+      part(7, 1, () => { for (const d of [-1, 1]) { poly('#6b6f86', [d * 6, -70], [d * 13, -80], [d * 14.5, -68]); poly('#c4c0d0', [d * 9, -71], [d * 12.5, -76.5], [d * 13, -70]) } });
+      if (hp > 6) part(8, 1, () => { line(3, INK, [0, -70], [0, -84]); const k = Math.cos(t * (rain ? 34 : 20)) * 34; line(3.4, INK, [-k, -85], [k, -85]); g.globalAlpha *= .25; el(0, -85, 34, 5, '#fff'); g.globalAlpha = 1; el(0, -85, 3.4, 3, '#e0313c'); if (rain) for (let i = 0; i < 6; i++) { const q = (t * 1.8 + i / 6) % 1; el(-30 + i * 12, -78 + q * 40, 2.4, 2.4, '#fff') } });
+      else if (!bald) { poly('#ffc21f', [-6, -84], [6, -84], [3, -74], [-3, -74]); rr(-4.5, -75, 9, 3.5, 1, '#7a4326') }
+      g.restore();
     } },
   queen: { h: 74, name: 'Снежная королева', role: 'Герой. Замораживает всех врагов на 4 секунды', act: 'Заморозка',
     draw({ g, el, rr, line, poly, arc, eyes, mouth, INK, TAU }, m, t) {
