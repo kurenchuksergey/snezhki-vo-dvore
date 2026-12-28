@@ -312,7 +312,7 @@ class MomsFriendSon extends Boss {
 /* Уровень 10. Скажет цитату, наберёт воздуха и завоет: метель сносит наши снежки, а его летят ровно.
    Попал, пока набирает воздух: воя не будет */
 class Wolf extends Boss {
-  static GALE = 120; // сила ветра на вое. Обычная метель 34
+  static GALE = 80;  // сила ветра на вое. Обычная метель 34
   states = {
     walk: { seconds: 5.5, next: 'breathe' },
     breathe: {
