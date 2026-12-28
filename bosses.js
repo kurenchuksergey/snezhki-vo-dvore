@@ -452,28 +452,71 @@ class Skuf extends Boss {
 /* Уровень 12, финал, версия А. Гора мышц: снежок в грудь ему только в рост, он отвечает «Да».
    Больно в голову (бросай чуть дальше него), а когда позирует с закрытыми глазами, то куда угодно */
 class GigaSnowman extends Boss {
-  static SMALL = 1.25; static HUGE = 1.9;
+  static SMALL = 1.25; static HUGE = 1.9; static LEAP = .8;
   states = {
-    walk: { seconds: 3.6, next: 'flex' },
+    walk: { seconds: 2.6, next: 'flex' },
     flex: {
-      seconds: 3.6, next: 'prowl',
+      seconds: 2.2, next: 'prowl',
       enter: () => this.say('flex'),
       tick: () => { this.busy(); this.body.flex = this.left },
       exit: () => { this.body.flex = 0 }
     },
-    prowl: { seconds: 2.6, next: 'lift' },
+    prowl: { seconds: 2, next: 'lift' },
     lift: { // поднял глыбу над головой. Попал в голову: выронил
-      seconds: 1.2, next: 'walk',
+      seconds: 1.1, next: 'stalk',
       enter: () => this.say('throw'),
       tick: () => { this.busy(); this.body.act = this.left; if (this.left <= 0) this.hurl() },
       exit: () => { this.body.act = 0 }
-    }
+    },
+    stalk: { seconds: 2, next: 'aim' },
+    aim: { // присмотрел место: видно, куда прыгнет
+      seconds: .9, next: 'leap',
+      enter: () => {
+        const prey = this.randomHero(), { inv, at } = this.game;
+        if (!prey) { this.go('walk'); return }
+        const p = inv(prey.x, prey.y), cover = this.wallBefore(prey);
+        this.home = { x: this.body.x, y: this.body.y };
+        this.spot = this.body.mark = at(p.a, (cover ? cover.b : p.b) + 30);
+      },
+      tick: () => { this.busy(); this.body.act = this.left }
+    },
+    leap: { seconds: GigaSnowman.LEAP, next: 'slam', enter: () => this.sound('toss'), tick: () => this.jump(this.home, this.spot) },
+    slam: { // бухнулся и застрял по пояс: бей куда угодно
+      seconds: 1.5, next: 'back',
+      enter: () => { this.land(); this.quake() },
+      tick: () => { this.busy(); this.body.flex = this.left },
+      exit: () => { this.body.flex = 0 }
+    },
+    back: { seconds: GigaSnowman.LEAP, next: 'walk', tick: () => this.jump(this.spot, this.home), exit: () => this.land() }
   };
+
+  // на половине жизней злится: всё делает быстрее
+  go(name) {
+    super.go(name);
+    if (this.state == name && this.body.hp <= this.body.max / 2 && !['leap', 'back'].includes(name)) this.left *= .7;
+  }
+  jump(from, to) {
+    const k = 1 - Math.max(0, this.left) / GigaSnowman.LEAP;
+    this.slide(from, to, k); this.busy(); this.body.act = 0;
+    this.body.fly = Math.sin(k * Math.PI) * 70; this.body.inv = 1;
+  }
+  land() { this.body.fly = this.body.inv = 0; this.body.mark = null }
+  // волна от удара: кто рядом и не за стенкой, у того кружится голова, стенка теряет блок
+  quake() {
+    const { game, body } = this, hit = new Set();
+    game.shake(.4); game.buzz('heavy'); this.sound('crash');
+    for (let i = 0; i < 16; i++) game.chunk(body.x + this.spread(40), body.y + this.spread(12), 4 + i * 2);
+    for (const h of this.heroes()) {
+      if (Math.hypot(h.x - body.x, h.y - body.y) > 78) continue;
+      const cover = this.wallBefore(h);
+      if (!cover) this.daze(h); else if (!hit.has(cover.wall)) { hit.add(cover.wall); game.crush(cover.wall, cover.i) }
+    }
+  }
 
   // чем больше вырос, тем больше глыб
   hurl() {
     if (!this.heroes().length) return; // все уже лежат
-    const count = 1 + Math.floor((this.body.size - GigaSnowman.SMALL) / .3);
+    const count = 2 + Math.floor((this.body.size - GigaSnowman.SMALL) / .3);
     for (let i = 0; i < count; i++) {
       this.throwAt(this.randomHero(), this.spread(i ? 60 : 14), this.spread(i ? 40 : 10));
       Object.assign(this.game.G.balls.at(-1), { r: 14, big: 1 }); // глыба сносит целый блок
@@ -489,7 +532,10 @@ class GigaSnowman extends Boss {
     return true;
   }
   onDamage() { this.body.size = Math.max(GigaSnowman.SMALL, this.body.size - .22) }
-  onStun() { if (this.state == 'lift') this.go('walk') }
+  onStun() {
+    if (this.state == 'lift') this.go('stalk');
+    if (this.state == 'aim') { this.body.act = 0; this.body.mark = null; this.go('walk') }
+  }
 }
 
 /* Уровень 12, финал, версия Б. Из вещей побеждённых боссов собирается снежный робот.
