@@ -15,18 +15,24 @@ const CAST = {
       if (bald) { g.fillStyle = '#5a3a28'; g.beginPath(); g.arc(0, -56, 12.4, Math.PI, 0); g.fill(); for (let i = 0; i < 5; i++) line(3, '#5a3a28', [-8 + i * 4, -64], [-11 + i * 5.4, -71]) } else { rr(-11.5, -78, 23, 23, 3, '#2b2350'); rr(-13, -59, 26, 4.5, 2, '#ffc21f'); rr(-3.5, -73, 7, 9, 2, '#ffc21f'); el(0, -80, 4, 5, '#e0313c'); }
       if (m == 'act' && spit) { el(-24, -40, 6, 6, '#b9b0e4'); el(-24, -40, 5, 5, '#fff'); line(2, '#fff', [-34, -40], [-44, -40]); line(2, '#fff', [-33, -45], [-41, -47]) }
     } },
-  ramson: { h: 74, name: 'Черемша', role: 'Герой', act: 'Дух',
+  ramson: { h: 74, name: 'Лев-завхоз', role: 'Герой', act: 'Дефицит',
     draw({ g, el, rr, line, poly, arc, eyes, mouth, INK, TAU }, m, t) {
-      const w = Math.sin(t * 2) * 2, act = m == 'act', G1 = '#4fa14a', G2 = '#2f6e35';
-      const leaf = (x, y, a, h, c, v) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.beginPath(); g.moveTo(-2.5, 0); g.bezierCurveTo(-13, -h * .4, -9, -h * .8, 0, -h); g.bezierCurveTo(9, -h * .8, 13, -h * .4, 2.5, 0); g.fill(); line(1.6, v, [0, -2], [0, -h * .86]); g.restore() };
-      for (const [x, a, h] of [[-9, -.78, 40], [9, .78, 40], [-5, -.4, 47], [5, .4, 47]]) leaf(x, -38, a + w * .02 * (act ? 4 : 1), h, G2, '#1f5226'); leaf(0, -40, w * .02, 46, G1, '#2f6e35');
-      for (const [x, y] of [[-14, -76], [13, -78]]) { line(2, '#7cc267', [x * .3, -44], [x, y]); for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + t * .4; el(x + Math.cos(a) * 4.6, y + Math.sin(a) * 4.6, 3, 3, '#fff') } el(x, y, 2.4, 2.4, '#ffd23f') }
-      for (const d of [-1, 1]) { rr(d * 7 - 4.5, -9, 9, 9, 3, '#e6efd2'); rr(d * 8 - 6, -4, 12, 5, 2.4, '#8a5a3c'); for (let i = 0; i < 3; i++) line(1.4, '#cbd8ae', [d * 7 - 3 + i * 3, -8], [d * 7 - 3 + i * 3, -5]) }
-      g.fillStyle = '#d3e2b6'; g.beginPath(); g.moveTo(0, -46); g.bezierCurveTo(-26, -40, -24, -7, 0, -6); g.bezierCurveTo(24, -7, 26, -40, 0, -46); g.fill(); g.fillStyle = '#f4f8e6'; g.beginPath(); g.moveTo(-2, -45); g.bezierCurveTo(-24, -39, -21, -9, -3, -7.5); g.bezierCurveTo(14, -9, 15, -38, -2, -45); g.fill(); arc(-4, -26, 14, 2.4, 3.6, 1.6, '#cfdcb0'); poly(G1, [-9, -41], [0, -50], [9, -41], [0, -37]);
-      line(5, '#8cc474', [-16, -26], [-25, act ? -38 : -18]); line(5, '#8cc474', [16, -26], [25, act ? -38 : -19]);
-      if (!act) { rr(21, -26, 10, 10, 2, '#b9c3d6'); arc(32, -21, 3.4, -1.4, 1.4, 2, '#8f9cb5'); el(26, -26, 5, 1.8, '#a9592b') }
-      poly('#e0313c', [-9, -14], [-4, -14], [-6.5, -9]); el(-6.5, -8.5, 3, 3, '#ffc21f');
-      eyes(act ? 'angry' : m, [-6, 6], -29, 1.9, INK, 1, G2); if (act) { el(0, -19.5, 5, 4.6, '#5a1626'); for (let i = 0; i < 4; i++) { const k = (t * 1.1 + i / 4) % 1; g.globalAlpha = (1 - k) * .75; el(-4 - k * 30, -19 - k * 10 + Math.sin(i * 3) * 6, 4 + k * 8, 3.5 + k * 7, '#9ed67a') } g.globalAlpha = 1 } else { mouth(m, 0, -20.5, .95); line(2.6, '#cbd8ae', [-8, -23.5], [-2, -24.5]); line(2.6, '#cbd8ae', [8, -23.5], [2, -24.5]) }
+      const act = m == 'act', w = Math.sin(t * 2.2), F = '#f0b04a', M = '#a8521f', M2 = '#c96a2a', K = '#7f8bb0', K2 = '#5d688f';
+      g.strokeStyle = F; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(9, -10); g.quadraticCurveTo(27, -4, 25 + w * 2, -20); g.stroke(); el(25 + w * 2, -23, 4.4, 5.6, M);
+      for (const d of [-1, 1]) { rr(d * 6 - 4.5, -10, 9, 9, 2, '#3b3f58'); rr(d * 7 - 6, -4, 12, 5, 2.4, INK) }
+      rr(-14, -34, 28, 27, 6, K); rr(6, -34, 8, 27, 5, K2); poly('#fff', [-6, -34], [6, -34], [0, -23]); poly('#c22a3d', [-2, -31], [2, -31], [2.6, -22], [0, -19], [-2.6, -22]); line(1.4, K2, [0, -19], [0, -8]);
+      rr(-11, -20, 8, 7, 1.4, K2); line(1.8, '#ffc21f', [-9, -23], [-9, -18]); line(1.8, '#e0313c', [-6, -23], [-6, -18]);
+      line(7, K2, [12, -29], act ? [22, -42] : [19, -19]); el(act ? 23 : 19.5, act ? -45 : -16, 4.4, 4.4, F);
+      line(7, K, [-12, -29], act ? [-22, -40] : [-19, -19]); el(act ? -23 : -19.5, act ? -43 : -16, 4.4, 4.4, F);
+      if (act) { rr(16, -56, 15, 8, 2, INK); el(23.5, -56, 7.5, 3, '#e8a52a'); el(23.5, -56, 5, 1.8, '#c22a3d') }
+      else { g.globalAlpha = .9; g.strokeStyle = '#fff'; g.lineWidth = 1.2; arc(-20, -12, 4, 3.3, 6.1, 1.6, '#e0313c'); el(-23, -4, 4, 4, '#ff8f1f'); el(-17, -4, 4, 4, '#ff8f1f'); el(-20, -8, 4, 4, '#ff9f3a'); for (let i = -1; i < 2; i++) { line(1, '#e9edf7', [-20 + i * 4 - 4, -10], [-20 + i * 4 + 4, 0]); line(1, '#e9edf7', [-20 + i * 4 + 4, -10], [-20 + i * 4 - 4, 0]) } g.globalAlpha = 1 }
+      for (let i = 0; i < 12; i++) { const a = i * TAU / 12 + .26; el(Math.cos(a) * 15.5, -46 + Math.sin(a) * 14.5, 6.6, 6.6, i % 2 ? M : M2) } el(0, -46, 17, 16, M);
+      for (const d of [-1, 1]) { el(d * 12, -59, 4.8, 4.8, F); el(d * 12, -58.6, 2.6, 2.6, '#e2838f') }
+      el(0, -46, 12.4, 12, F); el(0, -40.5, 7.2, 5.4, '#ffe6bd');
+      poly('#7a3b22', [-3.4, -45.4], [3.4, -45.4], [0, -41.6]); eyes(act ? 'laugh' : m, [-5.2, 5.2], -48.6, 1.8, INK, 1, M);
+      if (act) { el(0, -38, 4.2, 3.8, '#5a1626'); el(0, -36.4, 2.4, 1.5, '#ff7a86') } else mouth(m, 0, -38.6, .8);
+      for (const d of [-1, 1]) for (const y of [-41.6, -39.4]) line(.9, '#c99a52', [d * 6, y], [d * 11.5, y - .8]);
+      g.fillStyle = '#4d5678'; g.beginPath(); g.moveTo(-13, -56); g.quadraticCurveTo(-13, -68, 1, -67.5); g.quadraticCurveTo(13, -67, 13, -56); g.fill(); rr(-14, -58, 26, 4.4, 2.2, '#363d5a'); el(0, -67.4, 2, 1.3, '#363d5a');
     } },
   yaga: { h: 66, name: 'Баба-яга', role: 'Герой. Пролетает в ступе и метлой сметает все летящие снежки, а врагов отбрасывает назад', act: 'Метла',
     draw({ g, el, rr, line, poly, eyes, mouth, INK }, m, t) {

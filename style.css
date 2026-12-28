@@ -42,6 +42,9 @@ svg{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-l
 #nodes .lock{cursor:default}#nodes .lock b{background:radial-gradient(circle at 34% 28%,#ffffff70 0 9%,transparent 10%),#4f7f86;color:#dcebea;width:44px;height:44px;margin:4px;font-size:16px}
 .stars{display:flex;justify-content:center;gap:6px}
 .stars i{display:block;position:relative;color:#d5cfee}.stars u{position:absolute;left:0;top:0;height:100%;overflow:hidden;color:#ffc21f}
+/* оценка уровня: мандаринки, пустые серые */
+.stars .leaf,.stars .peel{fill:currentColor}.stars .shine{fill:none;stroke:none}
+.stars u .peel{fill:#ff8f1f}.stars u .leaf{fill:#3fae5a}.stars u .shine{stroke:#ffd9a3;stroke-width:1.8;stroke-linecap:round}
 .stars svg{display:block;width:44px;height:44px;fill:currentColor;stroke:#2b2350;stroke-width:1.6}
 #nodes .stars{position:absolute;left:-6px;right:-6px;bottom:-5px;gap:0}
 #nodes .stars svg{width:20px;height:20px;stroke-width:2.4}
