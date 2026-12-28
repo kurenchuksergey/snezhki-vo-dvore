@@ -331,7 +331,7 @@ function win(){
   const d=S(),n=rate(),i=G.wave-1,last=G.wave==LEVELS.length;
   d.st[i]=Math.max(d.st[i]||0,n);d.lv=Math.max(d.lv,Math.min(LEVELS.length,G.wave+1));pick=Math.min(LEVELS.length,G.wave+1);Save.put();G.mode='shop';$('ults').hidden=true;drop();
   card((G.newBoss?'<div class="reveal"><img src="'+icon(G.newBoss)+'" alt=""><h2>'+BOSS[G.newBoss]+'</h2></div>':'')+'<div class="sum">'+stars(n)+report()+'</div><div id="care"></div>'+lootBox(),last?['map','На карту']:['play','Следующий уровень'],last?()=>travel(0,openMap):()=>travel(0,()=>startLevel(G.wave+1)),last?null:['map','На карту'],()=>travel(0,openMap),1);
-  careBar();if(G.newBoss=='penguin'||G.gone=='penguin')showTrek();
+  careBar();if(kinds(level()).includes('penguin'))showTrek(); // каждый раз, и при повторной победе тоже
 }
 // проиграл: все на носилках, шапки остались на поле. Одного лечим бесплатно, остальных за монеты
 function careBar(){ // кнопка лечения в окне итогов
