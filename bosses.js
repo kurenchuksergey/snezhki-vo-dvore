@@ -108,17 +108,51 @@ class Vacuum extends Boss {
   onSnowballNear() { return this.state == 'suck' }
 }
 
-/* Уровень 3. Ходит от края к краю и никого не замечает. Приёма нет, только философия */
+/* Уровень 3. Идёт через всё поле к своей горе. По дороге спрашивает «But why?», и боец задумывается.
+   Не выбили, пока шёл: скрылся в лесу */
 class Penguin extends Boss {
-  side = -1;
+  static LEGS = 13;  // за сколько переходов от края к краю доберётся до леса
+  static THINK = 2.4; // сколько секунд боец думает над вопросом
+  leg = 0;
   states = {
-    walk: { seconds: 7, next: 'walk', exit: () => this.say('act') }
+    walk: { seconds: 5, next: 'ask' },
+    ask: { // остановился и смотрит: успей попасть, и вопрос сорвётся
+      seconds: 1.5, next: 'walk',
+      enter: () => {
+        this.fighter = this.randomHero();
+        this.body.wait = 1.6;
+        this.say('act'); this.sound('b1');
+        if (this.fighter) this.game.pop(this.fighter.x, this.fighter.y - 74, '?');
+      },
+      exit: () => { if (!this.interrupted) this.makeThink(this.fighter); this.interrupted = false }
+    }
   };
 
-  choosePlace() {
-    this.side = -this.side;
-    return this.side > 0 ? { a: .8, b: .75 } : { a: -.8, b: .3 }; // a: -1..1 вдоль линии, b: 0..1 вглубь
+  onStun() {
+    if (this.state != 'ask') return;
+    this.interrupted = true;
+    this.go('walk');
   }
+
+  makeThink(hero) {
+    if (!hero || hero.hp <= 0 || hero.inv > 0) return;
+    Object.assign(hero, { stun: Penguin.THINK, charge: 0, thinks: Penguin.THINK });
+    this.game.say(hero, nextLine(LINES.penguin, 'think'), true);
+  }
+
+  // змейкой от края к краю, каждый раз чуть дальше от нас
+  choosePlace() {
+    const { body, spot } = this;
+    const moved = this.from ? Math.hypot(body.x - this.from.x, body.y - this.from.y) : 99;
+    const arrived = !spot || Math.hypot(body.x - body.tx, body.y - body.ty) < 5;
+    this.from = { x: body.x, y: body.y };
+    if (!arrived && moved > 12) return spot; // бросил снежок по дороге: идёт туда же. Упёрся в стенку: сворачивает
+    if (++this.leg > Penguin.LEGS) { this.leave(); return spot }
+    if (this.leg == Penguin.LEGS - 1) this.say('last');
+    return this.spot = { a: this.leg % 2 ? .75 : -.75, b: .1 + this.leg / Penguin.LEGS };
+  }
+
+  leave() { this.game.walkAway(this.body) }
 }
 
 /* Уровень 4. Кричит и рывком меняет место. Кидает сразу по два снежка: shots в CFG */

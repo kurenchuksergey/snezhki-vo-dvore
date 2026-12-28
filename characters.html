@@ -125,7 +125,7 @@ function person(sec,name,note,list){
     const n=el('span',b,name);n.className='name';const m=el('span',b,label);m.className='mood';f.dataset.k=k;if(k=='act'){f.dataset.k='act';m.className=''}if(k=='npc'){gr.className='eggs';for(const t of LINES.npc[say[label]]||[])el('span',b,'«'+t+'»').className='say'}cells.push({f,c,x:c.getContext('2d'),draw,on:false});c._i=cells.length-1}
 }
 // реплики персонажа: берём из lines.js, поэтому здесь ровно то, что звучит в игре
-const WHEN={in:'Вышел',ask:'Перед приёмом',act:'Приём',who:'Переспрашивает наш боец',full:'Объелся',throw:'Бросил снежок',hit:'Получил',last:'Последняя жизнь',win:'Попал в нашего',ko:'Выбит',flee:'Сломали стенку'};
+const WHEN={in:'Вышел',ask:'Перед приёмом',act:'Приём',who:'Переспрашивает наш боец',think:'Задумался наш боец',full:'Объелся',throw:'Бросил снежок',hit:'Получил',last:'Последняя жизнь',win:'Попал в нашего',ko:'Выбит',flee:'Сломали стенку'};
 function talk(who,ours){const l=LINES[who],w=out.querySelector('section:last-of-type .who:last-child');if(!l||!w)return;const d=el('dl',w);for(const k in WHEN)if(l[k]){el('dt',d,who=='ham'&&k=='full'?'После выстрела':who=='kolb'&&k=='ask'?'Спрашивает наш боец':ours&&k=='win'?'Победа':ours&&k=='act'?'Суперсила':WHEN[k]);const dd=el('dd',d);for(const t of l[k])el('span',dd,'«'+t+'»')}}
 const say={};const put=(o,q)=>api=>{o.x=0;o.y=0;const z=q/api.depth(0);api.g.scale(z,z);o.step=(o.go?snowGame.t*9:0);if(o.down)api.g.translate(o.team?22:-22,-6);api.man(o)};
 const mk=fn=>{let r;A.paint(document.createElement('canvas').getContext('2d'),a=>r=fn(a));return r};

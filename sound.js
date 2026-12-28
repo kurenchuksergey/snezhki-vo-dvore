@@ -64,6 +64,7 @@ const Sound=(()=>{
       // ре минор: четыре аккорда по 1,6 с и ещё раз, сверху неспешный голос
       [[-19,-7,-4,0],[-23,-11,-7,-2],[-14,-7,-2,2],[-24,-12,-8,-3]].forEach((ch,i)=>{for(const r of[0,1])ch.forEach((n,k)=>pipe(n,t0+(i+r*4)*1.6,1.6,k?.13:.26))});
       [5,8,10,8,5,3,5,7,5,8,12,10,8,7,4,5].forEach((n,i)=>pipe(n,t0+i*.8,.8,.17));
+      for(let i=0;i<32;i++)pipe([-19,-23,-14,-24][(i>>2)%4]+(i%2?12:0),t0+i*.4,.3,.2); // пульс
       const n=ac.sampleRate*3,buf=ac.createBuffer(1,n,ac.sampleRate),z=buf.getChannelData(0);for(let i=0;i<n;i++)z[i]=Math.random()*2-1;
       const w=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),lfo=ac.createOscillator(),deep=ac.createGain();w.buffer=buf;w.loop=true;f.type='bandpass';f.frequency.value=520;f.Q.value=1.4;g.gain.value=.35;lfo.frequency.value=.21;deep.gain.value=260;lfo.connect(deep).connect(f.frequency);w.connect(f).connect(g).connect(out);w.start();lfo.start();w.stop(t0+13);lfo.stop(t0+13);
       return()=>{out.gain.cancelScheduledValues(ac.currentTime);out.gain.setTargetAtTime(0,ac.currentTime,.08);setTimeout(()=>out.disconnect(),500);vol()}},

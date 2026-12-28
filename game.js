@@ -247,7 +247,7 @@ function leave(i){ // следующий в очереди выходит из �
 }
 function startLevel(n){
   if(!ready().length)return openShop(()=>{openMap()}); // некому идти: сначала в лазарет
-  G.wave=pick=n;G.mode='play';Sound.battle(true);G.calm=0;const lv=level(),d=S();G.loot=[];G.fresh=[];G.picked=0;G.sweep=null;G.newBoss=null;
+  G.wave=pick=n;G.mode='play';Sound.battle(true);G.calm=0;const lv=level(),d=S();G.loot=[];G.fresh=[];G.picked=0;G.sweep=null;G.newBoss=G.gone=null;
   layout();{const a=ready(),pos=[[],[0],[0,2],[0,1,2]][a.length];G.heroes=a.map((id,i)=>{const h=hero(pos[i],kind(id));h.id=id;h.hp=h.from=health(id);return h});G.beds=lying()}G.balls=[];G.foes=[];G.bits=[];G.pops=[];G.mice=[];G.hats=[];G.say=null;G.talk=1.5;G.banner=2;G.fx=null;G.volley=0;G.fire=1.6;G.next=0;held.clear();
   if(d.tea){for(const h of G.heroes){h.hp++;h.max++}d.tea=0;Save.put()}
   setWalls();
@@ -325,7 +325,7 @@ function win(){
   const d=S(),n=rate(),i=G.wave-1,last=G.wave==LEVELS.length;
   d.st[i]=Math.max(d.st[i]||0,n);d.lv=Math.max(d.lv,Math.min(LEVELS.length,G.wave+1));pick=Math.min(LEVELS.length,G.wave+1);Save.put();G.mode='shop';$('ults').hidden=true;drop();
   card((G.newBoss?'<div class="reveal"><img src="'+icon(G.newBoss)+'" alt=""><h2>'+BOSS[G.newBoss]+'</h2></div>':'')+'<div class="sum">'+stars(n)+report()+'</div><div id="care"></div>'+lootBox(),last?['map','На карту']:['play','Следующий уровень'],last?()=>travel(0,openMap):()=>travel(0,()=>startLevel(G.wave+1)),last?null:['map','На карту'],()=>travel(0,openMap),1);
-  careBar();if(G.newBoss=='penguin')showTrek();
+  careBar();if(G.newBoss=='penguin'||G.gone=='penguin')showTrek();
 }
 // проиграл: все на носилках, шапки остались на поле. Одного лечим бесплатно, остальных за монеты
 function careBar(){ // кнопка лечения в окне итогов
@@ -400,7 +400,7 @@ const WIKI={ // имя и описание для коллекции: что д�
   capy:['Капибара','Её ничего не волнует. Голова от снежков почти не кружится, так что ответит сразу'],
   bigfan:['Главный воздухан','Включает пропеллер и сдувает снежки, часть летит обратно в тебя. Пока дует, не кидай'],
   sucker:['Пухосос','Снегоуборщик. Втягивает снежки и чужие шапки в мешок, а потом стреляет всем этим веером'],
-  penguin:['Пингвин-нигилист','Идёт к своей горе и никого не замечает. Воевать не хочет, но снежком ответит'],
+  penguin:['Пингвин-нигилист','Идёт через поле к своей горе. Спросит «But why?», и боец задумается: сбей вопрос снежком. Не успеешь выбить, уйдёт вместе с шапкой'],
   six:['Сикс-севен','Двое в одной куртке. Кидают сразу по два снежка и рывком меняют место'],
   cat:['Котость','Крадётся к ёлке и роняет её на твоих бойцов. Тень покажет, куда она упадёт: отбегай'],
   kolb:['Батон Колбаскин','Спросили ID, а он орёт своё имя. Второй раз ещё громче: успей спрятаться за стенку'],
@@ -474,13 +474,13 @@ function showTrek(){
 // Окно №1: кот-чиновник выдаёт талон на расстрел (снежками). Монеты за явку раз в день
 const NEED=['шапку и варежки','справку от бабушки','горячий чай в термосе','сменные валенки','хорошее настроение','мандарин, две штуки','паспорт снеговика'];
 // талон на 1 января: ещё рано, сегодня или уже опоздал. С декабря выписывают на следующий год
-const LATE=['Сударь, вы запоздали на {n}! Поспешите, снежки тают.','Сударь, где вы ходили {n}? Снеговик вас ждал и осунулся. Бегом!','Сударь, оливье доели без вас. Успейте хоть на снежки!','Сударь, все уже слеплены, обстреляны и пьют чай. Поторопитесь!','Сударь, вы опоздали на {n}. Стенку для вас подержали, но руки мёрзнут!'];
+const LATE=['Сударь, вы запоздали на {n}! Поспешите, сына подруги вашей матери уже расстреляли в снежки.','Сударь, где вы ходили {n}? Снеговик вас ждал и осунулся. Бегом!','Сударь, оливье доели без вас. Успейте хоть на снежки!','Сударь, все уже слеплены, обстреляны и пьют чай. Поторопитесь!','Сударь, вы опоздали на {n}. Стенку для вас подержали, но руки мёрзнут!'];
 const days=n=>n+' '+(n%10==1&&n%100!=11?'день':n%10>1&&n%10<5&&(n%100<12||n%100>14)?'дня':'дней');
 function ticket(now){
   const y=now.getFullYear(),n=Math.round((new Date(y,now.getMonth(),now.getDate())-new Date(y,0,1))/864e5);
   if(now.getMonth()==11)return{year:y+1,note:'Кто опоздал, лепит снежки.',stamp:'Выдано'};
   if(!n)return{year:y,note:'Это сегодня! Бегите, пока снег свежий.',stamp:'Сегодня'};
-  return{year:y,late:n,note:any(LATE).replace('{n}',days(n)),stamp:'Опоздал'}}
+  return{year:y,late:n,note:LATE[(n-1)%LATE.length].replace('{n}',days(n)),stamp:'Опоздал'}}
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 function clerk(w,h,t){ // стена, окошко, кот; печать падает раз в три секунды
   const u=Math.min(w/300,h/190);rr(0,0,w,h,0,'#6fa08f');rr(0,h*.62,w,h*.38,0,'#4f7d6e');g.save();g.translate(w/2,h);g.scale(u,u);
@@ -644,8 +644,10 @@ function xmas(e){
   [[-14,-17,'#e0313c'],[10,-15,'#ffd23f'],[-2,-24,'#43b9f0'],[13,-33,'#e0313c'],[-10,-36,'#ffd23f'],[4,-44,'#ff7ac0'],[-7,-55,'#43b9f0'],[7,-60,'#e0313c'],[-2,-72,'#ffd23f']].forEach(([x,y,c],i)=>{el(x,y,3.600,3.600,c);el(x-1,y-1.200,1,1,'#fff');if((G.t*2+i|0)%3==0){g.globalAlpha=.35;el(x,y,6,6,c);g.globalAlpha=1}});
   g.fillStyle='#ffc21f';g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,z=i%2?3.600:8.500;g.lineTo(Math.cos(a)*z,-97+Math.sin(a)*z)}g.fill();g.restore();
 }
+// пингвин дошёл до леса и ушёл: врага на поле больше нет, шапки с него тоже
+function walkAway(o){puff(o.x,o.y,20,14);sfx.land();pop(clamp(o.x,90,W-90),Math.max(120,o.y-60),'Ушёл к горе');o.hp=0;o.down=9;G.gone=o.k;hud()}
 /* ---------- Поведение противников живёт в ai.js, приёмы боссов в bosses.js ---------- */
-const world4ai={G,CFG,R,any,clamp,at,inv,alive,toss,talk,hatOff,buzz,Sound,pop,say,treeHeight:XH,field:()=>({A,B,EB,W,H,L,F}),shake:t=>{G.shake=calm?0:t}};
+const world4ai={G,CFG,R,any,clamp,at,inv,alive,toss,talk,hatOff,walkAway,buzz,Sound,pop,say,treeHeight:XH,field:()=>({A,B,EB,W,H,L,F}),shake:t=>{G.shake=calm?0:t}};
 const ai=makeAI(world4ai);
 const {shelter,safe,unstick,goal}=ai;Object.assign(world4ai,{shelter,newPlace:goal});
 function runGun(dt){ // стреляет игрок: потянул от снегомёта к врагу и отпустил, или просто тронул (тогда по ближайшему открытому)
@@ -668,7 +670,7 @@ function linger(dt){ // бой кончился, окно с очками отк
 function step(dt){
   if(G.sweep&&G.mode=='play')sweep(dt);if(G.mode!='play')return;
   G.t+=dt;G.banner=Math.max(0,G.banner-dt);G.shake=Math.max(0,G.shake-dt);G.fire-=dt;
-  for(const o of [...G.heroes,...G.foes]){o.flash=Math.max(0,o.flash-dt);o.arm=Math.max(0,o.arm-dt);o.stun=Math.max(0,o.stun-dt);if(o.down)o.down+=dt}
+  for(const o of [...G.heroes,...G.foes]){o.flash=Math.max(0,o.flash-dt);o.arm=Math.max(0,o.arm-dt);o.stun=Math.max(0,o.stun-dt);o.thinks=Math.min(o.stun,o.thinks||0);if(o.down)o.down+=dt}
   // наши
   if(!G.sweep)for(const h of G.heroes){if(h.hp<=0)continue;h.reload=Math.max(0,h.reload-dt);h.inv=Math.max(0,h.inv-dt);h.go=0;
     if(h.held)h.idle=R(...CFG.idle);
@@ -1063,7 +1065,8 @@ function man(o){
   if(o.ice>0&&!o.down){g.save();g.globalAlpha=.62;const w=19*s,h=60*s;poly('#a9defa',[o.x-w,o.y+5],[o.x-w*1.050,o.y-h*.7],[o.x-w*.5,o.y-h],[o.x+w*.6,o.y-h*.96],[o.x+w*1.050,o.y-h*.62],[o.x+w,o.y+5]);poly('#7cc7f2',[o.x+w*.6,o.y-h*.96],[o.x+w*1.050,o.y-h*.62],[o.x+w,o.y+5],[o.x+w*.5,o.y+5]);g.globalAlpha=.9;line(2.600*s,'#fff',[o.x-w*.65,o.y-h*.75],[o.x-w*.7,o.y-h*.35]);line(2.600*s,'#fff',[o.x-w*.4,o.y-h*.85],[o.x-w*.42,o.y-h*.7]);g.restore()}
   if(o.snap>0&&!o.down){g.globalAlpha=.5+.3*Math.sin(G.t*10);arc(o.x,o.y-26*s,34*s,0,TAU,3,'#e0313c');g.globalAlpha=1}
   if(o.guard>0){g.globalAlpha=.5+.3*Math.sin(G.t*8);arc(o.x,o.y-26*s,30*s,0,TAU,4,'#ffb84a');g.globalAlpha=.16;el(o.x,o.y-26*s,30*s,30*s,'#ffb84a');g.globalAlpha=1}
-  if(o.stun&&!o.down&&!o.calm)for(let i=0;i<3;i++){const a=G.t*5+i*TAU/3,x=o.x+Math.cos(a)*15*s,y=o.y-59*s+Math.sin(a)*5; // звёздочки
+  if(o.thinks>0&&!o.down){const n=1+(G.t*3|0)%3,y=o.y-66*s;for(let i=0;i<n;i++)el(o.x-7+i*7,y,2.6,2.6,INK)}
+  else if(o.stun&&!o.down&&!o.calm)for(let i=0;i<3;i++){const a=G.t*5+i*TAU/3,x=o.x+Math.cos(a)*15*s,y=o.y-59*s+Math.sin(a)*5; // звёздочки
     g.save();g.translate(x,y);g.rotate(a);g.beginPath();for(let k=0;k<10;k++){const q=k%2?2.2:5;g.lineTo(Math.cos(k*TAU/10)*q,Math.sin(k*TAU/10)*q)}g.closePath();g.lineWidth=2.5;g.lineJoin='round';g.strokeStyle=INK;g.stroke();g.fillStyle='#ffd23f';g.fill();g.restore()}
   if(!back&&!o.bald&&!o.down&&HATS[o.look.hat]?.t==3)for(let i=0;i<4;i++){const q=(G.t*.7+i/4)%1,a=i*2.4+Math.floor(G.t*.7+i/4),X=o.x+Math.cos(a)*19*s,Y=o.y-(52+Math.sin(a)*13)*s,z=Math.sin(q*Math.PI)*5;poly('#fff',[X,Y-z-1.5],[X+z*.45,Y],[X,Y+z+1.5],[X-z*.45,Y]);poly('#b45cff',[X,Y-z],[X+z*.3,Y],[X,Y+z],[X-z*.3,Y]);poly('#b45cff',[X-z,Y],[X,Y-z*.3],[X+z,Y],[X,Y+z*.3])}
   // жизни
