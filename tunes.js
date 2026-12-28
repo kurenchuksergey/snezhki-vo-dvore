@@ -1,7 +1,7 @@
-/* Мелодии уровней: первая для первого, вторая для второго и так далее. В лобби играет первая. Все общественное достояние, кроме трёх своих: колбасная, грустный пингвин и лезгинка сочинены для этой игры.
+/* Мелодии уровней: первая для первого, вторая для второго и так далее. В лобби играет первая. Все общественное достояние, кроме двух своих: грустный пингвин и лезгинка сочинены для этой игры.
    Нота: E5 (ми второй октавы), F#4 (диез), B&4 (бемоль), R (пауза). После двоеточия длительность в четвертях, без него 1.
    beat: сколько четвертей в такте, up: затакт, chords: аккорд на каждый такт, tap: чем отбивать ритм.
-   lead: чем играть голос ('organ' орган, без него шкатулка). Слог через дробь (A3:.5/ba) эту ноту поёт хор */
+   lead: чем играть голос ('organ' орган, без него шкатулка) */
 const TUNES = [
   { name: 'Jingle Bells', by: 'Дж. Пирпонт, 1857', level: 'Первый снег', why: 'Самая узнаваемая, с неё и начинаем', bpm: 112, beat: 4, tap: 'bells',
     notes: `B4 B4 B4:2  B4 B4 B4:2  B4 D5 G4:1.5 A4:.5  B4:4  C5 C5 C5:1.5 C5:.5  C5 B4 B4 B4:.5 B4:.5  B4 A4 A4 B4  A4:2 D5:2
@@ -10,12 +10,10 @@ const TUNES = [
             D4 B4 A4 G4  D4:4  D4 B4 A4 G4  E4:3 E4  E4 C5 B4 A4  D5 D5 D5 D5  E5 D5 C5 A4  G4:2 D5:2`,
     chords: 'G G G G C G A D G G G G C G D G G G G C C D D G G G G C C D D G' },
 
-  { name: 'Колбасная', by: 'сочинена для игры', level: 'Двор у дома', why: 'Хор орёт «Ба-тон Кол-бас-кин» под бодрую бочку', bpm: 134, beat: 4, tap: 'disco', volume: .72,
-    notes: `A3:.5/ba A3/ton C4:.5/kol D4/bas C4/kin  A3:.5/ba A3/ton C4:.5/kol D4/bas E4/kin  F4:.5/ba F4/ton E4:.5/kol D4/bas C4/kin  B3:.5/ba B3/ton D4:.5/kol C4/bas B3/kin
-            E4:.5 A4:.5 R:.5 A4:.5 C5:.5 B4:.5 A4  E4:.5 A4:.5 R:.5 A4:.5 D5:.5 C5:.5 B4  F4:.5 A4:.5 C5:.5 A4:.5 E5:.5 D5:.5 C5  B4:.5 G#4:.5 E4:.5 G#4:.5 B4:2
-            A3:.5/ba A3/ton C4:.5/kol D4/bas C4/kin  A3:.5/ba A3/ton C4:.5/kol D4/bas E4/kin  F4:.5/ba F4/ton G4:.5/kol F4/bas E4/kin  E4:.5/ba E4/ton D4:.5/kol C4/bas A3/kin
-            C5:.5 C5:.5 E5 C5:.5 C5:.5 A4  D5:.5 D5:.5 F5 D5:.5 D5:.5 B4  E5:.5 D5:.5 C5:.5 B4:.5 C5:.5 B4:.5 G#4  A4:.5 E4:.5 G#4:.5 A4:1.5 R`,
-    chords: 'Am Am F E Am Am F E Am Am F Am Am Dm E Am' },
+  { name: 'Канкан', by: 'Ж. Оффенбах, 1858', level: 'Двор у дома', why: 'Беготня и балаган: Батон орёт, все носятся', bpm: 138, beat: 2, tap: 'bells',
+    notes: `C5:2  D5:.5 F5:.5 E5:.5 D5:.5  G5 G5  G5:.5 A5:.5 E5:.5 F5:.5  D5 D5  D5:.5 F5:.5 E5:.5 D5:.5  C5:.5 C6:.5 B5:.5 A5:.5  G5:.5 F5:.5 E5:.5 D5:.5
+            C5:2  D5:.5 F5:.5 E5:.5 D5:.5  G5 G5  G5:.5 A5:.5 E5:.5 F5:.5  D5 D5  D5:.5 F5:.5 E5:.5 D5:.5  C5:.5 G5:.5 D5:.5 E5:.5  C5:2`,
+    chords: 'C G C C G G C G C G C C G G G C' },
 
   { name: 'Грустный пингвин', by: 'сочинена для игры', level: 'Парад снеговиков', why: 'Та же тема, что в сцене с горой. Он идёт, и ему грустно', bpm: 72, beat: 2, tap: '', lead: 'organ', volume: .42,
     notes: `D4 F4  G4 F4  D4 C4  D4 E4  D4 F4  A4 G4  F4 E4  C#4 D4
@@ -81,8 +79,8 @@ const MusicBox = (() => {
   const LETTER = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   const semitone = s => LETTER[s[0]] + (s.includes('#') ? 1 : 0) - (s.includes('&') ? 1 : 0);
   const parse = text => text.trim().split(/\s+/).map(x => {
-    const [note, syllable] = x.split('/'), [n, len] = note.split(':');
-    return { midi: n == 'R' ? null : semitone(n) + 12 * (+n.at(-1) + 1), beats: len ? +len : 1, syllable };
+    const [n, len] = x.split(':');
+    return { midi: n == 'R' ? null : semitone(n) + 12 * (+n.at(-1) + 1), beats: len ? +len : 1 };
   });
 
   // удар по язычку: обертоны с быстрым затуханием
@@ -103,30 +101,6 @@ const MusicBox = (() => {
       const o = ctx.createOscillator(), e = ctx.createGain(); o.frequency.value = f * k * (1 + k * .0006); e.gain.value = a;
       o.connect(e).connect(g); o.start(t); o.stop(end + .3);
     }
-  }
-
-  // хор: пила через три полосы, как рот. Слог: согласная, гласная, хвост
-  const MOUTH = { a: [760, 1250, 2600], o: [470, 850, 2500], i: [310, 2150, 2900] };
-  function sing(ctx, out, midi, syllable, t, len, volume) {
-    const [, start, vowel, tail] = syllable.match(/^([btk])([aoi])(.?)$/), f = 440 * 2 ** ((midi - 69) / 12);
-    const mix = ctx.createGain(), from = t + (start == 'b' ? .012 : .035), end = t + Math.max(.16, len * .86) - (tail == 's' ? .07 : 0);
-    mix.gain.setValueAtTime(0, from); mix.gain.linearRampToValueAtTime(volume, from + .03); mix.gain.setValueAtTime(volume * .85, Math.max(from + .03, end - .06)); mix.gain.linearRampToValueAtTime(0, end); mix.connect(out);
-    const bands = MOUTH[vowel].map((hz, i) => {
-      const b = ctx.createBiquadFilter(), g = ctx.createGain(); b.type = 'bandpass'; b.frequency.value = hz; b.Q.value = [5, 8, 9][i]; g.gain.value = [2.6, 1.7, .7][i];
-      if (tail == 'n' || tail == 'l') b.frequency.setTargetAtTime(i ? hz * .75 : tail == 'n' ? 270 : 380, end - .09, .025); // рот закрывается
-      b.connect(g).connect(mix); return b;
-    });
-    for (const cents of [-14, 0, 13]) { // трое орут не совсем в ноту
-      const o = ctx.createOscillator(); o.type = 'sawtooth'; o.detune.value = cents;
-      o.frequency.setValueAtTime(f * .9, from); o.frequency.linearRampToValueAtTime(f, from + .05); o.frequency.setValueAtTime(f, end - .05); o.frequency.linearRampToValueAtTime(f * .93, end);
-      for (const b of bands) o.connect(b); o.start(from); o.stop(end + .02);
-    }
-    if (start == 'b') tap(ctx, out, 'drum', t, volume * .16); else hiss(ctx, out, t, .03, start == 'k' ? 1900 : 4200, volume * .8);
-    if (tail == 's') hiss(ctx, out, end - .01, .085, 6200, volume * .55);
-  }
-  function hiss(ctx, out, t, len, hz, volume) { // т, к, с
-    const n = ctx.sampleRate * len | 0, b = ctx.createBuffer(1, n, ctx.sampleRate), z = b.getChannelData(0); for (let i = 0; i < n; i++) z[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / n);
-    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = hz; f.Q.value = 1.2; g.gain.value = volume; s.connect(f).connect(g).connect(out); s.start(t);
   }
 
   const noise = {}; // бубенец и ладошка по барабану
@@ -151,8 +125,7 @@ const MusicBox = (() => {
     for (const n of parse(tune.notes)) {
       const at = t + b * q, len = n.beats * q; b += n.beats;
       if (n.midi == null) continue;
-      if (n.syllable) sing(ctx, out, n.midi, n.syllable, at, len, .5);
-      else if (tune.lead == 'organ') pipe(ctx, out, n.midi, at, len, .42);
+      if (tune.lead == 'organ') pipe(ctx, out, n.midi, at, len, .42);
       else pluck(ctx, out, n.midi + 12, at, len, .55);
     }
     bars.forEach((name, i) => {
@@ -165,10 +138,6 @@ const MusicBox = (() => {
       if (tune.lead == 'organ') { // аккорд тянется, внизу медленный пульс
         for (const [n, v] of [[root - 12, .3], [root, .2], [fifth, .13], [third, .13]]) pipe(ctx, out, n, at(0), tune.beat * q, v);
         for (let k = 0; k < tune.beat * 2; k++) pluck(ctx, out, k % 2 ? root + 12 : root, at(k / 2), q, .22, 1);
-        return;
-      }
-      if (tune.tap == 'disco') { // бочка в каждую долю, бас между ними
-        for (let k = 0; k < tune.beat; k++) { tap(ctx, out, 'drum', at(k), .3); tap(ctx, out, 'bells', at(k + .5), .3); pluck(ctx, out, k % 2 ? root + 12 : root, at(k + .5), q * .5, .5, 1); pluck(ctx, out, third, at(k + .5), q * .4, .14, 1); pluck(ctx, out, fifth + 12, at(k + .5), q * .4, .12, 1) }
         return;
       }
       pluck(ctx, out, root, at(0), q, .5, 1);
