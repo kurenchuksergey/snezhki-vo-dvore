@@ -367,7 +367,7 @@ function shop(){
     on('skin-'+k,SKINS[k].cost,()=>{d.own.push(k);join()});on('wear-'+k,0,()=>squad().includes(k)?d.squad=squad().filter(q=>q!=k):join())}
 }
 /* ---------- Вики: числа берутся прямо из CFG ---------- */
-const WIKI={kid:['Пацан с района','Отвечает за асфальт'],fast:['Шустрый','Бегает, но мажет'],big:['Здоровяк','Крошит стенки'],goose:['Гусь','Поймай, если сможешь'],fan:['Воздухан','Обещает, но не попадает'],puff:['Надувала','Надувной. Попал и сдул'],capy:['Капибара','Почти не кружится голова'],penguin:['Пингвин-нигилист','Просто идёт к горе'],kolb:['Батон Колбаскин','Орёт имя: прячься за стенку'],sucker:['Пухосос','Всосёт и выплюнет'],six:['Сикс-севен','Кидает по два'],cat:['Котость','Роняет ёлку, следи за тенью'],nut:['Щелкунчик','Ловит ртом. Три поймал, наелся'],bigfan:['Главный воздухан','Сдувает снежки'],ham:['Хомяк с пушкой','Пальнёт и улетит. Тогда и бей'],krampus:['Крампус','Уголь сносит стенки'],yaga:['Баба-яга','Летает и сыплет сверху'],mouse:['Мышиный король','Уходи от его мышей'],koschei:['Кощей','Лечится. Сбей, пока светится'],igloo:['Иглу','Выпускает врагов, пока цело']};
+const WIKI={kid:['Пацан с района','Отвечает за асфальт'],fast:['Шустрый','Бегает, но мажет'],big:['Здоровяк','Крошит стенки'],goose:['Гусь','Поймай, если сможешь'],fan:['Воздухан','Обещает, но не попадает'],puff:['Надувала','Надувной. Попал и сдул'],capy:['Капибара','Почти не кружится голова'],penguin:['Пингвин-нигилист','Просто идёт к горе'],kolb:['Батон Колбаскин','Орёт дважды. Перед вторым прячься'],sucker:['Пухосос','Всосёт и выплюнет'],six:['Сикс-севен','Кидает по два'],cat:['Котость','Роняет ёлку, следи за тенью'],nut:['Щелкунчик','Ловит ртом. Три поймал, наелся'],bigfan:['Главный воздухан','Сдувает снежки'],ham:['Хомяк с пушкой','Пальнёт и улетит. Тогда и бей'],krampus:['Крампус','Уголь сносит стенки'],yaga:['Баба-яга','Летает и сыплет сверху'],mouse:['Мышиный король','Уходи от его мышей'],koschei:['Кощей','Лечится. Сбей, пока светится'],igloo:['Иглу','Выпускает врагов, пока цело']};
 const firstSeen=k=>LEVELS.findIndex(l=>kinds(l).includes(k)||k=='igloo'&&l.igloos)+1;
 const BHAT={penguin:'iceberg',kolb:'headset',sucker:'fluff',six:'foam',cat:'ears',bigfan:'goldprop',nut:'shako',ham:'helmet',krampus:'antlers',yaga:'shawl',mouse:'crown',koschei:'viking'};
 const FAV={fan:'prop',capy:'mandarin',goose:'nest',...BHAT};
@@ -577,7 +577,7 @@ function xmas(e){
   g.fillStyle='#ffc21f';g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,z=i%2?3.600:8.500;g.lineTo(Math.cos(a)*z,-97+Math.sin(a)*z)}g.fill();g.restore();
 }
 /* ---------- Поведение противников живёт в ai.js, приёмы боссов в bosses.js ---------- */
-const world4ai={G,CFG,R,any,clamp,at,inv,alive,toss,talk,hatOff,buzz,Sound,pop,treeHeight:XH,field:()=>({A,B,EB,W,H,L,F}),shake:t=>{G.shake=calm?0:t}};
+const world4ai={G,CFG,R,any,clamp,at,inv,alive,toss,talk,hatOff,buzz,Sound,pop,say,treeHeight:XH,field:()=>({A,B,EB,W,H,L,F}),shake:t=>{G.shake=calm?0:t}};
 const ai=makeAI(world4ai);
 const {shelter,safe,unstick,goal}=ai;Object.assign(world4ai,{shelter,newPlace:goal});
 function runGun(dt){ // стреляет игрок: потянул от снегомёта к врагу и отпустил, или просто тронул (тогда по ближайшему открытому)
@@ -887,7 +887,7 @@ const BODY={
     const M=y>.7?'angry':m,ey=top+15.500;eyes(M,[-5.500,5.500],ey,1.900,INK,1);if(y>0&&y<=.7)el(0,ey+9.500,6,6.500,'#5a1626'),el(0,ey+13,3.600,2.200,'#ff7f8f');else mouth(M=='idle'?'laugh':M,0,ey+8.500,1);
     if(o.wind>0){line(5,o.coat,[-14,top+22],[-23,top+10]);el(-24,top+3,7,7,'#b9b0e4');el(-24,top+3,6,6,'#fff')}else{line(5,o.coat,[-14,top+22],[-22,top+31]);el(-23,top+32,3.800,3.800,'#fff')}
     g.save();g.translate(0,top+7);if(!o.bald)hatShape('headset',o.coat,o.hat);g.restore();g.restore();
-    if(y>0&&y<=.7){const k=1-y/.7;g.save();g.globalAlpha=1-k;for(let i=0;i<3;i++)arc(0,-30,Math.max(1,20+k*150-i*16),0,TAU,4,'#e0313c');g.restore()}
+    if(y>0&&y<=.7){const k=1-y/.7; g.save();g.globalAlpha=1-k;if(o.soft)arc(0,-30,20+k*34,0,TAU,3,'#fff');else for(let i=0;i<3;i++)arc(0,-30,Math.max(1,20+k*150-i*16),0,TAU,4,'#e0313c');g.restore()}
   },
   sucker(o,m){ // пухосос: уличный робот-пылесос с прозрачным баком, внутри кружится пух
     const on=o.blow>0,z=on?Math.sin(G.t*50)*1.200:0,f=m=='ouch'||m=='ko',M=on&&!f?'angry':m,sp=G.t*(on?9:1.600),fl=o.full||0;g.save();g.translate(z,0);

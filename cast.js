@@ -87,23 +87,5 @@ const CAST = {
       g.save(); g.translate(-13 + k, -17); g.rotate(act ? -.06 : .32); // крошечная лапа, огромная пушка
       rr(-30, -7, 32, 14, 4, '#5b7fc0'); rr(-30, -7, 32, 5, 3, '#86a5dc'); rr(-36, -9, 9, 18, 3, '#3b5488'); el(-36, 0, 3, 7, INK); el(-36, 0, 1.8, 5, act ? '#fff' : '#cfe0fb'); rr(-12, 5, 5, 9, 2, '#3b5488'); el(-12, -11, 7, 7, '#fff'); el(-12, -11, 5.4, 5.4, '#dfe9fb'); g.restore();
       el(-14, -14, 4, 3.6, D); el(11, -17, 4, 3.6, D)
-    } },
-  // второй вид Батона Колбаскина: пока только в листе персонажей, для сравнения
-  kolb2: { h: 70, name: 'Батон Колбаскин, вариант 2', act: 'Орёт имя',
-    draw({ g, el, rr, line, poly, arc, eyes, mouth, INK }, m, t) {
-      const act = m == 'act', P = '#f0a3a0', S = '#c4453f', S2 = '#96302f', w = Math.sin(t * 2.2), sh = act ? Math.sin(t * 40) * 1.2 : 0; g.translate(sh, 0);
-      for (const d of [-1, 1]) { rr(d * 7 - 3.5, -11, 7, 10, 2, '#3a3f63'); rr(d * 8 - 7, -4, 13, 5, 2.4, '#fff'); rr(d * 8 - 7, -1.5, 13, 2.5, 1, '#e0313c') }
-      // батон уходит назад, спереди срез с лицом
-      g.save(); g.translate(5, -33); g.rotate(-.12); rr(-14, -23, 40, 46, 21, S2); rr(-16, -23, 36, 46, 21, S); for (const x of [6, 14]) { g.strokeStyle = '#f3e3c8'; g.lineWidth = 1.8; g.beginPath(); g.ellipse(x, 0, 6, 22, 0, -1.5, 1.5); g.stroke() } poly('#f3e3c8', [24, -4], [35, -11 + w], [33, -1], [36, 7 - w], [24, 4]); el(25, 0, 3, 5, '#d9c19a'); g.restore();
-      line(5.5, S, [15, -24], act ? [27, -40] : [23, -14]); el(act ? 28 : 23.5, act ? -42 : -12, 4, 4, P);
-      el(-5, -35, 24, 25, '#f7e3cf'); el(-5, -35, 22, 23, P); for (const [x, y, r] of [[-20, -44, 2], [-14, -53, 1.6], [6, -51, 2.2], [11, -40, 1.7], [-22, -30, 1.7], [9, -22, 2], [-15, -18, 1.6]]) el(x, y, r, r * .9, '#fbd9cf');
-      // бумажная лента с именем
-      eyes(act ? 'fear' : m, [-13, 3], act ? -45 : -41, act ? 2.2 : 2.5, INK, 1, S2);
-      if (act) { el(-5, -28, 12.5, 13, '#5a1626'); el(-5, -21.5, 7.5, 5, '#ff7a86'); rr(-12, -39, 14, 4, 1.6, '#fff'); for (const d of [-1, 1]) for (let i = 0; i < 3; i++) line(2.6, '#ffc21f', [-5 + d * (27 + i * 2), -48 + i * 12], [-5 + d * (34 + i * 3), -51 + i * 14]) }
-      else { mouth(m, -5, -30, 1.5); for (const d of [-1, 1]) el(-5 + d * 14, -33, 3.6, 2.4, '#e8807f') }
-      line(5.5, S, [-23, -24], act ? [-31, -40] : [-27, -14]); el(act ? -32 : -27.5, act ? -42 : -12, 4, 4, P);
-      if (!act) { g.save(); g.translate(-5, -15); g.rotate(-.05); rr(-17, -6, 34, 11.5, 2, '#fff'); rr(-17, -6, 34, 3, 1, '#2f6fd6'); g.fillStyle = INK; g.font = '700 7.5px Rubik,sans-serif'; g.textAlign = 'center'; g.fillText('БАТОН', 0, 3.6); g.restore() }
-      // кепка набок
-      g.save(); g.translate(-5, -57); g.rotate(.22); g.fillStyle = '#2f6fd6'; g.beginPath(); g.moveTo(-14, 2); g.quadraticCurveTo(-13, -13, 1, -13); g.quadraticCurveTo(14, -13, 14, 2); g.fill(); rr(8, -1, 17, 4, 2, '#1f4da3'); el(0, -13, 2.2, 1.6, '#1f4da3'); g.restore()
     } }
 };

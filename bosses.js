@@ -163,16 +163,24 @@ class Cat extends Boss {
   }
 }
 
-/* Уровень 6. Спрашивает, как его зовут, и орёт ответ. Кто не за стенкой, у того кружится голова */
+/* Уровень 6. Просят ID, а он орёт своё имя. Первый крик безобидный, это предупреждение.
+   Переспросят, и он орёт ещё громче: кто не за стенкой, у того кружится голова */
 class Sausage extends Boss {
   states = {
-    walk: { seconds: 5.4, next: 'ask' },
-    ask: { // набирает воздух: есть время спрятаться
-      seconds: .9, next: 'shout',
-      enter: () => this.say('ask'),
-      tick: () => { this.body.yell = .7 + this.left }
+    walk: { seconds: 5, next: 'askId' },
+    askId: { seconds: 1.1, next: 'name', enter: () => { this.fighter = this.randomHero(); this.fighterSays('ask') } },
+    name: {
+      seconds: 1.2, next: 'who',
+      enter: () => { this.say('act'); this.sound('toss') },
+      tick: () => { this.body.yell = Math.min(.7, this.left); this.body.soft = true },
+      exit: () => { this.body.yell = 0; this.body.soft = false }
     },
-    shout: {
+    who: { // раздувается, набирая воздух: время спрятаться
+      seconds: 1.1, next: 'louder',
+      enter: () => this.fighterSays('who'),
+      tick: () => { this.body.yell = .75 + this.left * .75 }
+    },
+    louder: {
       seconds: .7, next: 'walk',
       enter: () => {
         this.say('act'); this.sound('toss'); this.game.shake(.3); this.game.buzz('medium');
@@ -182,6 +190,11 @@ class Sausage extends Boss {
       exit: () => { this.body.yell = 0 }
     }
   };
+
+  fighterSays(when) {
+    const hero = this.fighter?.hp > 0 ? this.fighter : this.randomHero();
+    if (hero) this.game.say(hero, nextLine(LINES.kolb, when), true);
+  }
 }
 
 /* Уровень 7. Долго целится из огромной пушки, палит веером, и отдачей его уносит. Пока сидит оглушённый, бей */
