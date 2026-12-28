@@ -42,7 +42,6 @@ svg{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-l
 #nodes .lit b{box-shadow:0 0 18px 6px color-mix(in srgb,var(--c) 65%,transparent)}
 #nodes .next b{box-shadow:0 0 0 4px #fff,0 0 22px 9px color-mix(in srgb,var(--c) 80%,transparent);animation:pulse .8s infinite alternate}
 #nodes .cur b{box-shadow:0 0 0 4px #fff,0 0 20px 8px color-mix(in srgb,var(--c) 80%,transparent)}
-#nodes .two b{width:80%;height:80%;margin:10%;font-size:calc(var(--b)*.25)}
 #nodes .lock{cursor:default;--c:#5a7f92!important}#nodes .lock b{color:#dbe9f2;width:88%;height:88%;margin:6%;font-size:calc(var(--b)*.32)}
 .stars{display:flex;justify-content:center;gap:6px}
 .stars i{display:block;position:relative;color:#d5cfee}.stars u{position:absolute;left:0;top:0;height:100%;overflow:hidden;color:#ffc21f}

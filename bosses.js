@@ -8,7 +8,7 @@
      exit()   один раз при выходе
 
    Пока босс оглушён, время его состояния стоит. Ходит и кидает снежки босс как обычный враг, это общий код в ai.js.
-   Поля this.body (blow, yell, paw, act, full, swat, strike, mark, flex, rain, form) читает рисовалка в game.js: по ним видно, что босс сейчас делает. */
+   Поля this.body (blow, yell, paw, act, full, swat, strike, mark, flex) читает рисовалка в game.js: по ним видно, что босс сейчас делает. */
 
 class Boss {
   state = 'walk';
@@ -449,7 +449,7 @@ class Skuf extends Boss {
   }
 }
 
-/* Уровень 12, финал, версия А. Гора мышц: снежок в грудь ему только в рост, он отвечает «Да».
+/* Уровень 12, финал. Гора мышц: снежок в грудь ему только в рост, он отвечает «Да».
    Больно в голову (бросай чуть дальше него), а когда позирует с закрытыми глазами, то куда угодно */
 class GigaSnowman extends Boss {
   static SMALL = 1.25; static HUGE = 1.9; static LEAP = .8;
@@ -538,62 +538,4 @@ class GigaSnowman extends Boss {
   }
 }
 
-/* Уровень 12, финал, версия Б. Из вещей побеждённых боссов собирается снежный робот.
-   Каждые две жизни отваливается деталь, а с ней и приём: вертолёт, бита, диван. Диван ездит как у Скуфа */
-class Mashup extends Skuf {
-  static PARTS = [ // пока жизней больше, чем keep, деталь на месте
-    { name: 'ВЕРТОЛЁТ', keep: 6, move: 'rain' },
-    { name: 'БИТА', keep: 4, move: 'bat' },
-    { name: 'ДИВАН', keep: 2, move: 'rev' }
-  ];
-  state = 'build';
-  turn = 0;
-  states = {
-    ...this.states, // rev, ride, back от Скуфа
-    build: { // детали слетаются, в это время не достать
-      seconds: 2.2, next: 'walk',
-      tick: () => { this.busy(); this.body.inv = .1; this.body.form = this.left / 2.2 },
-      exit: () => { this.body.inv = this.body.form = 0 }
-    },
-    walk: { seconds: 3, next: 'choose' },
-    choose: { seconds: 0, next: 'walk', enter: () => { const moves = this.moves(); this.go(moves[this.turn++ % moves.length]) } },
-    rain: { // снежки сыплются с вертолёта
-      seconds: 2.2, next: 'walk',
-      enter: () => { this.say('rain'); this.drops = 5 },
-      tick: () => {
-        this.busy(); this.body.rain = this.left;
-        if (this.left < this.drops * .4) { this.drops--; this.throwAt(this.randomHero(), this.spread(46), this.spread(30)) }
-      },
-      exit: () => { this.body.rain = 0 }
-    },
-    bat: {
-      seconds: 2.2, next: 'walk',
-      tick: () => { this.busy(); this.body.swat = this.left },
-      exit: () => { this.body.swat = 0 }
-    },
-    last: { // остался один снежный ком: просто злится и кидает
-      seconds: 1.2, next: 'walk',
-      enter: () => { for (let i = 0; i < 3; i++) this.throwAt(this.randomHero(), this.spread(50), this.spread(30)) },
-      tick: () => this.busy()
-    }
-  };
-
-  constructor(body, game) { super(body, game); this.left = this.states.build.seconds }
-
-  moves() { const m = Mashup.PARTS.filter(p => this.body.hp > p.keep).map(p => p.move); return m.length ? m : ['last'] }
-  onDamage() {
-    const { body, game } = this, lost = Mashup.PARTS.find(p => p.keep == body.hp);
-    if (!lost) return;
-    game.pop(body.x, body.y - 92, '−' + lost.name); game.shake(.3); game.buzz('heavy'); this.sound('crash');
-    for (let i = 0; i < 14; i++) game.chunk(body.x + this.spread(22), body.y, 20 + i * 4);
-    if (this.state == lost.move) this.go('walk');
-  }
-  onSnowballNear(ball) {
-    if (this.state != 'bat') return false;
-    if (!ball.gun && Math.random() < .4) this.throwAt(this.randomHero(), this.spread(50), this.spread(36));
-    return true;
-  }
-  onSnowballHit() { return false }
-}
-
-const BOSS_CLASS = { bigfan: BigFan, sucker: Vacuum, penguin: Penguin, six: SixSeven, cat: Cat, kolb: Sausage, bonk: BonkDog, granny: Granny, son: MomsFriendSon, wolf: Wolf, skuf: Skuf, chad: GigaSnowman, mix: Mashup };
+const BOSS_CLASS = { bigfan: BigFan, sucker: Vacuum, penguin: Penguin, six: SixSeven, cat: Cat, kolb: Sausage, bonk: BonkDog, granny: Granny, son: MomsFriendSon, wolf: Wolf, skuf: Skuf, chad: GigaSnowman };

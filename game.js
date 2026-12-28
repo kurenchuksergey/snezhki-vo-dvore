@@ -44,7 +44,6 @@ penguin:{boss:1,hp:5, speed:46,aim:1.5,size:1.4, coat:'#2b2f52',dark:'#1a1c38',h
     son:    {boss:1,hp:5, speed:40,aim:1.2,size:1.15,coat:'#2f6fd6',dark:'#1f4da3',hat:'#2b2350',calm:1},
     wolf:   {boss:1,hp:5, speed:44,aim:1.1,size:1.22,coat:'#2a2733',dark:'#45404f',hat:'#2a2733',calm:1},
     chad:   {boss:1,hp:8, speed:42,aim:1.1,size:1.25,coat:'#dfe8fb',dark:'#a9b9e0',hat:'#ffc21f',calm:1},
-    mix:    {boss:1,hp:8, speed:36,aim:1.1,size:1.35,coat:'#dfe8fb',dark:'#a9b9e0',hat:'#7a3f52',calm:1},
     skuf:   {boss:1,hp:5, speed:26,aim:1.1,size:1.2, coat:'#8a5a3c',dark:'#6a4229',hat:'#f3bd97',calm:1},
     bigfan: {boss:1,base:'fan',hp:3,speed:30,aim:1,size:1.6,coat:'#3b3f58',dark:'#262a40',hat:'#ffc21f',calm:1}
   }
@@ -243,10 +242,6 @@ const domes=()=>G.igloos.filter(i=>i.hp>0), left=()=>alive(G.foes).length+domes(
 // чем дольше стоит, тем реже выходят, но совсем не останавливается
 const iglooWait=n=>Math.min(CFG.iglooMost,(domes().length>1?CFG.iglooPair:CFG.iglooEvery)*CFG.iglooTired**(n-1));
 const nextUp=i=>i.out[0]||(i.extra=i.extra||any(['kid','kid','fast'])); // кто выйдет следующим
-// ВРЕМЕННО, проба: две версии финала, на ёлке две лампочки. Выберем одну, вторую удалим
-const FINALS={'12А':'chad','12Б':'mix'};
-const finale=()=>LEVELS.at(-1).igloos[0][2].at(-1);
-function setFinale(k){LEVELS.at(-1).igloos[0][2]=['kid',k]}
 function leave(i){ // следующий в очереди выходит из двери
   const late=!i.out.length,k=nextUp(i),o=foe(k);i.out.shift();i.extra=null;if(late){o.bald=1;o.look.hat=null}
   o.born=0;o.x=i.x-F.x*20+7;o.y=i.y-F.y*20;o.cd=R(1.5,3);goal(o);G.foes.push(o);warm.add(o);i.pop=.6;i.n=(i.n||0)+1;i.cd=i.per=iglooWait(i.n);sfx.land();
@@ -331,7 +326,7 @@ const report=()=>'<div class="report">'+roster().map(id=>'<div><img src="'+portr
 function win(){
   for(const id of G.loot)own(id);
   const d=S(),n=rate(),i=G.wave-1,last=G.wave==LEVELS.length;
-  if(G.wave<=d.lv||!last)d.st[i]=Math.max(d.st[i]||0,n),d.lv=Math.max(d.lv,Math.min(LEVELS.length,G.wave+1));pick=Math.min(LEVELS.length,G.wave+1);Save.put();G.mode='shop';$('ults').hidden=true;drop();
+  d.st[i]=Math.max(d.st[i]||0,n);d.lv=Math.max(d.lv,Math.min(LEVELS.length,G.wave+1));pick=Math.min(LEVELS.length,G.wave+1);Save.put();G.mode='shop';$('ults').hidden=true;drop();
   card((G.newBoss?'<div class="reveal"><img src="'+icon(G.newBoss)+'" alt=""><h2>'+BOSS[G.newBoss]+'</h2></div>':'')+'<div class="sum">'+stars(n)+report()+'</div><div id="care"></div>'+lootBox(),last?['map','На карту']:['play','Следующий уровень'],last?()=>travel(0,openMap):()=>travel(0,()=>startLevel(G.wave+1)),last?null:['map','На карту'],()=>travel(0,openMap),1);
   careBar();if(kinds(level()).includes('penguin'))showTrek(); // каждый раз, и при повторной победе тоже
 }
@@ -418,11 +413,10 @@ const WIKI={ // имя и описание для коллекции: что д�
   wolf:['Волк с цитатами','Скажет что-то мудрое и завоет: метель понесёт твои снежки мимо, а его летят ровно. Сбей, пока набирает воздух'],
   skuf:['Скуф','Отмахивается от снежков тапком. Разозлишь, поедет на диване прямо на бойца. Стенка диван остановит'],
   chad:['Гигаснеговик','Снежок в грудь ему только в рост. Целься в голову: бросай чуть дальше него. Или лови, когда позирует и когда застрял после прыжка'],
-  mix:['Сборная боссов','Собирается из вещей всех побеждённых. Отбивай по частям: вертолёт, бита, диван. Нет детали, нет и приёма'],
   igloo:['Иглу','Лепит новых врагов без остановки, пока цело. Разобьёшь, и подмоги не будет, но босс вылезет сразу']
 };
 const firstSeen=k=>LEVELS.findIndex(l=>kinds(l).includes(k)||k=='igloo'&&l.igloos)+1;
-const BHAT={penguin:'iceberg',kolb:'headset',sucker:'fluff',six:'foam',cat:'ears',bigfan:'goldprop',skuf:'skufya',bonk:'bump',granny:'shawl',son:'hairdo',wolf:'alpha',chad:'gold',mix:'cup'};
+const BHAT={penguin:'iceberg',kolb:'headset',sucker:'fluff',six:'foam',cat:'ears',bigfan:'goldprop',skuf:'skufya',bonk:'bump',granny:'shawl',son:'hairdo',wolf:'alpha',chad:'gold'};
 const FAV={fan:'prop',capy:'mandarin',goose:'nest',...BHAT};
 // альбом шапок: найденные цветные, остальные силуэтами; лишние продаются поштучно
 function album(){
@@ -529,7 +523,7 @@ function egg(n){
 
 /* ---------- Карта уровней ---------- */
 // уровни висят на ёлке лампочками: гирлянда идёт снизу вверх, туда-обратно
-const BULBS=[[16,87],[39,91],[62,91],[84,86],[74,68],[50,72],[27,67],[31,49],[51,53],[69,49],[64,32],[46,33]],SPARE=[45,17];
+const BULBS=[[16,87],[39,91],[62,91],[84,86],[74,68],[50,72],[27,67],[31,49],[51,53],[69,49],[60,31],[42,29]];
 const HUE=['#ff4d57','#ffc21f','#43b9f0','#ff7ac0'];
 let pick=1;
 function openMap(){
@@ -544,18 +538,15 @@ function drawMap(sure){
   $('top').classList.toggle('on',(d.st[LEVELS.length-1]||0)>0);
   $('nodes').innerHTML=LEVELS.map((l,i)=>{const n=i+1,p=pts[i],lock=n>d.lv,st=d.st[i]||0;
     return'<button id="lv'+n+'" class="'+(n==pick?'cur ':'')+(lock?'lock':st?'lit':'next')+'" style="left:'+p[0]+'%;top:'+p[1]+'%;--c:'+HUE[i%4]+'"'+(lock?' disabled':'')+' aria-label="Уровень '+n+', '+l.name+(lock?', закрыт':'')+'"><b>'+n+'</b>'+(st?stars(st):'')+'</button>'}).join('');
-  const go=(n,k)=>{pick=n;if(k)setFinale(k);drawMap();if(LB.bg)crew()};
+  const go=n=>{pick=n;drawMap();if(LB.bg)crew()};
   LEVELS.forEach((_,i)=>$('lv'+(i+1)).onclick=()=>go(i+1));
-  { // две версии финала открыты сразу, даже если до 12 уровня ещё не дошёл
-    const n=LEVELS.length,a=$('lv'+n),b=a.cloneNode(true);b.id='lv'+n+'b';b.style.left=SPARE[0]+'%';b.style.top=SPARE[1]+'%';a.after(b);
-    [a,b].forEach((e,i)=>{const[name,k]=Object.entries(FINALS)[i];e.disabled=false;e.className='two '+(d.boss.includes(k)?'lit':'next')+(pick==n&&finale()==k?' cur':'');e.setAttribute('aria-label','Финал, версия '+name+': '+BOSS[k]);e.querySelector('b').textContent=name;e.onclick=()=>go(n,k)})}
   const l=LEVELS[pick-1],sh=$('sheet');$('purse').textContent=d.coins;$('totalon').classList.toggle('got',d.tal==today());
   if(sure){LB.bg=null;sh.innerHTML='<p class="ask">Начать заново?</p><div class="row"><button id="no" aria-label="Нет, оставить прогресс">'+I.no+'</button><button id="yes" class="warn" aria-label="Да, стереть прогресс">'+I.yes+'</button></div>';
     $('no').onclick=()=>{drawMap();LB.bg=null};$('yes').onclick=()=>{Save.reset();pick=1;hud();drawMap()};return}
   const extra=[l.ice&&'ice',l.igloos&&'igloo',l.wind&&'wind'].filter(Boolean),NAME={kid:'пацаны',fast:'шустрые',big:'здоровяки',goose:'гуси',fan:'воздуханы',puff:'надувалы',capy:'капибары',ice:'лёд',igloo:'иглу',wind:'ветер'};
   sh.innerHTML='<div class="who" aria-label="'+l.name+'">'+crewIcons()+'<u></u>'+kinds(l).map(k=>'<span class="'+(BOSS[k]&&!d.boss.includes(k)?'dark':'')+'">'+img(k,BOSS[k]?'босс':NAME[k])+'</span>').join('')+extra.map(k=>'<span class="ex">'+img(k,NAME[k])+'</span>').join('')+'</div>'
-    +'<div class="acts"><button id="toshop" class="stallbtn" aria-label="Магазин">'+I.stall+'</button><button id="towiki" class="stallbtn" aria-label="Коллекция: открыто '+progress().join(' из ')+'">'+I.cards+meter()+'</button><button id="play" class="main" aria-label="Играть уровень '+pick+'">'+I.play+'<span>'+(pick==LEVELS.length?Object.keys(FINALS).find(n=>FINALS[n]==finale()):pick)+'</span></button></div>';
-  $('play').onclick=()=>{const b=$('lv'+pick+(pick==LEVELS.length&&finale()=='mix'?'b':'')).getBoundingClientRect();travel([b.left+b.width/2,b.top+b.height/2],()=>startLevel(pick))};
+    +'<div class="acts"><button id="toshop" class="stallbtn" aria-label="Магазин">'+I.stall+'</button><button id="towiki" class="stallbtn" aria-label="Коллекция: открыто '+progress().join(' из ')+'">'+I.cards+meter()+'</button><button id="play" class="main" aria-label="Играть уровень '+pick+'">'+I.play+'<span>'+pick+'</span></button></div>';
+  $('play').onclick=()=>{const b=$('lv'+pick).getBoundingClientRect();travel([b.left+b.width/2,b.top+b.height/2],()=>startLevel(pick))};
   $('toshop').onclick=()=>openShop(()=>{drawMap();crew()});$('towiki').onclick=()=>tab('that');if(!ready().length)$('play').onclick=$('toshop').onclick;badge();$('towiki').classList.remove('dot');
 }
 function drop(){for(const h of held.values()){if(h.gun){h.gun.held=false;continue}h.o.held=false;h.o.charge=0}held.clear()}
@@ -631,7 +622,7 @@ function hitIgloo(i,b){
 }
 const chunk=(x,y,z)=>G.bits.push({x,y,z,vx:R(-80,80),vy:R(-40,40),vz:R(60,170),r:R(4,7),l:R(.7,1.2),col:any(['#fff','#e6dffa'])});
 
-const BOSS={penguin:'Пингвин-нигилист',kolb:'Батон Колбаскин',sucker:'Пухосос',six:'Сикс-севен',cat:'Котость',bigfan:'Главный воздухан',skuf:'Скуф',bonk:'Бонк-пёс',granny:'Бабушка с лавочки',son:'Сын маминой подруги',wolf:'Волк с цитатами',chad:'Гигаснеговик',mix:'Сборная боссов'};
+const BOSS={penguin:'Пингвин-нигилист',kolb:'Батон Колбаскин',sucker:'Пухосос',six:'Сикс-севен',cat:'Котость',bigfan:'Главный воздухан',skuf:'Скуф',bonk:'Бонк-пёс',granny:'Бабушка с лавочки',son:'Сын маминой подруги',wolf:'Волк с цитатами',chad:'Гигаснеговик'};
 // ёлка на уровне котости: 1,3 с качается и показывает тенью, куда упадёт, потом падает, лежит и встаёт сама
 const XH=112;
 function xmasStep(e,dt){
@@ -798,7 +789,6 @@ const HATS={
   toque:{n:'Колпак повара',p:37,t:3,d(){for(const[x,y,q]of[[-8,-19,7],[8,-19,7],[0,-24,8.500]]){el(x,y,q,q,'#cfd6e8');el(x-.8,y-.8,q-1,q-1,'#fff')}rr(-10,-18,20,16,2,'#fff');for(const x of[-5,0,5])line(1.200,'#cfd6e8',[x,-15],[x,-7]);rr(-11,-6,22,5,2,'#e0313c')}},
   marshal:{n:'Фуражка',p:44,t:3,d(){g.fillStyle='#2f6b4f';g.beginPath();g.ellipse(0,-13,17,7.500,0,0,TAU);g.fill();rr(-11.500,-11,23,8,2,'#e0313c');g.fillStyle=INK;g.beginPath();g.ellipse(6,-2.500,11,3.500,.1,0,TAU);g.fill();poly('#ffc21f',[0,-19],[1.700,-14.500],[6,-14.500],[2.500,-11.500],[4,-7],[0,-9.500],[-4,-7],[-2.500,-11.500],[-6,-14.500],[-1.700,-14.500])}},
   gold:{n:'Золотое ведро',p:55,t:4,d(){poly('#ffc21f',[-14,-2],[-9.500,-24],[9.500,-24],[14,-2]);poly('#e09a00',[5,-2],[4,-24],[9.500,-24],[14,-2]);poly('#fff0b0',[-10,-4],[-7,-22],[-5,-22],[-7.500,-4]);el(0,-24,9.500,2.600,'#ffe27a');rr(-15.500,-5,31,5,2.500,'#e09a00');arc(0,-6,13,-2.600,-.55,1.800,'#b87a00');poly('#fff',[0,-19],[1.900,-14.500],[6.500,-14],[3,-11],[4.200,-6.500],[0,-9],[-4.200,-6.500],[-3,-11],[-6.500,-14],[-1.900,-14.500])}},
-  cup:{n:'Кубок двора',p:67,t:4,d(){rr(-10,-6,20,6,2,'#4a2d1c');rr(-7,-9,14,4,1.500,'#7a4326');rr(-2,-15,4,7,1,'#e09a00');for(const d of[-1,1])arc(d*10,-25,4.500,0,TAU,2.200,'#e09a00');g.fillStyle='#ffc21f';g.beginPath();g.moveTo(-11,-33);g.lineTo(11,-33);g.quadraticCurveTo(11,-15,0,-14);g.quadraticCurveTo(-11,-15,-11,-33);g.fill();el(0,-33,11,2.600,'#ffe27a');el(-5,-25,1.800,5,'#fff3c0');g.font='700 9px Rubik,system-ui,sans-serif';g.textAlign='center';g.fillStyle='#7a4326';g.fillText('1',1,-21)}},
   goldprop:{n:'Золотой пропеллер',p:20,t:4,d(){dome('#ffc21f',12.500,-3,1.050);dome('#e09a00',5,-3,2.500);rr(-13,-6,26,5,2,'#e09a00');line(2.500,INK,[0,-15],[0,-22]);const k=Math.cos(G.t*18)*17;el(k*.5,-23,Math.abs(k*.5)+1,2.800,'#fff');el(-k*.5,-23,Math.abs(k*.5)+1,2.800,'#ffe9a0');el(0,-23,2.200,2.200,'#e0313c')}},
   headset:{n:'Наушники стримера',p:45,t:4,open:1,d(){arc(0,-3,15.500,Math.PI*1.040,TAU-.12,4,'#2b2350');for(const d of[-1,1]){rr(d*15.500-4,-6,8,14,3.500,'#2b2350');rr(d*15.500-2.200,-3.500,4.400,9,2,'#43b9f0')}line(2,'#2b2350',[-15,7],[-12,13],[-6,14]);el(-5,14,2.400,1.900,'#e0313c')}},
   skufya:{n:'Скуфья',p:50,t:4,d(){for(const d of[-1,1])el(d*11.500,-1,3.600,5.500,'#7a5a44');dome('#f3bd97',12.500,-2,1.050);el(-4,-12,3.600,2,'#ffe6d2');for(let i=0;i<4;i++){g.strokeStyle='#7a5a44';g.lineWidth=1.500;g.lineCap='round';g.beginPath();g.moveTo(-11.500,-5-i*1.500);g.quadraticCurveTo(-3+i,-19-i*1.400,10.500,-8-i*1.500);g.stroke()}g.lineCap='butt'}},
@@ -1020,7 +1010,7 @@ const BODY={
 const TOOLS=()=>({g,el,rr,line,poly,arc,eyes,mouth,INK,TAU});
 function castMan(o,c){
   const m=o.mood||(o.act>0?'act':o.cheer?'laugh':mood(o)=='idle'&&o.held&&o.charge>0?'angry':mood(o)),q=c.k||.8;
-  g.save();g.scale(q,q);c.draw(TOOLS(),m,G.t+(o.i||0),{bald:o.bald,spit:o.act>0||o.npc,swat:o.swat>0,strike:o.strike,flex:o.flex>0,rain:o.rain>0,form:o.form||0,hp:o.hp});g.restore();
+  g.save();g.scale(q,q);c.draw(TOOLS(),m,G.t+(o.i||0),{bald:o.bald,spit:o.act>0||o.npc,swat:o.swat>0,strike:o.strike,flex:o.flex>0});g.restore();
   if(o.wind>0){el(-24,-30,7,7,'#b9b0e4');el(-24,-30,6,6,'#fff')}
   if(o.held&&o.charge>0){const z=-(c.h||62)*q*.62-power(o)*9;el(21,z,7,7,'#b9b0e4');el(21,z,6,6,'#fff')}
   if(o.stack){const w=o.go?Math.sin(o.step*.6):Math.sin(G.t*3);let y=-(c.h||62)*q+3;o.stack.forEach((h,i)=>{g.save();g.translate(w*(i+1)*.9,y);g.rotate(w*.035*(i+1));g.scale(.86,.86);hatShape(h.st,h.coat,h.hat);g.restore();y-=11})}
@@ -1500,7 +1490,7 @@ addEventListener('keydown',e=>{if(e.code=='Space'&&G.mode=='play'){e.preventDefa
 addEventListener('resize',()=>{layout();LB.bg=null});
 
 /* ---------- Запуск ---------- */
-G.api={iglooWait,setFinale,refreshCard,ticket,found,progress,hurt,roster,ready,health,healCost,heal,hire,openShop,CFG,LINES,step,linger,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB,K,showTrek,openTalon,host,scene:()=>scenery}; // для тестов
+G.api={iglooWait,refreshCard,ticket,found,progress,hurt,roster,ready,health,healCost,heal,hire,openShop,CFG,LINES,step,linger,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB,K,showTrek,openTalon,host,scene:()=>scenery}; // для тестов
 // рисует кого угодно на чужом холсте: этим пользуется characters.html
 G.api.paint=(ctx,fn)=>{const keep=[g,TH];g=ctx;TH=THEMES.day;try{fn({...TOOLS(),depth,trek,clerk,peng,man,hero,dummy,face,igloo,depth})}finally{[g,TH]=keep}};
 Object.assign(G.api,{WIKI,NPC,CFG,icon});
