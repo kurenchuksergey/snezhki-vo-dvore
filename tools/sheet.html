@@ -29,6 +29,11 @@ figcaption{font-size:14px;line-height:1.25;margin-top:5px;overflow-wrap:anywhere
 .one .who{display:contents}.one .who>h3,.one .who>p{display:none}.one .grid{display:contents}
 .one section{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px 8px}.one h2,.one .intro{grid-column:1/-1}
 .one figure[hidden]{display:none}
+dl{display:grid;grid-template-columns:minmax(92px,150px) 1fr;gap:8px 12px;margin:14px 0 0;font-size:15px;max-width:640px}
+dt{color:#5d5480}dd{margin:0}dd span{display:block}dd span+span{margin-top:3px}
+.one dl{display:none}
+.eggs{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-top:12px}
+.eggs figure{display:grid;grid-template-columns:104px 1fr;gap:12px;align-items:start;text-align:left}.eggs figcaption{margin:0}.eggs .mood{font-weight:700}
 .wide{margin-top:12px;max-width:640px}.wide canvas{aspect-ratio:3/2}
 .name{display:none}.one .name{display:block;font-weight:700}.one .mood{display:none}
 </style>
@@ -46,6 +51,8 @@ figcaption{font-size:14px;line-height:1.25;margin-top:5px;overflow-wrap:anywhere
 <script src="save.js"></script>
 <script src="sound.js"></script>
 <script src="cast.js"></script>
+<script src="lines.js"></script>
+<script src="ai.js"></script>
 <script src="game.js"></script>
 <script>
 {
@@ -63,19 +70,26 @@ function group(title,intro){const s=el('section',out);el('h2',s,title);if(intro)
 function person(sec,name,note,list){
   const w=el('article',sec);w.className='who';el('h3',w,name);if(note)el('p',w,note);const gr=el('div',w);gr.className='grid';
   for(const[k,label,draw]of list){const f=el('figure',gr),c=el('canvas',f),b=el('figcaption',f);c.width=c.height=264;c.setAttribute('role','img');c.setAttribute('aria-label',name+': '+label);
-    const n=el('span',b,name);n.className='name';const m=el('span',b,label);m.className='mood';f.dataset.k=k;if(k=='act'){f.dataset.k='act';m.className=''}if(k=='npc')el('span',b,'«'+A.NPC[say[label]].say+'»').className='say';cells.push({f,c,x:c.getContext('2d'),draw,on:false});c._i=cells.length-1}
+    const n=el('span',b,name);n.className='name';const m=el('span',b,label);m.className='mood';f.dataset.k=k;if(k=='act'){f.dataset.k='act';m.className=''}if(k=='npc'){gr.className='eggs';for(const t of LINES.npc[say[label]]||[])el('span',b,'«'+t+'»').className='say'}cells.push({f,c,x:c.getContext('2d'),draw,on:false});c._i=cells.length-1}
 }
+// реплики персонажа: берём из lines.js, поэтому здесь ровно то, что звучит в игре
+const WHEN={in:'Вышел',ask:'Перед приёмом',act:'Приём',full:'Объелся',throw:'Бросил снежок',hit:'Получил',last:'Последняя жизнь',win:'Попал в нашего',ko:'Выбит',flee:'Сломали стенку'};
+function talk(who,ours){const l=LINES[who],w=out.querySelector('section:last-of-type .who:last-child');if(!l||!w)return;const d=el('dl',w);for(const k in WHEN)if(l[k]){el('dt',d,ours&&k=='win'?'Победа':ours&&k=='act'?'Суперсила':WHEN[k]);const dd=el('dd',d);for(const t of l[k])el('span',dd,'«'+t+'»')}}
 const say={};const put=(o,q)=>api=>{o.x=0;o.y=0;const z=q/api.depth(0);api.g.scale(z,z);o.step=(o.go?snowGame.t*9:0);if(o.down)api.g.translate(o.team?22:-22,-6);api.man(o)};
 const mk=fn=>{let r;A.paint(document.createElement('canvas').getContext('2d'),a=>r=fn(a));return r};
 const enemy=k=>([key,label,st])=>{const o=mk(a=>a.dummy(k)),t=T[k];o.fx=1;o.hp=o.max=Math.max(2,t.hp);o.size=1;if(LOOKS[k])o.look={...LOOKS[k]};Object.assign(o,st);return[key,label,put(o,t.boss||k=='puff'?.92:1.02)]};
 const hero=k=>([key,label,st])=>{const o=mk(a=>a.hero(1,k));Object.assign(o,{npc:1,fx:1,bald:0,size:1},st);return[key,label,put(o,1)]};
 
 const h=group('Наши','Королева и Горыныч стоят лицом, остальные спиной: у них настроение читается по глазу сбоку.');
-for(const k in A.SK){const s=A.SK[k];person(h,k=='red'?'Обычный боец':s.name,s.cost?s.cost.toLocaleString('ru')+' монет. '+(POW[k]||s.pow):'Есть с начала игры',[...HERO,...MORE.walk,...(CAST[k]?[['act','Коронный приём',{act:1}]]:[])].filter(q=>!(CAST[k]&&q[0]=='bald')).map(hero(k)))}
+for(const k in A.SK){const s=A.SK[k];person(h,k=='red'?'Обычный боец':s.name,s.cost?s.cost.toLocaleString('ru')+' монет. '+(POW[k]||s.pow):'Есть с начала игры',[...HERO,...MORE.walk,...(CAST[k]?[['act','Коронный приём',{act:1}]]:[])].filter(q=>!(CAST[k]&&q[0]=='bald')).map(hero(k)));talk(k,1)}
 const cand=group('Кандидаты','В игре их пока нет. Выбирай, кого перенести.');
 for(const k in CAST)if(!A.SK[k]&&!T[k]){const c=CAST[k];person(cand,c.name,c.role,[['idle','Спокоен'],['act',c.act],['laugh','Смеётся'],['ouch','Получил'],['dizzy','Кружится'],['fear','Боится'],['sad','Последняя жизнь'],['ko','Выбит']].map(([m,l])=>[m,l,a=>{a.g.scale(.84,.84);a.el(8,1,20,7,'#cdc4ef');if(m=='ko'){a.g.translate(-24,-8);a.g.rotate(1.25)}c.draw(a,m,snowGame.t)}]))}
-const e=group('Враги'),b=group('Боссы','Стоят на каждом втором уровне.');
-for(const k in T){const[n,trait]=A.WIKI[k];person(T[k].boss?b:e,n,trait,[...MOODS,...(MORE[k]||[])].map(enemy(k)))}
+const lv=k=>LEVELS.flatMap((l,i)=>l.start[k]||(l.igloos||[]).some(g=>g[2].includes(k))?[i+1]:[]);
+const foes=(boss,title,intro)=>{const s=group(title,intro);for(const k of Object.keys(T).filter(k=>!!T[k].boss==boss).sort((x,y)=>boss?lv(x)[0]-lv(y)[0]:0)){const[n,trait]=A.WIKI[k],at=lv(k);
+  person(s,n,(boss?'Уровень '+at[0]+', «'+LEVELS[at[0]-1].name+'». ':'Уровни: '+at.join(', ')+'. ')+trait,[...MOODS,...(MORE[k]||[])].map(enemy(k)));talk(k)}return s};
+foes(false,'Враги','Кроме своих фраз, все они говорят общие, список под последним врагом.');
+{const w=el('article',out.lastElementChild);w.className='who';el('h3',w,'Общие фразы врагов');talk('any')}
+foes(true,'Боссы','По порядку уровней.');
 {const w=[...document.querySelectorAll('.who')].find(x=>x.querySelector('h3').textContent==A.WIKI.penguin[0]),f=document.createElement('figure'),c=el('canvas',f);w.querySelector('.grid').before(f);f.className='wide';f.dataset.k='npc';c.width=1080;c.height=720;c.setAttribute('role','img');c.setAttribute('aria-label','Пингвин идёт к горе');el('figcaption',f,'Сцена после победы над ним: идёт к горе');
 c._i=cells.push({f,c,x:c.getContext('2d'),wide:1,draw:a=>{a.g.setTransform(2,0,0,2,0,0);a.trek(540,360,snowGame.t%13)},on:false})-1}
 const N=group('На фоне','В них не целятся, но их можно задеть. Настроение у них одно.');
