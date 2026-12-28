@@ -1,4 +1,4 @@
-/* Поведение противников: куда идут, как прячутся, когда бросают и что умеют боссы.
+/* Поведение противников: куда идут, как прячутся и когда бросают. Общее для всех, приёмы боссов в bosses.js.
    Игра зовёт ai.think(враг, dt, наши) каждый кадр. Здесь только решения, рисование и столкновения лежат в game.js.
 
    Поле: a вдоль линии команд (от -A до A), b вглубь. Линия врагов начинается у EB, дальний край B.
@@ -15,27 +15,23 @@ const AI = {
   sit: [1.5, 3.5],                 // сколько сидит, когда добежал до укрытия, секунд
   rest: [.2, 1.2],                 // сколько стоит на открытом месте
   // --- бросок ---
-  cooldown: [2.4, 5],              // пауза одного врага между бросками
+  cooldown: [2.2, 4.7],             // пауза одного врага между бросками
   windup: { cover: .85, open: .5 },// замах: из-за стенки дольше, чтобы его успели поймать
-  teamPause: w => Math.max(1.35, 2.9 - w * .12), // пауза на всю толпу: на первом уровне 2,8 с, к двенадцатому 1,5 с
-  miss: w => Math.max(34, 82 - w * 4),           // разброс броска: к концу игры целятся вдвое точнее. Умножается на aim врага
+  teamPause: w => Math.max(1.4, 2.8 - w * .14), // пауза на всю толпу: на первом уровне 2,7 с, с десятого 1,4 с
+  miss: w => Math.max(36, 80 - w * 4.7),         // разброс броска: к десятому уровню целятся вдвое точнее. Умножается на aim врага
   moveAfterThrow: .5,              // шанс сменить место после броска из-за стенки. С открытого места уходит всегда
   after: [1, 2.5],                 // если остался за стенкой, сколько ещё сидит
   // --- бег ---
   panic: 1.8,                      // сколько секунд бежит в панике без укрытия
   panicSpeed: s => Math.max(125, s * 1.5),
-  marchSpeed: s => Math.max(110, s), // рывок сикс-севена
-  trotSpeed: 78,                   // кот спешит к ёлке
-  talk: .35,                       // шанс сказать что-нибудь при броске. Воздухан говорит всегда
-  // --- боссы: секунд между приёмами ---
-  boss: { first: 3, penguin: 7, kolb: 7, sucker: 7.5, six: 6.7, cat: 5, nut: 8, bigfan: 5.5 },
-  // главный воздухан сдувает снежки обратно в нас: шанс, пока дует, и шанс в остальное время. Снежки снегомёта не сдувает
-  gust: { blowing: .5, usual: .12, miss: 55 }
+  dashSpeed: s => Math.max(110, s), // рывок сикс-севена
+  hurrySpeed: 78,                  // кот спешит к ёлке
+  talk: .35                        // шанс сказать что-нибудь при броске. Воздухан говорит всегда
 };
 
-// w: доступ к миру игры. field() отдаёт размеры поля, они меняются при повороте экрана
-function makeAI(w) {
-  const { G, CFG, R, any, clamp, at, inv, field, alive, toss, talk } = w;
+// game: доступ к миру игры. field() отдаёт размеры поля, они меняются при повороте экрана
+function makeAI(game) {
+  const { G, CFG, R, any, clamp, at, inv, field, alive, toss, talk } = game;
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
   /* ---------- Укрытия ---------- */
@@ -94,9 +90,9 @@ function makeAI(w) {
     const { A, B, EB, W } = field();
     let p = null;
     o.hide = false;
-    if (o.k == 'penguin') { // ходит от края к краю и никого не замечает
-      o.side = -(o.side || 1);
-      p = at(A * .8 * o.side, EB + (B - EB) * (o.side > 0 ? .75 : .3));
+    const own = o.brain?.choosePlace();
+    if (own) {
+      p = at(A * own.a, EB + (B - EB) * own.b);
       o.tx = clamp(p.x, 20, W - 20); o.ty = p.y;
       return;
     }
@@ -115,12 +111,12 @@ function makeAI(w) {
   function walk(o, dt) {
     const dx = o.tx - o.x, dy = o.ty - o.y, l = Math.hypot(dx, dy);
     if (l < 4) { // пришёл
-      o.march = 0;
+      o.dash = false;
       if (o.hide && shelter(o)) { o.wait = R(...AI.sit); o.hide = false }
       else { if (!o.wait) goal(o); o.wait = R(...AI.rest) }
       return;
     }
-    const speed = o.march ? AI.marchSpeed(o.speed) : o.trot ? AI.trotSpeed : o.panic > 0 ? AI.panicSpeed(o.speed) : o.speed;
+    const speed = o.dash ? AI.dashSpeed(o.speed) : o.hurry ? AI.hurrySpeed : o.panic > 0 ? AI.panicSpeed(o.speed) : o.speed;
     o.x += dx / l * speed * dt; o.y += dy / l * speed * dt;
     o.step += dt * (6 + o.speed / 14); o.go = 1;
     const b = inv(o.x, o.y).b;
@@ -147,15 +143,16 @@ function makeAI(w) {
   /* ---------- Один враг, один кадр ---------- */
 
   function think(o, dt, targets) {
-    if (o.hp <= 0 || o.stun) return;
+    if (o.hp <= 0) return;
+    if (o.stun) { o.brain?.onStun(); return }
     if ((o.born -= dt) > 0) return;
-    if (o.boss) bossAct(o, dt);
+    o.brain?.update(dt);
 
     // сидел на месте, а укрытие исчезло: значит, стенку разбили
     const cover = shelter(o) > 0;
     if (o.cover && !cover && !o.boss && (o.wait > 0 || o.wind > 0)) {
       o.wait = o.wind = 0; o.panic = AI.panic;
-      goal(o, true); talk(o, 'flee', 1);
+      goal(o, true); talk(o, 'flee', true);
     }
     o.cover = cover; o.panic = Math.max(0, (o.panic || 0) - dt);
 
@@ -174,100 +171,5 @@ function makeAI(w) {
     walk(o, dt);
   }
 
-  /* ---------- Приёмы боссов ---------- */
-
-  const MOVES = {
-    // пингвин просто идёт к горе
-    penguin(o) { talk(o, 'act', 1) },
-
-    // Батон: спрашивает, как его зовут, через секунду орёт сам (см. yell)
-    kolb(o) { o.yell = 1.6; talk(o, 'ask', 1) },
-
-    // пухосос втягивает снежки и одну нашу шапку, потом выплёвывает веером (см. spit)
-    sucker(o) {
-      o.blow = 2.2; o.spit = 1; o.full = 4;
-      talk(o, 'act', 1); w.Sound.play('toss');
-      const h = alive(G.heroes).find(h => !h.bald && !(h.inv > 0));
-      if (h) w.hatOff(h, o);
-    },
-
-    // сикс-севен рывком меняет место
-    six(o) { talk(o, 'act', 1); goal(o); o.wait = 0; o.march = 1 },
-
-    // котость идёт к ёлке и роняет её на случайного нашего
-    cat(o) {
-      const { A } = field(), e = G.xmas;
-      o.bt = .2;
-      if (e.t != null) return; // ёлка ещё падает или встаёт
-      const p = at(e.a + 16, e.b + 34);
-      o.trot = 1; o.tx = p.x; o.ty = p.y; o.wait = 0;
-      if (dist(o, p) >= 16 && !(o.stuck > 7)) { o.stuck = (o.stuck || 0) + .2; return }
-      o.bt = AI.boss.cat; o.stuck = o.trot = 0; o.paw = 1.2; o.wait = 1.6;
-      talk(o, 'act', 1);
-      const h = any(alive(G.heroes));
-      if (h) { const d = dist(h, e) || 1; e.vx = (h.x - e.x) / d * w.XH; e.vy = (h.y - e.y) / d * w.XH; e.t = 0; e.hit = 0 }
-    },
-
-    // щелкунчик открывает рот и ловит снежки (см. catchBalls)
-    nut(o) { o.snap = 2.6; o.ate = 0; talk(o, 'act', 1) },
-
-    // главный воздухан дует: снежки его не берут и летят обратно (см. blowBack). Выдохся и сразу кидает сам
-    bigfan(o) { o.blow = 2.2; o.after = 1; talk(o, 'act', 1); w.Sound.play('toss') }
-  };
-
-  function yell(o, dt) {
-    const was = o.yell;
-    o.yell -= dt;
-    if (!(was > .7 && o.yell <= .7)) return;
-    talk(o, 'act', 1); w.shake(.3); w.Sound.play('toss'); w.buzz('medium');
-    for (const h of alive(G.heroes)) if (!(h.inv > 0) && !shelter(h)) { // кто не за стенкой, у того кружится голова
-      h.stun = CFG.dizzy; h.inv = .6; h.charge = 0; h.ouch = .4;
-    }
-  }
-
-  function spit(o) {
-    const { L } = field(), t = any(alive(G.heroes));
-    o.spit = 0;
-    if (t) for (let j = 0; j < 4; j++) { const a = (j - 1.5) * 62 + R(-14, 14); toss(o, t.x + a * L.x, t.y + a * L.y) }
-    o.full = 0;
-  }
-
-  function bossAct(o, dt) {
-    for (const k of ['blow', 'bang', 'paw']) o[k] = Math.max(0, (o[k] || 0) - dt);
-    if (o.yell > 0) yell(o, dt);
-    if (o.spit && !o.blow) spit(o);
-    if (o.after && !o.blow) { o.after = 0; shoot(o, alive(G.heroes)) }
-    o.bt = (o.bt ?? AI.boss.first) - dt;
-    if (o.bt > 0 || !MOVES[o.k]) return;
-    o.bt = AI.boss[o.k];
-    MOVES[o.k](o);
-  }
-
-  // снежок долетел до главного воздухана: сдул или нет
-  function blowBack(o, b) {
-    if (o.k != 'bigfan' || b.gun || Math.random() >= (o.blow > 0 ? AI.gust.blowing : AI.gust.usual)) return false;
-    const t = any(alive(G.heroes)), e = AI.gust.miss;
-    if (!t) return false;
-    toss(o, t.x + R(-e, e), t.y + R(-e, e) * .7);
-    o.arm = 0; o.blow = Math.max(o.blow || 0, .45); // пропеллер заметно крутанулся
-    return true;
-  }
-
-  // пока рот открыт, щелкунчик ловит снежки и плюёт обратно. Три штуки, и он объелся: рот закрыт, можно бить
-  function catchBalls(dt) {
-    for (const o of alive(G.foes)) if (o.k == 'nut') {
-      o.act = Math.max(0, (o.act || 0) - dt);
-      o.snap = o.stun ? 0 : Math.max(0, (o.snap || 0) - dt);
-      if (!o.snap) continue;
-      for (const b of G.balls) if (!b.team && !b.dead && b.p > .5 && dist(b, o) < 46) {
-        b.dead = 1; o.act = .35;
-        if ((o.ate = (o.ate || 0) + 1) > 2) { o.snap = 0; talk(o, 'full', 1) }
-        w.puff(b.x, b.y, b.z, 5); w.thud();
-        const t = any(alive(G.heroes));
-        if (t) { toss(o, t.x + R(-52, 52), t.y + R(-40, 40)); o.arm = 0 }
-      }
-    }
-  }
-
-  return { shelter, rising, safe, unstick, goal, think, catchBalls, blowBack };
+  return { shelter, rising, safe, unstick, goal, think };
 }
