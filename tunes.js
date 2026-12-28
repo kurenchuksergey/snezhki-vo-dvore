@@ -1,4 +1,4 @@
-/* Мелодии уровней: первая для первого, вторая для второго и так далее. В лобби играет первая. Все общественное достояние, кроме двух своих: грустный пингвин и лезгинка сочинены для этой игры.
+/* Мелодии уровней: первая для первого, вторая для второго и так далее. В лобби играет первая. Все общественное достояние, кроме трёх своих: колбасная, грустный пингвин и лезгинка сочинены для этой игры.
    Нота: E5 (ми второй октавы), F#4 (диез), B&4 (бемоль), R (пауза). После двоеточия длительность в четвертях, без него 1.
    beat: сколько четвертей в такте, up: затакт, chords: аккорд на каждый такт, tap: чем отбивать ритм.
    lead: чем играть голос ('organ' орган, без него шкатулка) */
@@ -10,15 +10,18 @@ const TUNES = [
             D4 B4 A4 G4  D4:4  D4 B4 A4 G4  E4:3 E4  E4 C5 B4 A4  D5 D5 D5 D5  E5 D5 C5 A4  G4:2 D5:2`,
     chords: 'G G G G C G A D G G G G C G D G G G G C C D D G G G G C C D D G' },
 
-  { name: 'Канкан', by: 'Ж. Оффенбах, 1858', level: 'Двор у дома', why: 'Беготня и балаган: Батон орёт, все носятся', bpm: 138, beat: 2, tap: 'bells',
-    notes: `C5:2  D5:.5 F5:.5 E5:.5 D5:.5  G5 G5  G5:.5 A5:.5 E5:.5 F5:.5  D5 D5  D5:.5 F5:.5 E5:.5 D5:.5  C5:.5 C6:.5 B5:.5 A5:.5  G5:.5 F5:.5 E5:.5 D5:.5
-            C5:2  D5:.5 F5:.5 E5:.5 D5:.5  G5 G5  G5:.5 A5:.5 E5:.5 F5:.5  D5 D5  D5:.5 F5:.5 E5:.5 D5:.5  C5:.5 G5:.5 D5:.5 E5:.5  C5:2`,
-    chords: 'C G C C G G C G C G C C G G G C' },
+  { name: 'Колбасная', by: 'сочинена для игры', level: 'Двор у дома', why: 'Бодрая бочка и бас, под неё Батон и орёт', bpm: 134, beat: 4, tap: 'disco', volume: .75,
+    notes: `A3:.5 A3 C4:.5 D4 C4  A3:.5 A3 C4:.5 D4 E4  F4:.5 F4 E4:.5 D4 C4  B3:.5 B3 D4:.5 C4 B3
+            E4:.5 A4:.5 R:.5 A4:.5 C5:.5 B4:.5 A4  E4:.5 A4:.5 R:.5 A4:.5 D5:.5 C5:.5 B4  F4:.5 A4:.5 C5:.5 A4:.5 E5:.5 D5:.5 C5  B4:.5 G#4:.5 E4:.5 G#4:.5 B4:2
+            A3:.5 A3 C4:.5 D4 C4  A3:.5 A3 C4:.5 D4 E4  F4:.5 F4 G4:.5 F4 E4  E4:.5 E4 D4:.5 C4 A3
+            C5:.5 C5:.5 E5 C5:.5 C5:.5 A4  D5:.5 D5:.5 F5 D5:.5 D5:.5 B4  E5:.5 D5:.5 C5:.5 B4:.5 C5:.5 B4:.5 G#4  A4:.5 E4:.5 G#4:.5 A4:1.5 R`,
+    chords: 'Am Am F E Am Am F E Am Am F Am Am Dm E Am' },
 
-  { name: 'Грустный пингвин', by: 'сочинена для игры', level: 'Парад снеговиков', why: 'Та же тема, что в сцене с горой. Он идёт, и ему грустно', bpm: 72, beat: 2, tap: '', lead: 'organ', volume: .42,
-    notes: `D4 F4  G4 F4  D4 C4  D4 E4  D4 F4  A4 G4  F4 E4  C#4 D4
-            A4:1.5 G4:.5  F4 D4  G4:1.5 F4:.5  E4 C#4  F4:.5 E4:.5 D4  C4 B&3  A3 C#4  D4:2`,
-    chords: 'Dm B& Gm A Dm B& Gm A Dm B& Gm A Dm Gm A Dm' },
+  { name: 'Грустный пингвин', by: 'сочинена для игры', level: 'Парад снеговиков', why: 'Полный церковный орган в пустом соборе. Начинается с темы сцены с горой и лезет всё выше: он идёт, и его не остановить', bpm: 56, beat: 2, tap: '', lead: 'organ', volume: .27,
+    notes: `C5 E&5  F5 E&5  C5 B&4  C5 D5  C5 E&5  G5 F5  E&5 D5  B4 C5
+            G5:1.5 A&5:.5  C6 A&5  F5:1.5 A&5:.5  B5 D6  E&6:1.5 D6:.5  C6 A&5  G5 B5  C6:2
+            E&6 D6:.5 C6:.5  C6 E&6  F6:1.5 E&6:.5  D6 B5  C6:.5 B5:.5 C6:.5 D6:.5  C6 A&5  G5:.5 A&5:.5 B5:.5 D6:.5  C6:2`,
+    chords: 'Cm A& Fm G Cm A& Fm G Cm A& Fm G Cm A& G Cm Cm A& Fm G Cm Fm G Cm' },
 
   { name: 'Лезгинка для избушки', by: 'сочинена для игры', level: 'Каток', why: 'Там танцует избушка, ей нужна своя', bpm: 210, beat: 3, tap: 'drum', volume: .7,
     notes: `A4:.5 B4:.5 C5:.5 B4:.5 A4:.5 G#4:.5  A4:.5 C5:.5 E5:.5 E5:1 E5:.5  F5:.5 E5:.5 D5:.5 E5:.5 D5:.5 C5:.5  B4:.5 D5:.5 C5:.5 B4:1 E4:.5
@@ -93,14 +96,24 @@ const MusicBox = (() => {
       o.connect(g).connect(out); o.start(t); o.stop(end + .02);
     }
   }
-  // орган: тянет ноту ровно, с чуть расстроенными трубами
-  function pipe(ctx, out, midi, t, len, volume) {
-    const f = 440 * 2 ** ((midi - 69) / 12), g = ctx.createGain(), end = t + len;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(volume, t + .1); g.gain.setValueAtTime(volume, Math.max(t + .1, end - .1)); g.gain.linearRampToValueAtTime(0, end + .25); g.connect(out);
-    for (const [k, a] of [[1, 1], [2, .45], [4, .16], [6, .05]]) {
-      const o = ctx.createOscillator(), e = ctx.createGain(); o.frequency.value = f * k * (1 + k * .0006); e.gain.value = a;
-      o.connect(e).connect(g); o.start(t); o.stop(end + .3);
-    }
+  // орган: одна труба = одна волна с готовыми обертонами, поэтому сотни труб телефону по силам
+  const STOPS = { full: [0, 1, .7, .42, .5, .12, .3, .05, .26, 0, .08, 0, .14], soft: [0, 1, .4, .12, .14], pedal: [0, 1, .55, .3, .2, .1, .08] }, waves = new WeakMap();
+  function pipe(ctx, out, midi, t, len, volume, stop) {
+    if (!waves.has(ctx)) waves.set(ctx, {});
+    const bank = waves.get(ctx), wave = bank[stop] ||= ctx.createPeriodicWave(new Float32Array(STOPS[stop].length), new Float32Array(STOPS[stop]), { disableNormalization: true });
+    const o = ctx.createOscillator(), g = ctx.createGain(), end = t + len, attack = Math.min(.06, len / 3);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(volume, t + attack); g.gain.setValueAtTime(volume, Math.max(t + attack, end - .04)); g.gain.linearRampToValueAtTime(0, end + .12);
+    o.setPeriodicWave(wave); o.frequency.value = 440 * 2 ** ((midi - 69) / 12); o.detune.value = Math.random() * 8 - 4; // трубы чуть расстроены
+    o.connect(g).connect(out); o.start(t); o.stop(end + .15);
+  }
+  // эхо пустого собора: затухающий шум на четыре секунды, верх гаснет раньше низа
+  const halls = new WeakMap();
+  function hall(ctx, out) {
+    if (halls.has(out)) return halls.get(out);
+    const n = ctx.sampleRate * 4 | 0, b = ctx.createBuffer(2, n, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const z = b.getChannelData(c); let y = 0; for (let i = 0; i < n; i++) { const k = i / n; y += (.6 * (1 - k) ** 2 + .05) * (Math.random() * 2 - 1 - y); z[i] = y * (1 - k) ** 2.6 * Math.min(1, i / (ctx.sampleRate * .02)) } }
+    const room = ctx.createGain(), echo = ctx.createConvolver(), wet = ctx.createGain(); echo.buffer = b; wet.gain.value = 1.1;
+    room.connect(out); room.connect(echo).connect(wet).connect(out); halls.set(out, room); return room;
   }
 
   const noise = {}; // бубенец и ладошка по барабану
@@ -120,12 +133,14 @@ const MusicBox = (() => {
   }
 
   function phrase(ctx, out, tune, t) { // t: когда звучит первая доля первого такта, затакт раньше
+    if (tune.lead == 'organ') out = hall(ctx, out);
     const q = 60 / tune.bpm, bars = tune.chords.split(' ');
+    const swell = at => .55 + .45 * Math.min(1, (at - t) / (bars.length * tune.beat * q) * 1.8); // орган нарастает
     let b = -(tune.up || 0);
     for (const n of parse(tune.notes)) {
       const at = t + b * q, len = n.beats * q; b += n.beats;
       if (n.midi == null) continue;
-      if (tune.lead == 'organ') pipe(ctx, out, n.midi, at, len, .42);
+      if (tune.lead == 'organ') for (const [up, v] of [[0, .5], [0, .3], [12, .16], [-12, .3]]) pipe(ctx, out, n.midi + up, at, len, v * swell(at), 'full'); // голос в три октавы
       else pluck(ctx, out, n.midi + 12, at, len, .55);
     }
     bars.forEach((name, i) => {
@@ -135,9 +150,16 @@ const MusicBox = (() => {
         pluck(ctx, out, root, at(0), q, .5, 1); pluck(ctx, out, fifth, at(1.5), q, .35, 1); pluck(ctx, out, third, at(1), q, .14, 1); pluck(ctx, out, third, at(2.5), q, .14, 1);
         [.3, 0, .12, .24, .12, .12].forEach((v, k) => v && tap(ctx, out, 'drum', at(k / 2), v)); return;
       }
-      if (tune.lead == 'organ') { // аккорд тянется, внизу медленный пульс
-        for (const [n, v] of [[root - 12, .3], [root, .2], [fifth, .13], [third, .13]]) pipe(ctx, out, n, at(0), tune.beat * q, v);
-        for (let k = 0; k < tune.beat * 2; k++) pluck(ctx, out, k % 2 ? root + 12 : root, at(k / 2), q, .22, 1);
+      if (tune.lead == 'organ') { // аккорд, низкая педаль и тревожный бег шестнадцатыми наверху
+        const loud = swell(at(0)), long = tune.beat * q;
+        for (const [n, v] of [[root - 12, .42], [root - 24, .3]]) pipe(ctx, out, n, at(0), long, v * loud, 'pedal');
+        for (const n of [root + 12, fifth, third]) pipe(ctx, out, n, at(0), long, .13 * loud, 'full');
+        const run = [root + 24, third + 12, fifth + 12, third + 12];
+        for (let k = 0; k < tune.beat * 4; k++) pipe(ctx, out, run[k % 4], at(k / 4), q / 4, (k % 4 ? .16 : .24) * loud, 'soft');
+        return;
+      }
+      if (tune.tap == 'disco') { // бочка в каждую долю, бас между ними
+        for (let k = 0; k < tune.beat; k++) { tap(ctx, out, 'drum', at(k), .3); tap(ctx, out, 'bells', at(k + .5), .3); pluck(ctx, out, k % 2 ? root + 12 : root, at(k + .5), q * .5, .5, 1); pluck(ctx, out, third, at(k + .5), q * .4, .14, 1); pluck(ctx, out, fifth + 12, at(k + .5), q * .4, .12, 1) }
         return;
       }
       pluck(ctx, out, root, at(0), q, .5, 1);
