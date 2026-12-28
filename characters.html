@@ -105,7 +105,7 @@ const MOODS=[['idle','Спокоен',{}],['angry','Бросает',{wind:.4}],[
 const HERO=[['idle','Спокоен',{}],['angry','Замах',{held:true,charge:.8}],['laugh','Победа',{cheer:1}],['ouch','Получил',{ouch:1}],['dizzy','Кружится',{stun:2}],['fear','Боится',{mood:'fear'}],['sad','Последняя жизнь',{hp:1}],['ko','Выбит',{down:.45}],['bald','Без шапки',{bald:1}],['duck','Присел',{bend:1,duck:1}],['stack','Несёт шапки',{go:1,stack:[{st:'melon',coat:'#12958c',hat:'#ffd23f'},{st:'pom',coat:'#7a4fd0',hat:'#fff'}]}]];
 const MORE={fan:[['act','Дует',{blow:1}]],puff:[['act','Сдулся',{npc:1,flat:1}]],kolb:[['act','Орёт имя',{yell:.4}],['act','Осталось два ломтика',{hp:2,max:5}]],sucker:[['act','Всасывает',{blow:1}]],cat:[['act','Роняет ёлку',{paw:1}]],bigfan:[['act','Дует',{blow:1}]],nut:[['act','Рот открыт',{snap:1}]]};
 MORE.walk=[['walk','Бежит',{go:1}]];
-const POW={queen:'Замораживает всех врагов на 4 секунды',dragon:'Огонь плавит стенки врагов и иглу',ramson:'Враги выходят из укрытий и 5 секунд стоят в очереди за гуталином',capy:'Щит на всю команду',dino:'Топот: минус жизнь всем врагам',robot:'Очередь снежков'};
+const POW={queen:'Замораживает всех врагов на 4 секунды',dragon:'Огонь плавит стенки врагов и иглу',capy:'Щит на всю команду',dino:'Топот: минус жизнь всем врагам',robot:'Очередь снежков'};
 const LOOKS={kid:{skin:'#ffcfae',hair:'#8a4b22',cut:1,eyes:0,brow:0,nose:1,extra:'freckles',hat:'pom'},fast:{skin:'#d99a6c',hair:'#3b2a24',cut:0,eyes:1,brow:1,nose:0,extra:'tooth',hat:'rooster'},big:{skin:'#f6bd95',hair:'#c2452d',cut:0,eyes:2,brow:2,nose:2,extra:'beard',hat:'ushanka'},puff:{hat:'pom'},goose:{hat:'nest'}};
 const out=document.getElementById('out'),sel=document.getElementById('sel');
 const el=(t,p,txt)=>{const e=document.createElement(t);if(txt)e.textContent=txt;p.append(e);return e};
@@ -120,7 +120,7 @@ const mk=fn=>{let r;A.paint(document.createElement('canvas').getContext('2d'),a=
 const enemy=k=>([key,label,st])=>{const o=mk(a=>a.dummy(k)),t=T[k];o.fx=1;o.hp=o.max=Math.max(2,t.hp);o.size=1;if(LOOKS[k])o.look={...LOOKS[k]};Object.assign(o,st);return[key,label,put(o,t.boss||k=='puff'?.92:1.02)]};
 const hero=k=>([key,label,st])=>{const o=mk(a=>a.hero(1,k));Object.assign(o,{npc:1,fx:1,bald:0,size:1},st);return[key,label,put(o,1)]};
 
-const h=group('Наши','Королева, Горыныч и Лев-завхоз стоят лицом, остальные спиной: у них настроение читается по глазу сбоку.');
+const h=group('Наши','Королева и Горыныч стоят лицом, остальные спиной: у них настроение читается по глазу сбоку.');
 for(const k in A.SK){const s=A.SK[k];person(h,k=='red'?'Обычный боец':s.name,s.cost?s.cost.toLocaleString('ru')+' монет. '+(POW[k]||s.pow):'Есть с начала игры',[...HERO,...MORE.walk,...(CAST[k]?[['act','Коронный приём',{act:1}]]:[])].filter(q=>!(CAST[k]&&q[0]=='bald')).map(hero(k)))}
 const cand=group('Кандидаты','В игре их пока нет. Выбирай, кого перенести.');
 for(const k in CAST)if(!A.SK[k]&&!T[k]){const c=CAST[k];person(cand,c.name,c.role,[['idle','Спокоен'],['act',c.act],['laugh','Смеётся'],['ouch','Получил'],['dizzy','Кружится'],['fear','Боится'],['sad','Последняя жизнь'],['ko','Выбит']].map(([m,l])=>[m,l,a=>{a.g.scale(.84,.84);a.el(8,1,20,7,'#cdc4ef');if(m=='ko'){a.g.translate(-24,-8);a.g.rotate(1.25)}c.draw(a,m,snowGame.t)}]))}
