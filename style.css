@@ -142,8 +142,6 @@ figure.new::before{content:"";position:absolute;left:-3px;top:-3px;width:14px;he
 @keyframes unmask{0%,45%{filter:brightness(0) opacity(.4);transform:none}60%{filter:brightness(3);transform:scale(1.35) rotate(-6deg)}100%{filter:none;transform:none}}@keyframes rise{from{opacity:0;transform:translateY(12px)}}
 svg.face{width:27px!important;height:27px!important;stroke:var(--ink);stroke-width:1.8}
 @media(max-width:400px){#hud{gap:6px;padding:10px 8px}#hud div{padding:0 10px 0 7px;gap:5px}#hud b{font-size:18px}}
-#redo{position:relative;flex:none;width:66px;min-height:58px;border-radius:18px;background:#ffd9dc;color:var(--red);display:grid;place-items:center;padding:0}#redo svg{width:46px;height:46px;stroke-width:1.8}#redo img{position:absolute;width:30px;height:30px;left:18px;top:14px}
-#nodes .back{position:absolute;right:-15px;top:-13px;width:32px;height:32px;padding:2px;border-radius:50%;background:#fff;border:2.500px solid var(--red);z-index:2;animation:pulse .8s infinite alternate}
 .caste{margin-bottom:8px}.caste h2{display:flex!important;align-items:center;gap:10px;margin:4px 2px 9px!important;font-size:21px!important}.caste h2::before{content:"";width:16px;height:16px;border-radius:5px;background:var(--k);border:2px solid #fff}
 .caste h2 small{font:700 15px/1 Rubik,sans-serif;opacity:.85}.c1{--k:#b4bfd3}.c2{--k:#3aa0ff}.c3{--k:#a64dff}.c4{--k:#ffb800}
 .caste .hat{position:relative;border-top:5px solid var(--k);box-shadow:0 4px 0 #1d5a7c}
