@@ -511,8 +511,10 @@ function openWiki(){
       :k=='igloo'?row(I.hp,'Прочность',CFG.iglooHp)+'<p class="fav"><img src="'+hatPic('igloo')+'" alt="Шапка: Иглу"></p>':'';
     return'<article class="foe'+(BOSS[k]?' bossy':'')+'"><img src="'+icon(k)+'" alt=""><div><h3>'+name+'</h3><span class="trait">'+trait+'</span><div class="stats">'+st+'</div>'+(k=='penguin'?'<button id="seetrek" class="see">'+I.play+'К горе</button>':'')+'</div></article>'}).join('');if($('seetrek'))$('seetrek').onclick=showTrek;
 }
+// Пасхалка говорит следующую фразу. После первого нажатия остальные договаривает сама, по одной
+function eggTalk(n){const a=LINES.npc[n.id]||[''];n.said=(n.said??-1)+1;n.more=(n.more??a.length)-1;n.pause=6;n.stay=9;const t=a[n.said%a.length],l=Math.max(3,.9+t.length*.062);G.say={o:n,t,l,npc:1};G.talk=l}
 function egg(n){
-  const d=S();n.stay=7;if(!n.seen){n.seen=1;const p=npcAt(n);puff(p.x,p.y,8,10);sfx.land()}{const a=LINES.npc[n.id]||[];n.said=(n.said??-1)+1;G.say={o:n,t:a[n.said%a.length],l:3,npc:1}};G.talk=3;if(n.t-(n.fall??-9)>3)n.fall=n.t;
+  const d=S();if(!n.seen){n.seen=1;const p=npcAt(n);puff(p.x,p.y,8,10);sfx.land()}eggTalk(n);if(n.t-(n.fall??-9)>3)n.fall=n.t;
   if(!d.eg[n.egg]){d.eg[n.egg]=1;const p=npcAt(n);collect(n.gift||any(Object.keys(CHANCE).filter(h=>HATS[h].t==3&&!d.hf.includes(h)))||any(Object.keys(CHANCE).filter(h=>HATS[h].t==3)),p.x,p.y-30,null,1);Save.put()}
 }
 
@@ -659,7 +661,7 @@ function bitsFly(dt){
   for(const b of G.bits){b.l-=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z=Math.max(0,b.z+b.vz*dt);b.vz-=420*dt}
   G.bits=G.bits.filter(b=>b.l>0);
   for(const p of G.pops){p.l-=dt;p.y-=26*dt}G.pops=G.pops.filter(p=>p.l>0);if(G.say&&(G.say.l-=dt)<=0)G.say=null;}
-const npcStep=dt=>{for(const n of G.npcs){n.t+=dt;if(n.seen&&(n.stay-=dt)<=0)n.seen=0;n.out=clamp((n.out||0)+(n.seen?dt*4:-dt*3),0,1)}};
+const npcStep=dt=>{for(const n of G.npcs){n.t+=dt;if(n.seen&&(n.stay-=dt)<=0)n.seen=0;n.out=clamp((n.out||0)+(n.seen?dt*4:-dt*3),0,1);if(n.more>0&&(n.pause-=dt)<=0&&!G.say)n.seen=1,eggTalk(n)}};
 function linger(dt){ // бой кончился, окно с очками открыто: пасхалки всё ещё можно трогать
   G.t+=dt;npcStep(dt);hatsFly(dt);bitsFly(dt)}
 function step(dt){
@@ -1127,16 +1129,6 @@ const steam=(x,y,t,n=4,c='#ffffff')=>{for(let i=0;i<n;i++){const q=(t*.45+i/n)%1
 const tip=(s,X,Y,c=INK)=>{if(mum)return;g.font='700 15px Rubik,sans-serif';g.textAlign='center';const w=g.measureText(s).width+16;rr(X-w/2-1.800,Y-17.800,w+3.600,25.600,9,INK);rr(X-w/2,Y-16,w,22,8,'#fff');poly('#fff',[X-4,Y+5],[X+5,Y+5],[X,Y+12]);g.fillStyle=c;g.fillText(s,X,Y+.500)};
 const low=(f,off)=>({a:()=>A*f,b:()=>-B-off}); // перед полем, ближе к зрителю
 const NPC={
-  court:{...low(-.72,20),room:62,mid:20,top:80,draw(x,y,t){ // снежный царь с семьёй у казана: горячо, ближе не подвинуться
-    const man3=(X,Y,q,k,girl)=>{const w=Math.sin(t*1.600+k)*.05-(X<x?.05:-.05);g.save();el(X+q*.4,Y+1,q*1.050,q*.34,TH.sh);g.translate(X,Y);g.rotate(w);for(const[yy,z]of[[-.72,.95],[-2,.68],[-3.050,.5]]){el(0,yy*q,z*q,z*q,'#c3b9ea');el(-q*.06,yy*q-q*.06,z*q*.93,z*q*.93,'#fff')}
-      const d=X<x?1:-1;el(d*q*.05,-3.150*q,q*.075,q*.1,INK);el(d*q*.3,-3.150*q,q*.075,q*.1,INK);poly('#ff8a3c',[d*q*.15,-3.080*q],[d*q*.75,-2.920*q],[d*q*.15,-2.880*q]);
-      if(girl)rr(-q*.55,-2.620*q,q*1.100,q*.26,2,'#ff7ac0');else rr(-q*.55,-2.620*q,q*1.100,q*.26,2,'#8a5fe0');
-      const c=q*.42,Y0=-3.420*q;poly('#ffc21f',[-c,Y0],[-c*1.150,Y0-c*1.300],[-c*.5,Y0-c*.6],[0,Y0-c*1.600],[c*.5,Y0-c*.6],[c*1.150,Y0-c*1.300],[c,Y0]);el(0,Y0-c*1.600,q*.07,q*.07,'#e0313c');
-      const hot=(t*.5+k*.37)%1;g.globalAlpha=1-hot;el(d*q*.62,-3.200*q+hot*q*1.600,q*.07,q*.12,'#7cc7f2');g.globalAlpha=1;g.restore()};
-    man3(x-44,y-6,14,0);man3(x+42,y-7,12.500,1,1);
-    el(x+4,y+3,26,8,TH.sh);for(let i=0;i<4;i++)line(4,'#8a5a3c',[x-13+i*8,y+3],[x-7+i*5,y-3]);for(let i=0;i<5;i++){const h=8+Math.sin(t*9+i*2)*3;poly(i%2?'#ffc21f':'#ff8a3c',[x-13+i*6,y],[x-10+i*6,y-h],[x-6+i*6,y])}
-    g.fillStyle=INK;g.beginPath();g.ellipse(x,y-17,22,16,0,0,Math.PI);g.fill();el(x,y-17,22,6.500,'#4a3f78');el(x,y-18,19,5.200,'#ffb84a');for(const[a,b,c]of[[-11,-18,'#ff8a3c'],[-4,-20,'#8c4a2f'],[3,-17,'#ff8a3c'],[9,-19,'#8c4a2f'],[-7,-16,'#fff3c9'],[13,-17,'#fff3c9']])el(x+a,y+b,2.400,1.600,c);el(x,y-20,3,2.300,'#f3efe2');steam(x-6,y-24,t,4);steam(x+9,y-24,t+1,4);
-    man3(x-27,y+13,7.500,2);man3(x+25,y+14,7,3,1);man3(x+44,y+11,6,4)}},
   tiger:{...low(-.78,22),gift:'monomakh',room:62,mid:24,top:76,draw(x,y,t){ // тигр в проруби жалуется овчарке
     const P=(c,f)=>{g.fillStyle=c;g.beginPath();f();g.closePath();g.fill()};
     { // прорубь и тигр
@@ -1213,7 +1205,6 @@ const NPC={
     el(-9,-60,4.500,4.500,C);el(10,-60,4.500,4.500,C);el(0,-51,13.500,12,C);el(-5,-47,7,5.200,'#c79a63');el(-9,-49.500,2.600,2,INK);arc(-6,-46,3.200,.2,2.400,1.500,INK);eyes('idle',[-8,1],-54,1.600,INK,0,'#4a2f20');line(2,'#fff',[-2,-44],[-7,-41]);
     g.fillStyle='#2f6fd6';g.beginPath();g.ellipse(2,-61,14,6.500,-.16,0,TAU);g.fill();rr(-11,-60.500,23,3.600,1.500,'#1f4da3');el(-6,-60,2.200,2.200,'#ffc21f');g.restore();hare(x-62,y+22,1,0,'#e9e4f2','#cfc6e2')}},
   everest:{...low(-.8,14),room:46,draw(x,y,t){poly('#8fa3cf',[x-34,y+2],[x+4,y-62],[x+22,y-40],[x+42,y+2]);poly('#7387b5',[x+4,y-62],[x+22,y-40],[x+42,y+2],[x+10,y+2]);poly('#fff',[x+4,y-62],[x-9,y-40],[x-1,y-45],[x+5,y-37],[x+12,y-45],[x+20,y-39]);folk(x-6,y+6,{coat:'#ff7ac0',dark:'#c94d90',hat:'#fff',lift:-2.500,mood:'laugh'});line(2,INK,[x-22,y-42],[x-31,y-56]);rr(x-37,y-66,8,13,2,INK);if(t%4<.18){g.globalAlpha=.8;el(x-33,y-60,24,24,'#fff');g.globalAlpha=1}}},
-  shawarma:{...low(-.8,18),room:50,top:84,draw(x,y,t){el(x+4,y+4,34,10,TH.sh);prism(g,x-10,y,44,30,34,'#fff','#ffb84a','#c97a1a');rr(x-24,y-30,26,14,2,'#5b3b2a');for(let i=0;i<5;i++)poly(i%2?'#fff':'#e0313c',[x-30+i*9,y-46],[x-21+i*9,y-46],[x-19+i*9,y-34],[x-29+i*9,y-34]);g.save();g.translate(x-11,y-18);const w=Math.sin(t*3);for(let i=0;i<4;i++)el(w,-10+i*3.500,5.500-i*.7,2.200,i%2?'#a9592b':'#c97a45');g.restore();steam(x-10,y-50,t,3);folk(x+26,y+6,{size:.9,coat:'#5b93d6',dark:'#3b6aa6',hatless:1,mood:'sad'});folk(x+46,y+13,{size:.9,coat:'#7a4fd0',dark:'#5533a3',mood:t%6<3?'idle':'angry'})}},
   skeleton:{...low(-.85,14),draw(x,y,t){const k=Math.abs(Math.sin(t*5));el(x+5,y+1,16,6,TH.sh);const B='#f3efe2';line(3,B,[x-4,y],[x-3,y-13]);line(3,B,[x+4,y],[x+3,y-13]);rr(x-6,y-16,12,4,2,B);line(3,B,[x,y-15],[x,y-31]);for(let i=0;i<3;i++)line(2.200,B,[x-7,y-20-i*4],[x+7,y-20-i*4]);el(x,y-41,9.500,9,B);rr(x-5.500,y-36,11,6,2,B);el(x-3.500,y-41,2.600,3,INK);el(x+3.500,y-41,2.600,3,INK);for(let i=0;i<3;i++)line(1,INK,[x-3+i*3,y-33],[x-3+i*3,y-30.500]);el(x-17,y-20,11,13,'#6b4329');el(x-18,y-21,10,12,'#a9713f');el(x-18,y-21,3,3.600,'#ffc21f');line(3,B,[x+7,y-28],[x+13,y-22],[x+4-k*8,y-24]);line(4,'#8a5a3c',[x+6-k*8,y-26],[x-4-k*4,y-34+k*8]);if(k>.93)for(let i=0;i<3;i++)line(2,'#ffc21f',[x-31-i,y-30+i*9],[x-37-i*2,y-33+i*11])}},
   normal:{...low(-.8,20),room:52,mid:12,top:46,draw(x,y,t){ // морж лежит пузом на льду, и всё у него хорошо
     el(x,y+5,46,14,TH.edge);el(x,y+4,42,11.500,'#bfe0f0');line(1.500,'#fff',[x-24,y+9],[x-6,y+11]);const b=Math.sin(t*1.600)*.8,B='#94705f',D='#6e5146',S='#c9a48f';
@@ -1250,7 +1241,6 @@ const NPC={
     poly(INK,[-36,-37],[0,-72],[36,-37]);poly('#8a5430',[-32,-39],[0,-69],[32,-39]);poly('#fff',[-34,-40],[0,-71],[34,-40],[24,-43],[17,-38],[8,-45],[-2,-39],[-11,-45],[-19,-39],[-26,-43]);
     arm(-dir>0?-1:1,1);g.restore();
     for(let i=0;i<3;i++){const q=(t*.7+i/3)%1;g.globalAlpha=(1-q)*.8;el(x+14+q*8,Y-76-q*18,3+q*4,3+q*4,'#fff')}g.globalAlpha=1;}},
-  grill:{...low(.4,20),room:44,draw(x,y,t){folk(x,y,{bare:1,hatless:1,coat:'#fff',dark:'#d9dcec',hat:'#fff',lift:-1.1+Math.sin(t*3)*.18,mood:'idle',look:{skin:'#f6bd95',hair:'#3b2a24',cut:0,eyes:2,brow:2,nose:2,extra:'stache',hat:0}});el(x-28,y+2,20,6,TH.sh);line(2.5,INK,[x-38,y],[x-36,y-13]);line(2.5,INK,[x-18,y],[x-20,y-13]);rr(x-42,y-20,28,8,2,'#3a2f63');for(let i=0;i<4;i++){el(x-38+i*7,y-20,2,1.4+Math.sin(t*9+i),'#ff8a3c')}for(let i=0;i<3;i++){line(1.6,'#8d93ad',[x-40+i*9,y-19],[x-36+i*9,y-28]);el(x-37+i*9,y-25,3,2.4,'#8c4a2f')}steam(x-29,y-28,t,5,'#c9bcd6')}},
   cat:{...low(.42,18),mid:14,top:44,room:46,draw(x,y,t){el(x-18,y+3,34,8,TH.sh);g.save();g.translate(x-46,y-6);g.rotate(1.5);for(let i=0;i<3;i++){g.fillStyle=i%2?'#1c5a50':'#1d6b5f';g.beginPath();g.moveTo(0,-54+i*14);g.lineTo(9+i*4,-34+i*14);g.lineTo(-9-i*4,-34+i*14);g.fill()}for(const[a,b,c]of[[-4,-34,'#e0313c'],[5,-26,'#ffd23f'],[-6,-16,'#7a4fd0'],[7,-12,'#e0313c']])el(a,b,2.6,2.6,c);el(0,-55,3.5,3.5,'#ffd23f');g.restore();
     el(x-4,y+6,3.4,3.4,'#e0313c');el(x+36,y+5,3,3,'#ffd23f');const w=Math.sin(t*2)*6;line(4,'#ff9f4a',[x+27,y-4],[x+36,y-10],[x+34+w*.5,y-20]);el(x+18,y-8,11,9.5,'#ff9f4a');el(x+13,y-22,8.500,7.500,'#ff9f4a');for(const d of[-1,1]){g.fillStyle='#ff9f4a';g.beginPath();g.moveTo(x+13+d*7.500,y-24);g.lineTo(x+13+d*7,y-34);g.lineTo(x+13+d*1.5,y-28);g.fill()}const bl=t%4<.15?.2:1,lk=Math.sin(t*.8)*1.2;for(const d of[-3,3]){el(x+13+d,y-22.5,2.2,2.5*bl,'#fff');el(x+13+d+lk*.6,y-22.3,1,1.7*bl,INK)}el(x+13,y-19,1.2,.9,'#d9553f');line(1.5,'#d97b2b',[x+16,y-16],[x+22,y-13])}},
   kids67:{...low(.3,20),gift:'six',room:42,draw(x,y,t){const b=Math.sin(t*5)*.7,k={size:.92,hatless:1,mood:'laugh'};folk(x-17,y,{...k,num:'6',coat:'#e0506a',dark:'#a93450',lift:-1.5+b,look:{skin:'#ffcfae',hair:'#e3a548',cut:1,eyes:0,brow:0,nose:0,extra:'',hat:0}});folk(x+17,y+3,{...k,num:'7',coat:'#2f8fd6',dark:'#1f66a3',lift:-1.5-b,look:{skin:'#d99a6c',hair:'#3b2a24',cut:0,eyes:0,brow:0,nose:0,extra:'',hat:0}})}},
@@ -1278,7 +1268,7 @@ const NPC={
 };
 const npcPics={};
 function npcPic(k){if(npcPics[k])return npcPics[k];const c=document.createElement('canvas'),keep=[g,TH];c.width=c.height=192;g=c.getContext('2d');TH=THEMES.day;g.scale(3,3);const q=Math.min(.8,55/(NPC[k].top||66));g.translate(32,57);g.scale(q,q);
-  NPC[k].draw({everest:4,court:12,tiger:2,cook:3,cat:14,shawarma:-10,grill:14,sweeper:16,courier:4}[k]||0,0,k=='ufo'?3.6:k=='hut'?1.1:4.3);[g,TH]=keep;return npcPics[k]=c.toDataURL()}
+  NPC[k].draw({everest:4,tiger:2,cook:3,cat:14,sweeper:16,courier:4}[k]||0,0,k=='ufo'?3.6:k=='hut'?1.1:4.3);[g,TH]=keep;return npcPics[k]=c.toDataURL()}
 const makeNpc=k=>({...NPC[k],id:k});
 /* Где стоит пасхалка. Вся на виду, но в стороне: в верхней части экрана (лес, дом, половина соперника), мелкая и чуть заслонённая.
    Ниже встаёт окно с очками, поэтому туда не ставим: трогать их можно и после боя. */
@@ -1522,7 +1512,7 @@ addEventListener('keydown',e=>{if(e.code=='Space'&&G.mode=='play'){e.preventDefa
 addEventListener('resize',()=>{layout();LB.bg=null});
 
 /* ---------- Запуск ---------- */
-G.api={refreshCard,ticket,found,progress,hurt,roster,ready,health,healCost,heal,hire,openShop,CFG,LINES,step,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB,K,showTrek,openTalon,host,scene:()=>scenery}; // для тестов
+G.api={refreshCard,ticket,found,progress,hurt,roster,ready,health,healCost,heal,hire,openShop,CFG,LINES,step,linger,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB,K,showTrek,openTalon,host,scene:()=>scenery}; // для тестов
 // рисует кого угодно на чужом холсте: этим пользуется characters.html
 G.api.paint=(ctx,fn)=>{const keep=[g,TH];g=ctx;TH=THEMES.day;try{fn({...TOOLS(),depth,trek,clerk,peng,man,hero,dummy,face,igloo,depth})}finally{[g,TH]=keep}};
 Object.assign(G.api,{WIKI,NPC,CFG,icon});
