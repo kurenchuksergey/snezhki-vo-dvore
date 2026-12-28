@@ -106,6 +106,7 @@ dt{color:#5d5480}dd{margin:0}dd span{display:block}dd span+span{margin-top:3px}
 <script src="ai.js"></script>
 <script src="bosses.js"></script>
 <script src="art.js"></script>
+<script src="scenes.js"></script>
 <script src="game.js"></script>
 <script>
 {
@@ -145,8 +146,8 @@ const foes=(boss,title,intro)=>{const s=group(title,intro);for(const k of Object
 foes(false,'Враги','Кроме своих фраз, все они говорят общие, список под последним врагом.');
 {const w=el('article',out.lastElementChild);w.className='who';el('h3',w,'Общие фразы врагов');talk('any')}
 foes(true,'Боссы','По порядку уровней.');
-{const w=[...document.querySelectorAll('.who')].find(x=>x.querySelector('h3').textContent==A.WIKI.penguin[0]),f=document.createElement('figure'),c=el('canvas',f);w.querySelector('.grid').before(f);f.className='wide';f.dataset.k='npc';c.width=1080;c.height=720;c.setAttribute('role','img');c.setAttribute('aria-label','Пингвин идёт к горе');el('figcaption',f,'Сцена после победы над ним: идёт к горе');
-c._i=cells.push({f,c,x:c.getContext('2d'),wide:1,draw:a=>{a.g.setTransform(2,0,0,2,0,0);a.trek(540,360,snowGame.t%13)},on:false})-1}
+for(const k in SCENES){const S=SCENES[k],w=[...document.querySelectorAll('.who')].find(x=>x.querySelector('h3').textContent==A.WIKI[k][0]),f=document.createElement('figure'),c=el('canvas',f);w.querySelector('.grid').before(f);f.className='wide';f.dataset.k='npc';c.width=1080;c.height=720;c.setAttribute('role','img');c.setAttribute('aria-label',S.alt);el('figcaption',f,'Заставка после победы: '+S.alt);
+c._i=cells.push({f,c,x:c.getContext('2d'),wide:1,draw:a=>{a.g.setTransform(2,0,0,2,0,0);S.film(a,540,360,snowGame.t%S.sec)},on:false})-1}
 const N=group('На фоне','В них не целятся, но их можно задеть. Настроение у них одно.');
 const names={tiger:'Тигр и собачка',kolobok:'Колобок против паука',schneine:'Голубь с района',everest:'Эверест',skeleton:'Скелет',normal:'Морж на льду',owl:'Сова на скакалке',dab:'Снеговик',hut:'Избушка танцует лезгинку',cat:'Кот',cook:'Повариха',ufo:'НЛО'};
 for(const k in A.NPC)say[names[k]||k]=k;

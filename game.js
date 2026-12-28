@@ -328,7 +328,7 @@ function win(){
   const d=S(),n=rate(),i=G.wave-1,last=G.wave==LEVELS.length;
   d.st[i]=Math.max(d.st[i]||0,n);d.lv=Math.max(d.lv,Math.min(LEVELS.length,G.wave+1));pick=Math.min(LEVELS.length,G.wave+1);Save.put();G.mode='shop';$('ults').hidden=true;drop();
   card((G.newBoss?'<div class="reveal"><img src="'+icon(G.newBoss)+'" alt=""><h2>'+BOSS[G.newBoss]+'</h2></div>':'')+'<div class="sum">'+stars(n)+report()+'</div><div id="care"></div>'+lootBox(),last?['map','На карту']:['play','Следующий уровень'],last?()=>travel(0,openMap):()=>travel(0,()=>startLevel(G.wave+1)),last?null:['map','На карту'],()=>travel(0,openMap),1);
-  careBar();if(kinds(level()).includes('penguin'))showTrek(); // каждый раз, и при повторной победе тоже
+  careBar();{const k=kinds(level()).find(k=>SCENES[k]);if(k)showScene(k)} // каждый раз, и при повторной победе тоже
 }
 // проиграл: все на носилках, шапки остались на поле. Одного лечим бесплатно, остальных за монеты
 function careBar(){ // кнопка лечения в окне итогов
@@ -468,11 +468,12 @@ function trek(w,h,t){
   if(t>9.400)word('But why?',w/2,h*.8,u*.085,Math.min((t-9.400)*1.500,(T-t)*3));
   g.fillStyle='#fff';for(let i=0;i<40;i++){const v=12+i%5*7;g.beginPath();g.arc((i*97+t*v*1.500)%(w+20)-10,(i*53+t*v)%h,1+i%3*.8,0,TAU);g.fill()}
 }
-function showTrek(){
-  const c=document.createElement('canvas'),b=document.createElement('button');b.id='trek';b.setAttribute('aria-label','Пингвин идёт к горе. Нажми, чтобы закрыть');b.append(c);document.body.append(b);
-  const t0=performance.now(),hush=Sound.trek(),end=()=>{hush();b.remove()};b.onclick=end;
-  (function f(n){if(!b.isConnected)return;const d=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight,t=(n-t0)/1000;if(t>12.900)return end();if(c.width!=w*d||c.height!=h*d){c.width=w*d;c.height=h*d}
-    const keep=[g,TH];g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);trek(w,h,Math.max(0,t));[g,TH]=keep;requestAnimationFrame(f)})(t0);
+// заставка босса k: рисунки и мелодии в scenes.js. Закрывается нажатием
+function showScene(k){
+  const S=SCENES[k],c=document.createElement('canvas'),b=document.createElement('button');$('trek')?.remove();b.id='trek';b.dataset.scene=k;b.setAttribute('aria-label',S.alt+'. Нажми, чтобы закрыть');b.append(c);document.body.append(b);
+  const t0=performance.now(),hush=S.tune?Sound.film(S.tune,S.sec):Sound.trek(),end=()=>{hush();b.remove()};b.onclick=end;
+  (function f(n){if(!b.isConnected)return hush();const d=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight,t=(n-t0)/1000;if(t>S.sec)return end();if(c.width!=(w*d|0)||c.height!=(h*d|0)){c.width=w*d;c.height=h*d}
+    const was=G.t;G.t=Math.max(0,t);G.api.paint(c.getContext('2d'),a=>{a.g.setTransform(d,0,0,d,0,0);S.film(a,w,h,Math.max(0,t))});G.t=was;requestAnimationFrame(f)})(t0);
 }
 // Окно №1: кот-чиновник выдаёт талон на расстрел (снежками). Монеты за явку раз в день
 const NEED=['шапку и варежки','справку от бабушки','горячий чай в термосе','сменные валенки','хорошее настроение','мандарин, две штуки','паспорт снеговика'];
@@ -512,7 +513,7 @@ function openWiki(){
     if(!seen)return'<article class="foe dark'+(BOSS[k]?' bossy':'')+'"><img src="'+icon(k)+'" alt="Ещё не встречался"><div><h3>?</h3><span class="lv">'+I.lock+firstSeen(k)+'</span></div></article>';
     const st=t?row(I.hp,'Жизни',t.hp)+row(I.bolt,'Скорость',five(t.speed,[28,40,60,100]),5)+row(I.aim,'Меткость',five(-t.aim,[-2,-1.5,-1.1,-.75]),5)+(FAV[k]?'<p class="fav"><img src="'+hatPic(FAV[k])+'" alt="Любимая шапка: '+HATS[FAV[k]].n+'"></p>':'')
       :k=='igloo'?row(I.hp,'Прочность',CFG.iglooHp)+'<p class="fav"><img src="'+hatPic('igloo')+'" alt="Шапка: Иглу"></p>':'';
-    return'<article class="foe'+(BOSS[k]?' bossy':'')+'"><img src="'+icon(k)+'" alt=""><div><h3>'+name+'</h3><span class="trait">'+trait+'</span><div class="stats">'+st+'</div>'+(k=='penguin'?'<button id="seetrek" class="see">'+I.play+'К горе</button>':'')+'</div></article>'}).join('');if($('seetrek'))$('seetrek').onclick=showTrek;
+    return'<article class="foe'+(BOSS[k]?' bossy':'')+'"><img src="'+icon(k)+'" alt=""><div><h3>'+name+'</h3><span class="trait">'+trait+'</span><div class="stats">'+st+'</div>'+(SCENES[k]?'<button data-film="'+k+'" class="see">'+I.play+'Заставка</button>':'')+'</div></article>'}).join('');for(const b of $('wlist').querySelectorAll('[data-film]'))b.onclick=()=>showScene(b.dataset.film);
 }
 // Пасхалка говорит следующую фразу. После первого нажатия остальные договаривает сама, по одной
 function eggTalk(n){const a=LINES.npc[n.id]||[''];n.said=(n.said??-1)+1;n.more=(n.more??a.length)-1;n.pause=6;n.stay=9;const t=a[n.said%a.length],l=Math.max(3,.9+t.length*.062);G.say={o:n,t,l,npc:1};G.talk=l}
@@ -1490,9 +1491,9 @@ addEventListener('keydown',e=>{if(e.code=='Space'&&G.mode=='play'){e.preventDefa
 addEventListener('resize',()=>{layout();LB.bg=null});
 
 /* ---------- Запуск ---------- */
-G.api={iglooWait,refreshCard,ticket,found,progress,hurt,roster,ready,health,healCost,heal,hire,openShop,CFG,LINES,step,linger,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB,K,showTrek,openTalon,host,scene:()=>scenery}; // для тестов
+G.api={iglooWait,refreshCard,ticket,found,progress,hurt,roster,ready,health,healCost,heal,hire,openShop,CFG,LINES,step,linger,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB,K,showScene,openTalon,host,scene:()=>scenery}; // для тестов
 // рисует кого угодно на чужом холсте: этим пользуется characters.html
-G.api.paint=(ctx,fn)=>{const keep=[g,TH];g=ctx;TH=THEMES.day;try{fn({...TOOLS(),depth,trek,clerk,peng,man,hero,dummy,face,igloo,depth})}finally{[g,TH]=keep}};
+G.api.paint=(ctx,fn)=>{const keep=[g,TH];g=ctx;TH=THEMES.day;try{fn({...TOOLS(),shade:c=>{TH={...TH,sh:c}},depth,trek,clerk,peng,man,hero,dummy,face,igloo,depth})}finally{[g,TH]=keep}};
 Object.assign(G.api,{WIKI,NPC,CFG,icon});
 let last=0;
 function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;requestAnimationFrame(loop); // сначала заказываем следующий кадр: ошибка в одном не остановит игру

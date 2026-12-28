@@ -60,6 +60,12 @@ const Sound=(()=>{
       const n=ac.sampleRate*3,buf=ac.createBuffer(1,n,ac.sampleRate),z=buf.getChannelData(0);for(let i=0;i<n;i++)z[i]=Math.random()*2-1;
       const w=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),lfo=ac.createOscillator(),deep=ac.createGain();w.buffer=buf;w.loop=true;f.type='bandpass';f.frequency.value=520;f.Q.value=1.4;g.gain.value=.35;lfo.frequency.value=.21;deep.gain.value=260;lfo.connect(deep).connect(f.frequency);w.connect(f).connect(g).connect(out);w.start();lfo.start();w.stop(t0+13);lfo.stop(t0+13);
       return()=>{out.gain.cancelScheduledValues(ac.currentTime);out.gain.setTargetAtTime(0,ac.currentTime,.08);setTimeout(()=>out.disconnect(),500);vol()}},
+    // мелодия заставки: играет один раз, фоновая ждёт. Возвращает функцию «замолчать»
+    film(tune,sec){
+      if(mute||!ac||ac.state!='running')return()=>{};
+      const out=ac.createGain(),t0=ac.currentTime+.1;out.gain.value=LEVEL*(tune.volume||1);out.gain.setValueAtTime(out.gain.value,t0+sec-1);out.gain.linearRampToValueAtTime(0,t0+sec);out.connect(ac.destination);
+      if(mus)mus.gain.setTargetAtTime(0,ac.currentTime,.1);MusicBox.phrase(ac,out,tune,t0);let done=0;
+      return()=>{if(done++)return;out.gain.cancelScheduledValues(ac.currentTime);out.gain.setTargetAtTime(0,ac.currentTime,.08);setTimeout(()=>out.disconnect(),500);vol()}},
     win(){play('b1');play('b2',.13);play('b3',.26)},buy(){play('b2');play('b3',.07)}
   };
 })();
