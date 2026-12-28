@@ -212,3 +212,4 @@ figure{border-top:4px solid #b4bfd3}figure.t2{border-color:#3aa0ff}figure.t3{bor
 #total{display:grid;gap:5px;width:100%;max-width:560px;margin:auto;padding:0 12px 10px;color:#fff;font-weight:700;font-size:15px;text-align:center}
 #towiki{align-content:center;gap:4px}#towiki svg{width:36px!important;height:36px!important}#towiki .meter{width:46px;height:8px;background:#cfc7ea}#towiki .meter i{min-width:8px;background:#12958c}
 .hat{container-type:inline-size;min-width:0}.hat h3,.hat q{width:100%}.hat q{font-size:clamp(9px,calc(100cqw / var(--n) / .66),13px)!important}
+.caste .blank{min-height:150px;background:#a9b7c4;border-top-color:#94a4b3}

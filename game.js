@@ -405,8 +405,9 @@ function tab(id){
   const[n,all]=progress();$('total').innerHTML='<span>Открыто '+n+' из '+all+'</span>'+meter();
   $('wlist').scrollTop=0;PAGES[id]();$('wiki').hidden=false;
 }
-function eggPage(){
-  const d=S();$('wlist').innerHTML='<section class="caste c5"><div class="album">'+EGGS.map(([k,l,i])=>{const t=LINES.npc[k][0];return'<article class="hat'+(d.eg[i]?'':' dark')+'"><img src="'+npcPic(k)+'" alt="">'+(d.eg[i]?'<q '+fit(t)+'>'+t+'</q>':'<span class="lv">'+I.flag+(l+1)+'</span>')+'</article>'}).join('')+'</div></section>';
+function eggPage(){ // ненайденные не выдаём: только пустые блоки, чтобы было видно сколько осталось
+  const got=EGGS.filter(e=>S().eg[e[2]]),card=([k])=>{const t=LINES.npc[k][0];return'<article class="hat"><img src="'+npcPic(k)+'" alt=""><q '+fit(t)+'>'+t+'</q></article>'};
+  $('wlist').innerHTML='<section class="caste c5"><div class="album">'+got.map(card).join('')+'<article class="hat blank" aria-label="Не найдена"></article>'.repeat(EGGS.length-got.length)+'</div></section>';
 }
 // Поход к горе: сцена после победы над пингвином, её же можно пересмотреть в коллекции
 function peng(x,y,q,t,front,walk=1){const w=Math.sin(t*8)*walk;g.save();el(x+q*8,y,q*15,q*4.500,'#9aa7d6');g.translate(x,y);g.rotate(w*.085);g.scale(q,q);
