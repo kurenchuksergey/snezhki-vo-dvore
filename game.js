@@ -1163,12 +1163,31 @@ const NPC={
     rr(H[0]-9,H[1]-6,8,4.600,1.500,INK);rr(H[0]-.5,H[1]-6,6,4.600,1.500,INK);line(1.600,INK,[H[0]-9,H[1]-5],[H[0]+8,H[1]-5]);line(1,'#fff',[H[0]-7.500,H[1]-5],[H[0]-5.500,H[1]-3.500]);
     for(let i=0;i<7;i++)el(x-15+i*3+0,Y-20+Math.sin(i/6*Math.PI)*6,2,2,i%2?'#ffc21f':'#e09a00');el(x-6,Y-12,4,4,'#ffc21f');
     if(w>=0)tip(W1[w],x-12,Y-60-h)}},
-  phone:{...low(-.76,20),say:'Абонент в сугробе',room:46,mid:20,top:84,draw(x,y,t,n){ // звонит и звонит, пока не тронешь
-    const up=n?.fall!=null&&t-n.fall<3.500,ring=!up&&t%3<1.900,j=ring?Math.sin(t*60)*2:0,C='#e0313c',D='#a91f33';el(x+4,y+3,27,8,TH.sh);g.save();g.translate(x+j,y-(ring?Math.abs(Math.sin(t*20))*2:0));
-    poly(D,[-24,2],[24,2],[17,-22],[-17,-22]);poly(C,[-22,-1],[22,-1],[15.500,-24],[-15.500,-24]);el(0,-10,10.500,8.500,'#fff3dc');for(let i=0;i<9;i++){const a=i*TAU/9;el(Math.cos(a)*7.300,-10+Math.sin(a)*5.800,1.500,1.300,INK)}el(0,-10,3,2.500,C);rr(-13,-28,4,6,1,D);rr(9,-28,4,6,1,D);
-    const hy=up?-52:-30-(ring?Math.abs(Math.sin(t*24))*4:0);g.save();g.translate(up?4:0,hy);g.rotate(up?-.5+Math.sin(t*3)*.08:ring?Math.sin(t*50)*.05:0);line(8,INK,[-15,1],[-9,-4],[9,-4],[15,1]);rr(-21,-1,12,8,3,INK);rr(9,-1,12,8,3,INK);g.restore();if(up){g.strokeStyle=INK;g.lineWidth=2;g.beginPath();g.moveTo(17,-46);for(let i=1;i<9;i++)g.lineTo(20+(i%2?4:-4),-46+i*5);g.stroke()}g.restore();
-    if(ring)for(const d of[-1,1])for(let i=0;i<2;i++)arc(x,y-26,30+i*8,d<0?Math.PI-.4:-.4,d<0?Math.PI+.4:.4,2.600,'#ffc21f');
-    if(up)tip('Алло? Кто это?',x+2,y-74);else if(ring)tip('Дзы-ы-ынь!',x+2,y-58)}},
+  phone:{...low(-.7,22),say:'Де-е-етка, трубочку!',room:64,mid:24,top:88,draw(x,y,t,n){ // енот поёт с дивана в телефон, а детка в коляске трубку не берёт
+    const T=n?.fall!=null?t-n.fall:99,up=T>3.200&&T<7,c=T<3.200?0:t%5,ring=!up&&c<3.4,sw=Math.sin(t*(up?9:4.2)),X=x-27,Z=x+38,F='#8d93a8',D='#565c76',L0='#e9edf7';
+    // диван с торшером: домашняя обстановка посреди сугробов
+    el(X+4,y+3,37,9,TH.sh);line(2.600,'#6b4330',[X-34,y],[X-34,y-54]);poly('#ffd76a',[X-43,y-50],[X-25,y-50],[X-29,y-66],[X-39,y-66]);rr(X-29,y-38,58,30,8,'#a93450');rr(X-26,y-35,25,20,5,'#c9485f');rr(X+1,y-35,25,20,5,'#c9485f');rr(X-29,y-17,58,14,5,'#e0506a');rr(X-34,y-26,11,24,5,'#c9485f');rr(X+23,y-26,11,24,5,'#c9485f');for(const d of[-1,1])rr(X+d*25-2.500,y-3,5,5,1,'#6b4330');
+    // енот развалился, глаза закрыты, рука водит в такт
+    g.save();g.translate(X,y-13-(up?Math.abs(sw)*4:0));g.rotate(sw*.07);
+    g.save();g.translate(-13,-1);g.rotate(-.9+sw*.12);for(let k=0;k<4;k++)el(-4-k*5,0,5.500,5.500-k*.4,k%2?D:F);g.restore();
+    for(const d of[-1,1]){line(7,D,[d*5,-1],[d*8+2,9]);el(d*8+4,11,5,3.400,'#fff')}rr(-11,-20,22,22,8,'#ffc21f');rr(-11,-9,22,4,0,'#fff');
+    line(6,'#e8a52a',[9,-15],[17,-26]);el(17.500,-27,3.600,3.600,D);
+    const a=up?[-20,-34]:[-20,-19-sw*7];line(6,'#ffc21f',[-9,-15],a);el(a[0],a[1],3.600,3.600,D);
+    for(const d of[-1,1]){el(d*10,-42,4.800,5,D);el(d*10,-41.500,2.500,2.800,'#f3b6c2')}el(0,-31,14,12,F);el(0,-28,10,8,L0);for(const d of[-1,1]){g.save();g.translate(d*6,-32);g.rotate(d*.35);el(0,0,5.600,3.900,D);g.restore();line(2,L0,[d*3,-38.500],[d*11,-36]);arc(d*5.600,-31,2.400,up?3.300:.15,up?6.100:3,1.700,'#fff')}
+    el(0,-28,2.400,1.700,INK);if(ring||up)el(0,-23,3.200,2.200+Math.abs(Math.sin(t*8))*2,'#5a1626');else line(1.800,INK,[-3,-23],[3,-23]);
+    g.save();g.translate(15,-31);g.rotate(.2);rr(-3.200,-8,6.400,14,1.600,INK);rr(-3.800,-5.500,1.600,3,.6,'#7dff9a');g.restore();g.restore();
+    // ноты летят к коляске
+    if(ring||up)for(let k=0;k<3;k++){const q=(t*.55+k/3)%1,nx=X+22+q*34,ny=y-54-Math.sin(q*Math.PI)*12+k*2;g.globalAlpha=Math.sin(q*Math.PI);if(up)heart(nx,ny,.6,'#e0313c');else{el(nx,ny,3,2.300,INK);line(1.700,INK,[nx+2.500,ny],[nx+2.500,ny-9],[nx+6.500,ny-7])}}g.globalAlpha=1;
+    // детка: цыплёнок в чепчике, с соской
+    el(Z+3,y+3,23,7,TH.sh);for(const d of[-1,1]){el(Z+d*11,y-3,5.500,5.500,INK);el(Z+d*11,y-3,2.500,2.500,'#fff')}line(2.400,'#5d688f',[Z+14,y-20],[Z+25,y-33],[Z+29,y-32]);
+    const by=y-29+(up?-Math.abs(sw)*3:0),no=ring?Math.sin(t*3)*1.200:0;el(Z-1+no*.4,by,11.500,11.500,'#fff');el(Z-3+no,by+1,9,9,'#ffd23f');for(const d of[-1,1])el(Z-3+no+d*9.500,by-6,2.600,2.600,'#ff7ac0');
+    if(up){for(const d of[-1,1])arc(Z-3+d*3.600,by-.5,1.900,3.300,6.100,1.700,INK);poly('#ff8a3c',[Z-6,by+3],[Z,by+3],[Z-3,by+8])}
+    else{for(const d of[-1,1]){el(Z-1+no+d*3.600,by-1,1.500,1.900,INK);line(1.600,INK,[Z-1+no+d*3.600-2.200,by-3.200],[Z-1+no+d*3.600+2.200,by-3.200])}el(Z-3+no,by+5,4,2.800,'#43b9f0');el(Z-3+no,by+5,1.700,1.700,'#fff')}
+    g.fillStyle='#43b9f0';g.beginPath();g.moveTo(Z-19,y-22);g.lineTo(Z+17,y-22);g.quadraticCurveTo(Z+16,y-6,Z,y-6);g.quadraticCurveTo(Z-18,y-6,Z-19,y-22);g.fill();rr(Z-20,y-24,38,4.500,2,'#fff');
+    // её телефон: трясётся на одеяле, пока не ответят
+    const jx=ring?Math.sin(t*55)*1.600:0;g.save();if(up){g.translate(Z+9,by-1);g.rotate(.2)}else{g.translate(Z-15+jx,y-26-(ring?Math.abs(Math.sin(t*22))*3:0));g.rotate(-.15+jx*.05)}rr(-5.500,-10,11,19,2.400,INK);rr(-4,-8,8,14,1,up?'#7dff9a':ring?'#9fe6ff':'#5b6285');if(ring){el(-1.900,3,1.600,1.600,'#e0313c');el(1.900,3,1.600,1.600,'#3fae5a');rr(-2,-6,4,4.500,1.500,D)}g.restore();
+    if(ring)for(let k=0;k<2;k++)arc(Z-15,y-29,12+k*6,Math.PI-.4,Math.PI+.4,2.300,'#ffc21f');
+    if(up)tip('Агу?',Z,y-52);else if(T<3.200);else if(ring)tip('Де-е-етка, трубочку!',X+16,y-74);else if(c<4.600)tip('...',X,y-66)}},
   dembel:{a:()=>0,b:()=>-B-14,walk:1,say:'Всё, я дома',mid:26,top:96,room:40,pos(n){const q=(n.t%17)/17;return at(A*1.900-A*3.800*q,-B-46)},draw(x,y,t){ // медведь-дембель идёт вразвалочку
     // два зайца снимают его на телефоны: один скачет впереди спиной вперёд, второй сбоку
     const hare=(X,Y0,f,k,c,cd)=>{const h=Math.abs(Math.sin(t*6.500+k))*8,Y=Y0-h,fl=(t+k*.9)%2.600;el(X+2,Y0+1,10-h*.3,4-h*.12,TH.sh);g.save();g.translate(X,Y);g.scale(f,1);el(-9,-8,3.800,3.800,'#fff');for(const x of[-4,4])el(x,-1.500,5,2.600,cd);el(0,-10,8.500,9.500,c);el(2,-8,5,6.500,'#fff');
