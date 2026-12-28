@@ -260,30 +260,30 @@ class Hamster extends Boss {
   };
 }
 
-/* Уровень 8. Достаёт из мешка уголь: чёрный кусок сносит блок стенки с одного раза */
-class Krampus extends Boss {
+/* Уровень 8. Кидает валенки: один валенок сносит блок стенки с одного раза */
+class Granny extends Boss {
   states = {
-    walk: { seconds: 5, next: 'sack' },
-    sack: {
+    walk: { seconds: 5, next: 'boots' },
+    boots: {
       seconds: 1.1, next: 'walk',
       enter: () => { this.say('act'); this.body.wait = 1.2 },
       tick: () => { this.body.act = this.left },
       exit: () => {
         this.body.act = 0;
         const { G, any } = this.game, walls = G.walls.filter(w => !w.team && w.col.some(h => h > 0));
-        for (let i = 0; i < 3; i++) { // две трети угля летит в стенки, остальное в бойцов
+        for (let i = 0; i < 3; i++) { // два валенка летят в стенки, третий в бойца
           const target = walls.length && i < 2 ? any(walls) : this.randomHero();
           if (!target) continue;
           this.throwAt(target, this.spread(16), this.spread(6));
-          G.balls.at(-1).coal = true;
+          G.balls.at(-1).boot = true;
         }
       }
     }
   };
 }
 
-/* Уровень 9. Пролетает в ступе над нашей половиной и сыплет снежки. В полёте не достать */
-class Yaga extends Boss {
+/* Уровень 9. Летит на самодельном вертолёте над нашей половиной и сыплет снежки. В полёте не достать */
+class MomsFriendSon extends Boss {
   states = {
     walk: { seconds: 6, next: 'flight' },
     flight: {
@@ -370,4 +370,4 @@ class Koschei extends Boss {
   onStun() { if (this.state == 'heal') { this.healing = false; this.go('walk') } }
 }
 
-const BOSS_CLASS = { bigfan: BigFan, sucker: Vacuum, penguin: Penguin, six: SixSeven, cat: Cat, kolb: Sausage, ham: Hamster, krampus: Krampus, yaga: Yaga, mouse: MouseKing, nut: Nutcracker, koschei: Koschei };
+const BOSS_CLASS = { bigfan: BigFan, sucker: Vacuum, penguin: Penguin, six: SixSeven, cat: Cat, kolb: Sausage, ham: Hamster, granny: Granny, son: MomsFriendSon, mouse: MouseKing, nut: Nutcracker, koschei: Koschei };
