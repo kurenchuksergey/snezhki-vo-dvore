@@ -49,6 +49,7 @@ const RULES = [
   ['5.1', 'снегомёта на первом уровне нет, на втором есть', `start(1, {up: {wall: 0, gun: 1}}); const a = G.gun; A.startLevel(2); return !a && !!G.gun`],
   ['7.2', 'проиграл: шапок нет', `start(2, {team: 1}); kill(G.foes[0]); const lay = G.loot.length; lose(); return lay > 0 && !Object.keys(d().hats).length`],
   ['7.2', 'победил: шапки твои', `start(2, {team: 1}); kill(G.foes[0]); win(); return G.mode == 'shop' && Object.keys(d().hats).length > 0`],
+  ['7.7', 'талон: в декабре на следующий год, 1 января сегодня, потом шутка для опоздавших', `const T = (y, m, dd) => A.ticket(new Date(y, m - 1, dd, 15)), a = T(2026, 12, 28), b = T(2027, 1, 1), c = T(2027, 1, 2), e = T(2027, 1, 13), f = T(2027, 12, 1); return a.year == 2027 && !a.late && b.year == 2027 && b.stamp == 'Сегодня' && c.late == 1 && c.year == 2027 && c.note.startsWith('Сударь') && e.late == 12 && f.year == 2028 && !f.late`],
   ['8.1', 'после сбора шапок сразу окно', `start(1); win(); return G.mode == 'shop' && !document.getElementById('ov').hidden`],
   ['8.4', 'победа открывает следующий уровень', `start(1); win(); return d().lv == 2`],
   ['9.1', '12 уровней, на каждом один свой босс', `const b = LEVELS.map(l => [...Object.keys(l.start), ...(l.igloos || []).flatMap(i => i[2])].filter(k => A.CFG.types[k].boss)); return b.length == 12 && b.every(x => x.length == 1) && new Set(b.flat()).size == 12`],

@@ -461,6 +461,14 @@ function showTrek(){
 }
 // Окно №1: кот-чиновник выдаёт талон на расстрел (снежками). Монеты за явку раз в день
 const NEED=['шапку и варежки','справку от бабушки','горячий чай в термосе','сменные валенки','хорошее настроение','мандарин, две штуки','паспорт снеговика'];
+// талон на 1 января: ещё рано, сегодня или уже опоздал. С декабря выписывают на следующий год
+const LATE=['Сударь, вы запоздали на {n}! Поспешите, снежки тают.','Сударь, где вы ходили {n}? Снеговик вас ждал и осунулся. Бегом!','Сударь, оливье доели без вас. Успейте хоть на снежки!','Сударь, все уже слеплены, обстреляны и пьют чай. Поторопитесь!','Сударь, вы опоздали на {n}. Стенку для вас подержали, но руки мёрзнут!'];
+const days=n=>n+' '+(n%10==1&&n%100!=11?'день':n%10>1&&n%10<5&&(n%100<12||n%100>14)?'дня':'дней');
+function ticket(now){
+  const y=now.getFullYear(),n=Math.round((new Date(y,now.getMonth(),now.getDate())-new Date(y,0,1))/864e5);
+  if(now.getMonth()==11)return{year:y+1,note:'Кто опоздал, лепит снежки.',stamp:'Выдано'};
+  if(!n)return{year:y,note:'Это сегодня! Бегите, пока снег свежий.',stamp:'Сегодня'};
+  return{year:y,late:n,note:any(LATE).replace('{n}',days(n)),stamp:'Опоздал'}}
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 function clerk(w,h,t){ // стена, окошко, кот; печать падает раз в три секунды
   const u=Math.min(w/300,h/190);rr(0,0,w,h,0,'#6fa08f');rr(0,h*.62,w,h*.38,0,'#4f7d6e');g.save();g.translate(w/2,h);g.scale(u,u);
@@ -475,8 +483,8 @@ function clerk(w,h,t){ // стена, окошко, кот; печать пад�
   g.font='15px "Dela Gothic One",Rubik,sans-serif';g.textAlign='center';rr(-52,-186,104,22,5,'#c22a3d');g.fillStyle='#fff';g.fillText('ОКНО № 1',0,-170);g.restore();
 }
 function openTalon(){
-  const d=S(),got=d.tal==today(),y=new Date().getFullYear()+1,b=document.createElement('section'),need=[...NEED].sort(()=>Math.random()-.5).slice(0,2);b.id='talon';b.setAttribute('aria-label','Окно номер один');
-  b.innerHTML='<canvas aria-hidden="true"></canvas><div class="paper"><h2>Талон А-'+String(1000+Math.random()*9000|0)+'</h2><p class="what">на расстрел снежками</p><p><b>1 января '+y+', 00:00</b></p><p>При себе иметь: '+need.join(', ')+'.</p><p class="small">Кто опоздал, лепит снежки.</p><span class="stamp">Выдано</span></div><div class="row"><button id="tclose" class="sq" aria-label="Закрыть">'+I.back+'</button><button id="tget" class="main"'+(got?' disabled':'')+'>'+(got?'Следующий талон завтра':'Взять талон <span>+20</span>'+I.coin)+'</button></div>';
+  const d=S(),got=d.tal==today(),tk=ticket(new Date()),b=document.createElement('section'),need=[...NEED].sort(()=>Math.random()-.5).slice(0,2);b.id='talon';b.setAttribute('aria-label','Окно номер один');
+  b.innerHTML='<canvas aria-hidden="true"></canvas><div class="paper"><h2>Талон А-'+String(1000+Math.random()*9000|0)+'</h2><p class="what">на расстрел снежками</p><p><b>1 января '+tk.year+', 00:00</b></p><p>При себе иметь: '+need.join(', ')+'.</p><p class="'+(tk.late?'late':'small')+'">'+tk.note+'</p><span class="stamp">'+tk.stamp+'</span></div><div class="row"><button id="tclose" class="sq" aria-label="Закрыть">'+I.back+'</button><button id="tget" class="main"'+(got?' disabled':'')+'>'+(got?'Следующий талон завтра':'Взять талон <span>+20</span>'+I.coin)+'</button></div>';
   document.body.append(b);const c=b.querySelector('canvas'),t0=performance.now();
   $('tclose').onclick=()=>b.remove();$('tget').onclick=()=>{d.tal=today();d.coins+=20;Save.put();Sound.buy();b.remove();drawMap()};
   (function f(n){if(!b.isConnected)return;const q=Math.min(devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight;if(c.width!=(w*q|0)||c.height!=(h*q|0)){c.width=w*q;c.height=h*q}const keep=[g,TH];g=c.getContext('2d');g.setTransform(q,0,0,q,0,0);if(w)clerk(w,h,calm?1.200:Math.max(0,(n-t0)/1000));[g,TH]=keep;requestAnimationFrame(f)})(t0);
@@ -1500,7 +1508,7 @@ addEventListener('keydown',e=>{if(e.code=='Space'&&G.mode=='play'){e.preventDefa
 addEventListener('resize',()=>{layout();LB.bg=null});
 
 /* ---------- Запуск ---------- */
-G.api={found,progress,hurt,roster,ready,health,healCost,heal,hire,openShop,CFG,LINES,step,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB,K,showTrek,openTalon,host,scene:()=>scenery}; // для тестов
+G.api={ticket,found,progress,hurt,roster,ready,health,healCost,heal,hire,openShop,CFG,LINES,step,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB,K,showTrek,openTalon,host,scene:()=>scenery}; // для тестов
 // рисует кого угодно на чужом холсте: этим пользуется characters.html
 G.api.paint=(ctx,fn)=>{const keep=[g,TH];g=ctx;TH=THEMES.day;try{fn({...TOOLS(),depth,trek,clerk,peng,man,hero,dummy,face,igloo,depth})}finally{[g,TH]=keep}};
 Object.assign(G.api,{WIKI,NPC,CFG,icon});
