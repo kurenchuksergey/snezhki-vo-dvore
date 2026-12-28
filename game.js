@@ -215,8 +215,7 @@ function foe(k){const t=CFG.types[k];const o={team:1,k,...t,look:t.boss?bossFace
 // id бойца: red0, red1, red2 или имя героя. S().wounds[id]: сколько сердечек не хватает
 const kind=id=>id.startsWith('red')?'red':id, full=id=>CFG.heroHp+(kind(id)=='red'?0:1), health=id=>full(id)-Math.min(full(id),S().wounds[id]||0);
 const squad=()=>S().squad.filter(k=>SKINS[k]).slice(0,3), room=()=>3-squad().length; // герои в отряде и сколько мест осталось обычным
-const reds=()=>Array.from({length:S().team},(_,i)=>'red'+i), everyone=()=>[...reds(),...S().own.filter(k=>SKINS[k])];
-const roster=()=>[...squad(),...reds().sort((a,b)=>health(b)-health(a)).slice(0,room())]; // если места не всем, идут самые здоровые
+const roster=()=>[...squad(),...Array.from({length:Math.min(S().team,room())},(_,i)=>'red'+i)]; // всегда не больше трёх
 const ready=()=>roster().filter(id=>health(id)>0), lying=()=>roster().filter(id=>health(id)<=0);
 const wound=h=>{const n=full(h.id)-clamp(h.hp,0,full(h.id));if(n)S().wounds[h.id]=n;else delete S().wounds[h.id];Save.put()}; // сразу при попадании: выход и перезапуск не лечат
 const freeCare=id=>!ready().length&&roster().includes(id); // все лежат: одного лечим бесплатно
@@ -308,7 +307,7 @@ function card(top,go,onG,alt,onA,withShop){
   b($('go'),go);$('go').disabled=false;$('alt').hidden=!alt;if(alt)b($('alt'),alt);onGo=onG;onAlt=onA;$('buy').hidden=!withShop;$('ov').hidden=false;wireLoot();badge();
 }
 // красная точка на ларьке: на что-то уже хватает
-function badge(){const d=S(),c=d.coins,u=d.up,w=CFG.wallCost[u.wall],q=CFG.gunCost[u.gun],on=w<=c||q<=c||(d.team<room()&&CFG.slotCost[d.team]<=c)||everyone().some(id=>health(id)<full(id)&&healCost(id)<=c)||Object.entries(SKINS).some(([k,s])=>s.cost&&s.cost<=c&&!d.own.includes(k));
+function badge(){const d=S(),c=d.coins,u=d.up,w=CFG.wallCost[u.wall],q=CFG.gunCost[u.gun],on=w<=c||q<=c||(d.team<room()&&CFG.slotCost[d.team]<=c)||roster().some(id=>health(id)<full(id)&&healCost(id)<=c)||Object.entries(SKINS).some(([k,s])=>s.cost&&s.cost<=c&&!d.own.includes(k));
   for(const e of document.querySelectorAll('.stallbtn'))e.classList.toggle('dot',!!on)}
 function pause(){if(G.mode!='play')return;G.mode='pause';drop();card('',['play','Продолжить'],()=>{G.mode='play';$('ov').hidden=true},['map','На карту'],()=>travel(0,openMap))}
 // мандаринки = сколько сердечек отряд сохранил из тех, с которыми вышел; лишняя жизнь от чая прощает одно попадание
@@ -366,10 +365,10 @@ function shop(){
   const steps=(names,n,id,cost)=>'<ol class="steps">'+names.map(([a,b],i)=>'<li class="'+(i<n?'have':i==n?'next':'')+'">'+(i<n?I.yes:'')+'<b>'+a+'</b><small>'+b+'</small></li>').join('')+'</ol>';
   const wl='wall'+Math.min(MINE.length,u.wall+1);
   const bag=stock();
-  let h=(bag.length?item('hats','Шапки','<span class="once">×'+bag.length+'</span>','<button id="sellall" class="price sell" aria-label="Продать все шапки за '+worth(bag)+'"><small>Продать шапки</small><span>+'+worth(bag)+I.coin+'</span></button>'):'')+'<article class="care"><h3>Лазарет</h3>'+ward(everyone())+'</article>'+item('crew'+Math.min(3,d.team),d.team<room()?'Нанять бойца':'Отряд полный','<span class="pips">'+Array.from({length:room()},(_,i)=>'<i class="'+(i<d.team?'on':'')+'"></i>').join('')+'</span>',d.team<room()?price('buy-crew',CFG.slotCost[d.team],'Новый боец'):done)+item(wl,u.wall?WALLS[u.wall-1][0]+' стоит':'Стенки нет',steps(WALLS,u.wall),w?price('buy-wall',w,WALLS[u.wall][0]):done,'tall')+item('gun',u.gun?'Снегомёт стоит':'Снегомёта нет',steps([['Снегомёт','1 снежок: потяни на врага'],['Двойной','2 снежка подряд'],['Тройной','3 снежка подряд']],u.gun),q?price('buy-gun',q,'Снегомёт'):done,'tall')+item('tea','Чай','<span class="once">на 1 бой</span>',d.tea?done:price('buy-tea',CFG.teaCost,'Чай, плюс жизнь'));
+  let h=(bag.length?item('hats','Шапки','<span class="once">×'+bag.length+'</span>','<button id="sellall" class="price sell" aria-label="Продать все шапки за '+worth(bag)+'"><small>Продать шапки</small><span>+'+worth(bag)+I.coin+'</span></button>'):'')+'<article class="care"><h3>Лазарет</h3>'+ward(roster())+'</article>'+item('crew'+roster().length,d.team<room()?'Нанять бойца':'Отряд полный','<span class="pips">'+Array.from({length:3},(_,i)=>'<i class="'+(i<roster().length?'on':'')+'"></i>').join('')+'</span>',d.team<room()?price('buy-crew',CFG.slotCost[d.team],'Новый боец'):done)+item(wl,u.wall?WALLS[u.wall-1][0]+' стоит':'Стенки нет',steps(WALLS,u.wall),w?price('buy-wall',w,WALLS[u.wall][0]):done,'tall')+item('gun',u.gun?'Снегомёт стоит':'Снегомёта нет',steps([['Снегомёт','1 снежок: потяни на врага'],['Двойной','2 снежка подряд'],['Тройной','3 снежка подряд']],u.gun),q?price('buy-gun',q,'Снегомёт'):done,'tall')+item('tea','Чай','<span class="once">на 1 бой</span>',d.tea?done:price('buy-tea',CFG.teaCost,'Чай, плюс жизнь'));
   h+='<h2>Герои</h2>';
   for(const k in SKINS){if(k=='red')continue;const v=SKINS[k],own=d.own.includes(k),on=squad().includes(k);
-    h+=item(k,v.name,'<span class="pow"><img src="'+icon('pow-'+k)+'" alt="">'+v.pow+'</span>',own?'<button id="wear-'+k+'" class="price '+(on?'in':'wear')+'" aria-pressed="'+on+'">'+(on?I.yes+'В отряде':'Взять')+'</button>':price('skin-'+k,v.cost,v.name),on?'cur':'')}
+    h+=item(k,v.name,'<span class="pow"><img src="'+icon('pow-'+k)+'" alt="">'+v.pow+'</span>'+(own?hearts(health(k),full(k)):''),own?'<button id="wear-'+k+'" class="price '+(on?'in':'wear')+'" aria-pressed="'+on+'">'+(on?I.yes+'В отряде':'Взять')+'</button>':price('skin-'+k,v.cost,v.name),on?'cur':'')}
   if(G.mode=='map')h+='<button id="reset">'+I.again+'Начать заново</button>';
   $('list').innerHTML=h;if($('reset'))$('reset').onclick=()=>{$('store').hidden=true;drawMap(true)};$('cash').textContent=d.coins;
   if($('sellall'))$('sellall').onclick=()=>{sell(stock());if($('sell')){G.loot=[];$('sell').remove();$('txt').querySelector('.hats')?.classList.add('sold')}shop()};
@@ -1447,7 +1446,7 @@ addEventListener('keydown',e=>{if(e.code=='Space'&&G.mode=='play'){e.preventDefa
 addEventListener('resize',()=>{layout();LB.bg=null});
 
 /* ---------- Запуск ---------- */
-G.api={hurt,roster,ready,health,healCost,heal,hire,everyone,openShop,CFG,LINES,step,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB,K,showTrek,openTalon,host,scene:()=>scenery}; // для тестов
+G.api={hurt,roster,ready,health,healCost,heal,hire,openShop,CFG,LINES,step,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB,K,showTrek,openTalon,host,scene:()=>scenery}; // для тестов
 // рисует кого угодно на чужом холсте: этим пользуется characters.html
 G.api.paint=(ctx,fn)=>{const keep=[g,TH];g=ctx;TH=THEMES.day;try{fn({...TOOLS(),depth,trek,clerk,peng,man,hero,dummy,face,igloo,depth})}finally{[g,TH]=keep}};
 Object.assign(G.api,{WIKI,NPC,CFG,icon});
