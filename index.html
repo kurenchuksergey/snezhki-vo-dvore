@@ -6,7 +6,7 @@
 <meta name="claude:search" content="Новогодний расстрел: браузерная аркада про снежки для телефона и Telegram, раньше называлась «Снежки во дворе». Игрок водит пальцем трёх бойцов, кидает снежки в волны врагов, собирает и продаёт их шапки, побеждает боссов на каждом втором уровне и покупает героев. Уровни висят гирляндой на новогодней ёлке в живом зимнем дворе. Вид сверху наискосок, много мемов. Snowball fight arcade.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rubik:wght@500;700&display=swap">
-<link rel="stylesheet" href="style.css?v=fb79b267">
+<link rel="stylesheet" href="style.css?v=6127d162">
 </head>
 <body>
 <canvas id="c" aria-label="Игровое поле"></canvas>
@@ -30,7 +30,6 @@
     <button class="snd" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="wave" d="M17 8.500a5 5 0 0 1 0 7"/></svg></button>
   </header>
   <div id="field">
-    <svg id="tree" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
     <svg id="trail" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
     <svg id="top" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3l6.500 13.600 14.900 2-10.900 10.300 2.700 14.800L24 36.500l-13.200 7.200 2.700-14.800L2.600 18.600l14.900-2z"/></svg>
     <div id="nodes"></div>
@@ -67,19 +66,7 @@
 <script src="lines.js?v=c01af877"></script>
 <script src="ai.js?v=c9ba3fc1"></script>
 <script src="bosses.js?v=6bd147a4"></script>
-<script src="game.js?v=5bb33183"></script>
-<script>
-{ // новогодняя ёлка: ярусы, снег на ветках
-  const tiers=[[63,47,96],[43,40,78],[24,30,58],[7,20,38]]; // верх, полуширина, низ
-  const f=n=>n.toFixed(1);
-  const t=tiers.map(([y,w,b],i)=>{
-    const side=d=>'M50 '+y+'Q'+f(50+d*w*.32)+' '+f(y+(b-y)*.62)+' '+(50+d*w)+' '+b+'Q'+f(50+d*w*.5)+' '+f(b+5)+' 50 '+f(b+5)+'z';
-    const n=5+(3-i)*0+(i<2?2:0),step=2*w/n;let snow='M'+(50-w)+' '+b;
-    for(let k=0;k<n;k++){const x=50-w+step*k,q=u=>b+5*(1-((u-50)/w)**2);snow+='Q'+f(x+step*.5)+' '+f(q(x+step*.5)+3.6)+' '+f(x+step)+' '+f(q(x+step))}
-    snow+='Q50 '+f(b+1.5)+' '+(50-w)+' '+b+'z';
-    return'<path fill="#0b3a42" opacity=".35" d="M'+(50-w)+' '+(b+1)+'Q50 '+(b+12)+' '+(50+w)+' '+(b+1)+'z"/><path fill="#1f8064" d="'+side(-1)+'"/><path fill="#14604f" d="'+side(1)+'"/><path fill="#2b9a75" opacity=".7" d="M50 '+y+'Q'+f(50-w*.32)+' '+f(y+(b-y)*.62)+' '+(50-w)+' '+b+'Q'+f(50-w*.55)+' '+f(b-6)+' 50 '+y+'z"/><path fill="#fff" d="'+snow+'"/>'}).join('');
-  document.getElementById('tree').innerHTML='<path fill="#6b4256" d="M45 94h10v8H45z"/>'+t;
-}
-</script>
+<script src="art.js?v=31b5e303"></script>
+<script src="game.js?v=88b6a494"></script>
 </body>
 </html>
