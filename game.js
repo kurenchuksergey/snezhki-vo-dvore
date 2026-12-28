@@ -79,6 +79,9 @@ function layout(){
   sc*=d;paintBg();
 }
 const depth=()=>.94;
+// всё, что стоит вокруг поля. Можно тронуть любой предмет: с него осыплется снег, а за некоторыми кто-то прячется
+let scenery=[];
+const TALL={house:[105,58],snowman:[78,20],car:[34,32],garage:[48,34],lamp:[92,12],slide:[70,32],tower:[70,28]}; // высота и полуширина
 
 /* ---------- Фон рисуется один раз ---------- */
 // брусок в изометрии: la вдоль L, lb вдоль F, высота h
@@ -158,13 +161,13 @@ function paintBg(){
       for(const[a,b]of[[17,17],[-17,17],[17,-17],[-17,-17]])prism(c,p.x+a*L.x+b*F.x,p.y+a*L.y+b*F.y-51,12,12,10,'#fff','#d5e4f0','#9fb9ce');
       c.strokeStyle='#3a2f63';c.lineWidth=3;c.beginPath();c.moveTo(p.x,p.y-51);c.lineTo(p.x,p.y-98);c.stroke();quad('#12958c',[p.x,p.y-98],[p.x+26,p.y-90],[p.x,p.y-80])}]
   };
-  const props=lv.props.map(([k,side,off,f,col])=>{const p=side=='T'?at(A*f,B+off):at(side=='R'?A+off:-A-off,B*f);return[p,()=>P[k][1](p,col),P[k][0]]});
-  for(const k of[lv.npc,lv.npc2])if(k){const n=makeNpc(k);if(!n.walk)props.push([at(n.a(),n.b()),()=>{},n.room||34])}
+  const props=lv.props.map(([k,side,off,f,col])=>{const p=side=='T'?at(A*f,B+off):at(side=='R'?A+off:-A-off,B*f);return[p,()=>P[k][1](p,col),P[k][0],k]});
   for(let i=0;i<900&&props.length<70;i++){const p={x:r()*(W+60)-30,y:r()*(H+60)},q=inv(p.x,p.y);
     if(!(q.b>B+24||(q.b>-B*.9&&(q.a>A+66||q.a<-A-74)))||(Math.abs(q.b-m)<34&&lv.decal!='rink'))continue;
     if(props.some(o=>Math.hypot(o[0].x-p.x,(o[0].y-p.y)*1.4)<(o[2]||0)+31))continue;
-    const h=46+r()*30;props.push([p,()=>tree(p.x,p.y,h)])}
+    const h=46+r()*30;props.push([p,()=>tree(p.x,p.y,h),0,'tree',h])}
   props.sort((a,b)=>a[0].y-b[0].y).forEach(o=>o[1]());
+  scenery=props.map(([p,,,k,h])=>({x:p.x,y:p.y,k,h:h||TALL[k][0],r:h?h*.3:TALL[k][1]}));
 }
 
 const sfx={me:()=>Sound.play('me'),foe:()=>Sound.play('foe'),wall:()=>Sound.play('wall'),crash:()=>Sound.play('crash'),throw:()=>Sound.play('toss'),gun:()=>Sound.play('gun'),land:()=>Sound.play('land')};
@@ -293,7 +296,6 @@ const report=()=>'<div class="report">'+G.heroes.map(h=>'<div role="img" aria-la
 const hiddenEggs=()=>G.npcs.filter(n=>!S().eg[n.egg]);
 function stroll(){
   if(!hiddenEggs().length)return win();G.walk=1;$('ults').hidden=true;$('onward').hidden=false;
-  for(const n of G.npcs)if(n.pos){const p=npcAt(n);if(p.x<50||p.x>W-50)n.t=17*.42} // кто гуляет за краем, выходит в кадр
 }
 function onward(){if(!G.walk)return;G.walk=0;$('onward').hidden=true;win()}
 function win(){
@@ -433,11 +435,11 @@ function openWiki(){
     return'<article class="foe'+(BOSS[k]?' bossy':'')+'"><img src="'+icon(k)+'" alt=""><div><h3>'+name+'</h3><span class="trait">'+trait+'</span><div class="stats">'+st+'</div>'+(k=='penguin'?'<button id="seetrek" class="see">'+I.play+'К горе</button>':'')+'</div></article>'}).join('');if($('seetrek'))$('seetrek').onclick=showTrek;
   // пасхалки: кого уже нашёл на картах, остальные силуэтами с номером уровня
   const eggs=LEVELS.flatMap((l,i)=>[l.npc&&[l.npc,i,i],l.npc2&&[l.npc2,i,i+LEVELS.length]].filter(Boolean)),d=S();
-  $('wlist').insertAdjacentHTML('beforeend','<section class="caste c5"><h2>Пасхалки<small>'+eggs.filter(e=>d.eg[e[2]]).length+'/'+eggs.length+'</small></h2><div class="album">'+eggs.map(([k,l,i])=>'<article class="hat'+(d.eg[i]?'':' dark')+'"><img src="'+npcPic(k)+'" alt="">'+(d.eg[i]?'<q>'+NPC[k].say+'</q>':'<span class="lv">'+I.flag+(l+1)+'</span>')+'</article>').join('')+'</div></section>');
+  $('wlist').insertAdjacentHTML('beforeend','<section class="caste c5"><h2>Пасхалки<small>'+eggs.filter(e=>d.eg[e[2]]).length+'/'+eggs.length+'</small></h2><div class="album">'+eggs.map(([k,l,i])=>'<article class="hat'+(d.eg[i]?'':' dark')+'"><img src="'+npcPic(k)+'" alt="">'+(d.eg[i]?'<q>'+LINES.npc[k][0]+'</q>':'<span class="lv">'+I.flag+(l+1)+'</span>')+'</article>').join('')+'</div></section>');
   $('wiki').hidden=false;
 }
 function egg(n){
-  const d=S();if(!n.seen){n.seen=1;const p=npcAt(n);puff(p.x,p.y,10,16)}{const a=LINES.npc[n.id]||[n.say];n.said=(n.said??-1)+1;G.say={o:n,t:a[n.said%a.length],l:3,npc:1}};G.talk=3;if(n.t-(n.fall??-9)>3)n.fall=n.t;
+  const d=S();n.stay=8;if(!n.seen){n.seen=1;if(n.pos){const h=host(n);let b=1e9,v=n.t;for(let t=2;t<10;t+=.25){const p=n.pos({t}),q=Math.abs(p.x-clamp(h.x,60,W-60));if(q<b){b=q;v=t}}n.t=v}const p=host(n);puff(p.x,p.y,p.h*.5,20);sfx.land()}{const a=LINES.npc[n.id]||[];n.said=(n.said??-1)+1;G.say={o:n,t:a[n.said%a.length],l:3,npc:1}};G.talk=3;if(n.t-(n.fall??-9)>3)n.fall=n.t;
   if(!d.eg[n.egg]){d.eg[n.egg]=1;const p=npcAt(n);collect(n.gift||any(Object.keys(CHANCE).filter(h=>HATS[h].t==3&&!d.hf.includes(h)))||'disco',p.x,p.y-30,null,1);Save.put()}
 }
 
@@ -528,7 +530,7 @@ function world(dt){
   // из иглу выходят по одному; если на поле пусто, ждать не заставляют
   for(const i of G.igloos){i.hit=Math.max(0,i.hit-dt);i.pop=Math.max(0,(i.pop||0)-dt);if(i.hp<=0)continue;
     const n=alive(G.foes).length;if(!n&&i.out.length)i.cd=Math.min(i.cd,1.2);i.full=n>=(i.out.length?CFG.maxFoes:CFG.lateFoes);if(!i.full){const was=i.cd;i.cd-=dt;if(was>1&&i.cd<=1)sfx.wall();if(i.cd<=0)leave(i)}}
-  for(const n of G.npcs){n.t+=dt;if(n.seen)n.out=Math.min(1,(n.out||0)+dt*3.5)}
+  for(const n of G.npcs){n.t+=dt;if(n.seen&&G.mode=='play'&&!G.walk&&!G.sweep&&(n.stay-=dt)<=0)n.seen=0;n.out=clamp((n.out||0)+(n.seen?dt*3:-dt*3),0,1)} // в бою посидит и спрячется обратно, чтобы не мешать
 }
 function hatOff(o,b){if(o.bald||!o.team&&SKINS[o.skin].st==null)return;o.bald=1;const k=o.team?1:-1;
   G.hats.push({o,x:o.x,y:o.y,z:44*o.size,vx:F.x*k*R(20,55)+R(-35,35),vy:F.y*k*R(20,45),vz:R(90,140),rot:0,vr:R(-9,9),s:o.size*depth(o.y),coat:o.coat,hat:o.hat,st:o.team?o.look.hat:SKINS[o.skin].st})}
@@ -1036,8 +1038,7 @@ function bubble(){
    a, b: где стоит (функции, чтобы пережить поворот экрана), at(t): смещение, draw(x,y,t) */
 const folk=(x,y,o)=>man({team:1,npc:1,hp:3,max:3,x,y,size:1,wait:0,step:0,stun:0,arm:0,wind:0,flash:0,down:0,born:0,duck:0,look:{skin:'#ffcfae',hair:'#6b6f86',cut:2,eyes:0,brow:0,nose:1,extra:'',hat:0},coat:'#ff8a3c',dark:'#c9601d',hat:'#ffd23f',...o});
 const steam=(x,y,t,n=4,c='#ffffff')=>{for(let i=0;i<n;i++){const q=(t*.45+i/n)%1;g.globalAlpha=(1-q)*.55;el(x+Math.sin(q*7+i*2)*6,y-q*42,4+q*8,4+q*7,c)}g.globalAlpha=1};
-let mum=0; // спрятавшиеся пасхалки молчат
-const tip=(s,X,Y,c=INK)=>{if(mum)return;g.font='700 15px Rubik,sans-serif';g.textAlign='center';const w=g.measureText(s).width+16;rr(X-w/2-1.800,Y-17.800,w+3.600,25.600,9,INK);rr(X-w/2,Y-16,w,22,8,'#fff');poly('#fff',[X-4,Y+5],[X+5,Y+5],[X,Y+12]);g.fillStyle=c;g.fillText(s,X,Y+.500)};
+const tip=(s,X,Y,c=INK)=>{g.font='700 15px Rubik,sans-serif';g.textAlign='center';const w=g.measureText(s).width+16;rr(X-w/2-1.800,Y-17.800,w+3.600,25.600,9,INK);rr(X-w/2,Y-16,w,22,8,'#fff');poly('#fff',[X-4,Y+5],[X+5,Y+5],[X,Y+12]);g.fillStyle=c;g.fillText(s,X,Y+.500)};
 const low=(f,off)=>({a:()=>A*f,b:()=>-B-off}); // перед полем, ближе к зрителю
 const NPC={
   court:{...low(-.72,20),room:62,mid:20,top:80,draw(x,y,t){ // снежный царь с семьёй у казана: горячо, ближе не подвинуться
@@ -1175,14 +1176,29 @@ const npcPics={};
 function npcPic(k){if(npcPics[k])return npcPics[k];const c=document.createElement('canvas'),keep=[g,TH];c.width=c.height=192;g=c.getContext('2d');TH=THEMES.day;g.scale(3,3);const q=Math.min(.8,55/(NPC[k].top||66));g.translate(32,57);g.scale(q,q);
   NPC[k].draw({everest:4,court:12,tiger:2,cook:3,cat:14,shawarma:-10,grill:14,sweeper:16,courier:4}[k]||0,0,k=='ufo'?3.6:k=='skater'?1:4.3);[g,TH]=keep;return npcPics[k]=c.toDataURL()}
 const makeNpc=k=>({...NPC[k],id:k});
-const npcAt=n=>{if(n.pos)return n.pos(n);const p=at(n.a(),n.b()),[x,y]=n.off?n.off(n.t):[0,0];return{x:clamp(p.x+x,40,W-34),y:Math.min(H-16,p.y+y)}};
-// пасхалка сидит за сугробом и изредка выглядывает; тронешь, выскочит целиком
-const npcDraw=n=>{const p=npcAt(n),k=n.out||0;if(k>=1)return n.draw(p.x,p.y,n.t,n);
-  const r=(n.room||38)*.95,h=(n.top||66)-14,q=(n.t+n.egg*2.3)%6.5,peek=q<2?Math.sin(q/2*Math.PI):0,up=.2+.3*peek,e=k<.7?k/.7:1,show=up+(1-up)*(1-(1-e)**2);
-  g.save();g.beginPath();g.rect(p.x-r*1.15,p.y-h-60,r*2.3,h+66);g.clip();mum=k<.6;n.draw(p.x,p.y+h*(1-show),n.t,n);mum=0;g.restore();
-  g.save();g.translate(p.x,p.y+6);g.scale(1+k*.3,1-k);g.globalAlpha=1;el(5,3,r+6,9,TH.sh);
-  const heap=(c,d)=>{g.fillStyle=c;g.beginPath();g.moveTo(-r-2,2);g.bezierCurveTo(-r*.8,-13+d,-r*.55,-23+d,-r*.2,-17+d);g.bezierCurveTo(r*.1,-29+d,r*.5,-24+d,r*.6,-13+d);g.bezierCurveTo(r*.85,-13+d,r,-4,r+2,2);g.quadraticCurveTo(0,10,-r-2,2);g.fill()};heap('#c9c0ee',0);heap('#fff',2.5);
-  g.fillStyle='#e6e0fa';g.beginPath();g.ellipse(r*.35,-3,r*.4,4,0,0,TAU);g.fill();g.restore()};
+// за каким предметом сидит пасхалка: вид задан в levels.js (hide), а какой именно, решает номер. Нужного нет на экране: сидит за ёлкой
+function host(n){
+  if(n.in===scenery)return n.at;
+  const lv=level(),kind=lv.hide[n.id==lv.npc?0:1],taken=G.npcs.filter(q=>q!=n&&q.in===scenery).map(q=>q.at),
+    seen=o=>{const e=o.k=='tree'?-12:o.r*.5;return o.x>-e&&o.x<W+e&&o.y>100&&o.y-o.h<H-60&&!(o.x<100&&o.y>H-110)}, // слева внизу кнопка суперсилы
+    covered=o=>scenery.some(q=>q!=o&&q.y>=o.y&&Math.abs(q.x-o.x)<q.r+4&&q.y-q.h<o.y-o.h*.45&&q.y>o.y-o.h*.45), // заслонён другим предметом
+    free=scenery.filter(o=>seen(o)&&!covered(o)&&!taken.includes(o)),apart=free.filter(o=>taken.every(t=>Math.hypot(t.x-o.x,t.y-o.y)>90)),
+    b=[apart.filter(o=>o.k==kind),apart.filter(o=>o.k=='tree'&&o.y>130),apart,free,scenery].find(a=>a.length);
+  n.in=scenery;return n.at=b[(n.egg*5+3)%b.length]}
+// где стоит, когда вышел: перед своим предметом, целиком в кадре. Кто гуляет, выбегает на свою дорожку
+const npcAt=n=>{const h=host(n),r=(n.room||34)+4,near={x:clamp(h.x,r,W-r),y:clamp(h.y+12,70+(n.top||66),H-16)};
+  if(n.pos){const p=n.pos(n),k=n.out||0;return{x:near.x+(p.x-near.x)*k,y:near.y+(p.y-near.y)*k}}
+  const[x,y]=n.off?n.off(n.t):[0,0];return{x:clamp(near.x+x*.4,r,W-r),y:near.y+y}};
+const npcDraw=n=>{const k=n.out||0;if(!k)return;const p=npcAt(n);if(k>=1)return n.draw(p.x,p.y,n.t,n);
+  const q=.35+.65*k;g.save();g.translate(p.x,p.y-Math.sin(k*Math.PI)*24);g.scale(q,q);n.draw(0,0,n.t,n);g.restore()};
+// палец попал в предмет или в того, кто уже вышел
+function touch(x,y){
+  const out=G.npcs.filter(n=>n.seen).map(n=>{const p=npcAt(n);return[Math.hypot(p.x-x,p.y-(n.mid||24)-y)-38,n]}).sort((a,b)=>a[0]-b[0])[0];
+  if(out&&out[0]<=0){egg(out[1]);return true}
+  const hit=scenery.map(o=>[Math.hypot(Math.max(0,Math.abs(x-o.x)-o.r),Math.max(0,o.y-o.h-y,y-o.y)),o]).filter(q=>q[0]<12).sort((a,b)=>a[0]-b[0]||b[1].y-a[1].y)[0];
+  if(!hit)return false;const o=hit[1],n=G.npcs.find(n=>host(n)==o);
+  if(n)egg(n);else{puff(clamp(x,o.x-o.r,o.x+o.r),o.y,Math.max(4,o.y-y),9);sfx.land();buzz('light')}
+  return true}
 function wall(w){
   const T=20,mine=!w.team,top='#fff',face=mine?'#cfe6fb':'#e3dbf9',end=mine?'#a5c6ec':'#bfb3e6';
   for(let i=w.n-1;i>=0;){ // соседние столбики одной высоты = одна плита; от дальних к ближним
@@ -1345,9 +1361,9 @@ function travel(at,go){
 /* ---------- Управление: несколько пальцев сразу ---------- */
 const held=new Map(),K=()=>innerWidth/W;
 cv.addEventListener('pointerdown',e=>{
-  if(G.mode!='play')return;const x=e.clientX/K(),y=e.clientY/K();if(G.walk){const near=G.npcs.map(n=>{const p=npcAt(n);return[n,Math.hypot(p.x-x,p.y-(n.mid||24)-y)]}).sort((a,b)=>a[1]-b[1])[0];if(near&&near[1]<72)egg(near[0]);return}if(G.sweep){G.sweep.fast=1;return}let best=null,bd=95;
+  if(G.mode!='play')return;const x=e.clientX/K(),y=e.clientY/K();if(G.walk){touch(x,y);return}if(G.sweep){G.sweep.fast=1;return}let best=null,bd=95;
   for(const h of alive(G.heroes)){if(h.held)continue;const d=Math.hypot(h.x-x,h.y-24-y);if(d<bd){bd=d;best=h}}
-  for(const n of G.npcs){const p=npcAt(n),d=Math.hypot(p.x-x,p.y-(n.mid||24)-y);if(d<36&&d<bd){egg(n);return}}
+  if(bd>58&&touch(x,y))return;
   const q=G.gun;if(q&&!q.held&&Math.hypot(q.x-x,q.y-22-y)<Math.min(42,bd)){e.preventDefault();if(q.cd>0||q.left){q.no=.35;return}try{cv.setPointerCapture(e.pointerId)}catch(_){}q.held=true;q.X=null;held.set(e.pointerId,{gun:q,x,y});return}
   if(!best)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}
   best.held=true;best.charge=0;best.mx=best.x;best.my=best.y;held.set(e.pointerId,{o:best,dx:best.x-x,dy:best.y-y});
@@ -1372,7 +1388,7 @@ addEventListener('keydown',e=>{if(e.code=='Space'&&G.mode=='play'){e.preventDefa
 addEventListener('resize',()=>{layout();LB.bg=null});
 
 /* ---------- Запуск ---------- */
-G.api={CFG,LINES,step,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB,K,showTrek,openTalon}; // для тестов
+G.api={CFG,LINES,step,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB,K,showTrek,openTalon,host,scene:()=>scenery}; // для тестов
 // рисует кого угодно на чужом холсте: этим пользуется characters.html
 G.api.paint=(ctx,fn)=>{const keep=[g,TH];g=ctx;TH=THEMES.day;try{fn({...TOOLS(),depth,trek,clerk,peng,man,hero,dummy,face,igloo,depth})}finally{[g,TH]=keep}};
 Object.assign(G.api,{WIKI,NPC,CFG});
