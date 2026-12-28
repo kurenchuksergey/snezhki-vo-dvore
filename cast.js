@@ -15,7 +15,7 @@ const CAST = {
       if (bald) { g.fillStyle = '#5a3a28'; g.beginPath(); g.arc(0, -56, 12.4, Math.PI, 0); g.fill(); for (let i = 0; i < 5; i++) line(3, '#5a3a28', [-8 + i * 4, -64], [-11 + i * 5.4, -71]) } else { rr(-11.5, -78, 23, 23, 3, '#2b2350'); rr(-13, -59, 26, 4.5, 2, '#ffc21f'); rr(-3.5, -73, 7, 9, 2, '#ffc21f'); el(0, -80, 4, 5, '#e0313c'); }
       if (m == 'act' && spit) { el(-24, -40, 6, 6, '#b9b0e4'); el(-24, -40, 5, 5, '#fff'); line(2, '#fff', [-34, -40], [-44, -40]); line(2, '#fff', [-33, -45], [-41, -47]) }
     } },
-  yaga: { h: 66, name: 'Баба-яга', role: 'Герой. Пролетает в ступе и метлой сметает все летящие снежки, а врагов отбрасывает назад', act: 'Метла',
+  yaga: { h: 66, name: 'Баба-яга', act: 'Летит в ступе',
     draw({ g, el, rr, line, poly, eyes, mouth, INK }, m, t) {
       const fly = 7 + Math.sin(t * 2.4) * 2.5, sw = m == 'act' ? Math.sin(t * 9) * .7 : Math.sin(t * 1.4) * .06; g.translate(0, -fly);
       g.save(); g.translate(17, -26); g.rotate(sw + .28); line(3.4, '#8a5a3c', [0, -34], [0, 22]); poly('#d9a13f', [-3, 18], [3, 18], [9, 38], [-9, 38]); for (let i = -2; i < 3; i++) line(1.2, '#a8751f', [i * 1.3, 21], [i * 3.4, 37]); line(2.6, '#e0313c', [-4, 21], [4, 21]); g.restore();
@@ -37,7 +37,7 @@ const CAST = {
         const M = m == 'act' ? 'angry' : m == 'idle' && i == 1 ? 'laugh' : m; eyes(M, [X - 4.4, X + 4.4], y - 2.5, 1.5, INK, 1);
         if (m == 'act') { const f = 1 + Math.sin(t * 20 + i) * .15; poly('#ff8a3c', [X - 5, y + 6], [X + 5, y + 6], [X + 9 * f, y + 21], [X, y + 28 * f], [X - 9 * f, y + 21]); poly('#ffd23f', [X - 3, y + 7], [X + 3, y + 7], [X + 4, y + 16], [X, y + 20 * f], [X - 4, y + 16]) } else mouth(m == 'idle' ? (i == 2 ? 'sad' : 'idle') : m, X, y + 7, .7) }); g.lineCap = 'butt'
     } },
-  koschei: { h: 70, name: 'Кощей', role: 'Герой. Бессмертный: выбили, а он один раз за бой встаёт с полной жизнью', act: 'Встал снова',
+  koschei: { h: 70, name: 'Кощей', act: 'Лечится',
     draw({ g, el, rr, line, poly, arc, eyes, mouth, INK, TAU }, m, t) {
       const up = m == 'act' ? Math.abs(Math.sin(t * 3)) * 7 : 0; if (m == 'act') { for (let i = 0; i < 10; i++) { const a = i * TAU / 10 + t; line(2.6, '#8fe07a', [Math.cos(a) * 26, -30 + Math.sin(a) * 30], [Math.cos(a) * 33, -30 + Math.sin(a) * 37]) } } g.translate(0, -up);
       const w = Math.sin(t * 2) * 1.5; poly('#2f3a52', [-11, -34], [11, -34], [20 + w, -3], [12, -7], [6 + w, -1], [0, -6], [-6 + w, -1], [-12, -7], [-20 + w, -3]); rr(-6, -7, 4.5, 8, 1.5, '#d9d4c2'); rr(2, -7, 4.5, 8, 1.5, '#d9d4c2');
@@ -57,7 +57,7 @@ const CAST = {
       for (const [x, h] of [[-9, 9], [-4.5, 14], [0, 19], [4.5, 14], [9, 9]]) poly(x ? '#a9e0fb' : '#dff4ff', [x - 2.8, -56], [x + 2.8, -56], [x * 1.15, -56 - h]);
       if (m == 'act') for (let i = 0; i < 9; i++) { const k = (t * .8 + i / 9) % 1, a = i * 2.4; g.globalAlpha = 1 - k; el(Math.cos(a) * (18 + k * 26), -34 + Math.sin(a) * (16 + k * 24), 2.6, 2.6, '#fff') } g.globalAlpha = 1
     } },
-  krampus: { h: 70, name: 'Крампус', role: 'Герой. Раз в бой сажает одного врага в мешок и уносит с поля', act: 'В мешок',
+  krampus: { h: 70, name: 'Крампус', act: 'Достаёт уголь',
     draw({ g, el, rr, line, poly, eyes, mouth, INK }, m, t) {
       const B = '#5b3d33', D = '#402a24', b = m == 'act' ? Math.sin(t * 13) * 2.5 : 0; g.save(); g.translate(b, 0); el(21, -20, 15, 17, '#a8804f'); el(19, -21, 13, 15, '#c79a63'); poly('#c79a63', [15, -34], [27, -34], [31, -42], [11, -42]); line(2.6, '#8a5a3c', [13, -35], [28, -35]); rr(15, -24, 8, 8, 1, '#e0503c'); if (m == 'act') { el(20, -44, 6, 6, '#f6bd95'); el(17.8, -45, 1, 1.5, INK); el(22.2, -45, 1, 1.5, INK); el(20, -41.5, 1.6, 2, '#7a1f3a'); g.fillStyle = '#12958c'; g.beginPath(); g.arc(20, -46, 6.4, Math.PI, 0); g.fill() } g.restore();
       for (const d of [-1, 1]) { rr(d * 6 - 4, -12, 8, 10, 3, D); poly(INK, [d * 6 - 5, 0], [d * 6 - 3, -5], [d * 6 + 3, -5], [d * 6 + 5, 0]) } el(0, -21, 14, 15, B); for (let i = 0; i < 6; i++) line(2, D, [-8 + i % 3 * 7, -28 + (i / 3 | 0) * 9], [-6 + i % 3 * 7, -23 + (i / 3 | 0) * 9]);
@@ -65,7 +65,7 @@ const CAST = {
       el(0, -44, 12, 11.5, B); el(0, -41, 9, 8, '#a8674f'); eyes(m == 'act' ? 'angry' : m, [-4.6, 4.6], -45, 1.7, INK, 1, D); el(0, -41, 2.6, 2, '#e0503c'); mouth(m == 'idle' ? 'laugh' : m == 'act' ? 'laugh' : m, 0, -36.5, .95); if (m == 'idle' || m == 'act') { rr(-3, -38, 1.6, 2.4, .4, '#fff'); poly('#e0313c', [-1, -35.5], [2.5, -35.5], [3, -29 + Math.sin(t * 5)], [0, -28 + Math.sin(t * 5)]) }
       for (const d of [-1, 1]) { g.strokeStyle = '#d9c7a4'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(d * 8, -53); g.bezierCurveTo(d * 13, -66, d * 23, -60, d * 19, -72); g.stroke(); g.lineCap = 'butt'; for (const [x, y] of [[11, -58.5], [15.5, -62], [19, -65]]) line(1.2, '#a8936b', [d * x - 2, y - 1], [d * x + 2, y + 1.4]); poly(B, [d * 11, -46], [d * 19, -50], [d * 12, -40]) }
     } },
-  mouse: { h: 72, name: 'Мышиный король', role: 'Босс. Пока жив, свистит и зовёт мышей. Пара Щелкунчику', act: 'Зовёт мышей',
+  mouse: { h: 72, name: 'Мышиный король', act: 'Зовёт мышей',
     draw({ g, el, rr, line, poly, eyes, mouth, INK }, m, t) {
       const C = '#8d8aa3', D = '#6b6884', w = Math.sin(t * 2) * 3; g.strokeStyle = '#e8a6b4'; g.lineWidth = 3.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(12, -5); g.bezierCurveTo(30, 4, 24, -16, 37, -14 + w); g.stroke(); g.lineCap = 'butt';
       poly('#c22a3d', [-10, -34], [10, -34], [19, -2], [-19, -2]); poly('#961c2d', [4, -34], [10, -34], [19, -2], [9, -2]); for (let i = 0; i < 8; i++) el(-17 + i * 5, -2, 3.4, 3.6, i % 2 ? '#fff' : '#efe9f7'); el(-1, -18, 9, 13, C); rr(-10, -14, 18, 4, 1, '#ffc21f'); el(-6, 1, 6, 3, '#e8a6b4'); el(6, 1, 6, 3, '#e8a6b4');
@@ -74,4 +74,36 @@ const CAST = {
       poly('#ffc21f', [-10, -56], [-12, -69], [-6, -62], [0, -72], [6, -62], [12, -69], [10, -56]); for (const x of [-12, 0, 12]) el(x, x ? -70 : -73, 2, 2, '#e0313c');
       if (m == 'act') for (const [x, k] of [[-32, 0], [-41, 1.5], [34, 3]]) { const h = Math.abs(Math.sin(t * 8 + k)) * 5; el(x, -5 - h, 7, 5.5, D); el(x - 5, -9 - h, 3, 3, '#e8a6b4'); el(x - 6.5, -5.5 - h, 1, 1.2, INK); line(1.8, '#e8a6b4', [x + 6, -4 - h], [x + 13, -7 - h]) }
     } },
+  ham: { h: 62, name: 'Хомяк с пушкой', act: 'Целится',
+    draw({ g, el, rr, line, poly, eyes, mouth, INK }, m, t) {
+      const C = '#e8a75a', D = '#c98439', W = '#fff3df', act = m == 'act', k = act ? Math.sin(t * 30) * .8 : 0;
+      for (const d of [-1, 1]) el(d * 8, -1, 7, 4, '#f3b6a2');
+      el(0, -18, 18, 18, C); el(0, -14, 12.5, 14, W); for (const d of [-1, 1]) { el(d * 12, -45, 6, 6, D); el(d * 12, -44.5, 3.4, 3.4, '#f3b6c2') }
+      el(0, -35, 17, 13.5, C); poly(W, [-3, -48], [3, -48], [5, -36], [-5, -36]); for (const d of [-1, 1]) el(d * 9.5, -30, 8.5, 7, W); el(0, -31, 6, 5, W);
+      eyes(act ? 'angry' : m, [-6.4, 6.4], -37.5, 2.1, INK, 1, D); if (m == 'idle' || act) for (const d of [-1, 1]) line(2.6, D, [d * 3, -41], [d * 11, -44]); el(0, -34, 1.9, 1.5, '#e0506a');
+      if (act) { rr(-4, -31, 8, 3.4, 1.4, '#5a1626'); rr(-2.2, -31, 2, 2.2, .3, '#fff'); rr(.2, -31, 2, 2.2, .3, '#fff') } else mouth(m, 0, -29, .7);
+      for (const d of [-1, 1]) for (const y of [-32, -29.5]) line(.9, D, [d * 12, y], [d * 21, y - 1 + (y + 31)]);
+      line(3, INK, [-13, -26], [12, -8]); // ремень
+      g.save(); g.translate(-13 + k, -17); g.rotate(act ? -.06 : .32); // крошечная лапа, огромная пушка
+      rr(-30, -7, 32, 14, 4, '#5b7fc0'); rr(-30, -7, 32, 5, 3, '#86a5dc'); rr(-36, -9, 9, 18, 3, '#3b5488'); el(-36, 0, 3, 7, INK); el(-36, 0, 1.8, 5, act ? '#fff' : '#cfe0fb'); rr(-12, 5, 5, 9, 2, '#3b5488'); el(-12, -11, 7, 7, '#fff'); el(-12, -11, 5.4, 5.4, '#dfe9fb'); g.restore();
+      el(-14, -14, 4, 3.6, D); el(11, -17, 4, 3.6, D)
+    } },
+  // второй вид Батона Колбаскина: пока только в листе персонажей, для сравнения
+  kolb2: { h: 70, name: 'Батон Колбаскин, вариант 2', act: 'Орёт имя',
+    draw({ g, el, rr, line, poly, arc, eyes, mouth, INK }, m, t) {
+      const act = m == 'act', P = '#f0a3a0', S = '#c4453f', S2 = '#96302f', w = Math.sin(t * 2.2), sh = act ? Math.sin(t * 40) * 1.2 : 0; g.translate(sh, 0);
+      for (const d of [-1, 1]) { rr(d * 7 - 3.5, -11, 7, 10, 2, '#3a3f63'); rr(d * 8 - 7, -4, 13, 5, 2.4, '#fff'); rr(d * 8 - 7, -1.5, 13, 2.5, 1, '#e0313c') }
+      // батон уходит назад, спереди срез с лицом
+      g.save(); g.translate(5, -33); g.rotate(-.12); rr(-14, -23, 40, 46, 21, S2); rr(-16, -23, 36, 46, 21, S); for (const x of [6, 14]) { g.strokeStyle = '#f3e3c8'; g.lineWidth = 1.8; g.beginPath(); g.ellipse(x, 0, 6, 22, 0, -1.5, 1.5); g.stroke() } poly('#f3e3c8', [24, -4], [35, -11 + w], [33, -1], [36, 7 - w], [24, 4]); el(25, 0, 3, 5, '#d9c19a'); g.restore();
+      line(5.5, S, [15, -24], act ? [27, -40] : [23, -14]); el(act ? 28 : 23.5, act ? -42 : -12, 4, 4, P);
+      el(-5, -35, 24, 25, '#f7e3cf'); el(-5, -35, 22, 23, P); for (const [x, y, r] of [[-20, -44, 2], [-14, -53, 1.6], [6, -51, 2.2], [11, -40, 1.7], [-22, -30, 1.7], [9, -22, 2], [-15, -18, 1.6]]) el(x, y, r, r * .9, '#fbd9cf');
+      // бумажная лента с именем
+      eyes(act ? 'fear' : m, [-13, 3], act ? -45 : -41, act ? 2.2 : 2.5, INK, 1, S2);
+      if (act) { el(-5, -28, 12.5, 13, '#5a1626'); el(-5, -21.5, 7.5, 5, '#ff7a86'); rr(-12, -39, 14, 4, 1.6, '#fff'); for (const d of [-1, 1]) for (let i = 0; i < 3; i++) line(2.6, '#ffc21f', [-5 + d * (27 + i * 2), -48 + i * 12], [-5 + d * (34 + i * 3), -51 + i * 14]) }
+      else { mouth(m, -5, -30, 1.5); for (const d of [-1, 1]) el(-5 + d * 14, -33, 3.6, 2.4, '#e8807f') }
+      line(5.5, S, [-23, -24], act ? [-31, -40] : [-27, -14]); el(act ? -32 : -27.5, act ? -42 : -12, 4, 4, P);
+      if (!act) { g.save(); g.translate(-5, -15); g.rotate(-.05); rr(-17, -6, 34, 11.5, 2, '#fff'); rr(-17, -6, 34, 3, 1, '#2f6fd6'); g.fillStyle = INK; g.font = '700 7.5px Rubik,sans-serif'; g.textAlign = 'center'; g.fillText('БАТОН', 0, 3.6); g.restore() }
+      // кепка набок
+      g.save(); g.translate(-5, -57); g.rotate(.22); g.fillStyle = '#2f6fd6'; g.beginPath(); g.moveTo(-14, 2); g.quadraticCurveTo(-13, -13, 1, -13); g.quadraticCurveTo(14, -13, 14, 2); g.fill(); rr(8, -1, 17, 4, 2, '#1f4da3'); el(0, -13, 2.2, 1.6, '#1f4da3'); g.restore()
+    } }
 };

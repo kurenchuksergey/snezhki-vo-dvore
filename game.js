@@ -33,13 +33,18 @@ const CFG={
     capy: {hp:2, speed:26, aim:1, size:1.08,coat:'#a9713f',dark:'#7f5230',hat:'#ff9a2e',calm:1}, // ничего не волнует, почти не кружится голова
     puff: {hp:2, speed:34, aim:1.2,size:1.02,coat:'#ff7ac0',dark:'#d14c92',hat:'#fff'},   // надувной зазывала от магазина, первое попадание его сдувает
 // боссы: base задаёт тело, приёмы в bosses.js
-penguin:{boss:1,hp:6, speed:46,aim:1.5,size:1.4, coat:'#2b2f52',dark:'#1a1c38',hat:'#ff8a3c',calm:1},
+penguin:{boss:1,hp:5, speed:46,aim:1.5,size:1.4, coat:'#2b2f52',dark:'#1a1c38',hat:'#ff8a3c',calm:1},
     kolb:   {boss:1,hp:5, speed:34,aim:1.2,size:1.25,coat:'#c2503f',dark:'#8f3529',hat:'#2b2350',calm:1}, // каждое попадание отрезает ломтик
-    sucker: {boss:1,hp:5, speed:30,aim:1.2,size:1.4, coat:'#2f7fe0',dark:'#1f5cad',hat:'#e0313c',calm:1},
-    six:    {boss:1,hp:7, speed:52,aim:1.2,size:1.3, coat:'#e0506a',dark:'#a93450',hat:'#ffc21f',calm:1,shots:2},
+    sucker: {boss:1,hp:4, speed:30,aim:1.2,size:1.4, coat:'#2f7fe0',dark:'#1f5cad',hat:'#e0313c',calm:1},
+    six:    {boss:1,hp:5, speed:52,aim:1.2,size:1.3, coat:'#e0506a',dark:'#a93450',hat:'#ffc21f',calm:1,shots:2},
     cat:    {boss:1,hp:5, speed:24,aim:1.1,size:1.45,coat:'#ff9f4a',dark:'#d97b2b',hat:'#ffc21f',calm:1},
+    ham:    {boss:1,hp:5, speed:44,aim:1.3,size:1.2, coat:'#e8a75a',dark:'#c98439',hat:'#5b7fc0',calm:1},
+    krampus:{boss:1,hp:5, speed:34,aim:1.1,size:1.25,coat:'#5b3d33',dark:'#402a24',hat:'#d9c7a4',calm:1},
+    yaga:   {boss:1,hp:5, speed:40,aim:1.2,size:1.2, coat:'#5d4a7a',dark:'#43345c',hat:'#e0313c',calm:1},
+    mouse:  {boss:1,hp:5, speed:46,aim:1.2,size:1.2, coat:'#c22a3d',dark:'#961c2d',hat:'#ffc21f',calm:1},
+    koschei:{boss:1,hp:5, speed:32,aim:1,  size:1.2, coat:'#495a7d',dark:'#2f3a52',hat:'#ffc21f',calm:1},
     nut:    {boss:1,hp:4, speed:36,aim:1.2,size:1.12,coat:'#e0313c',dark:'#b8232f',hat:'#ffc21f',calm:1},
-    bigfan: {boss:1,base:'fan',hp:4,speed:30,aim:1,size:1.6,coat:'#3b3f58',dark:'#262a40',hat:'#ffc21f',calm:1}
+    bigfan: {boss:1,base:'fan',hp:3,speed:30,aim:1,size:1.6,coat:'#3b3f58',dark:'#262a40',hat:'#ffc21f',calm:1}
   }
 };
 
@@ -181,7 +186,7 @@ function newWall(x,y,heights,team,hp=CFG.blockHp,bh=CFG.blockH){const col=[...he
 // свои стенки по уровням прокачки: силуэт первой, силуэт второй, прочность блока
 const MINE=[['111','',2],['222','',2],['222','222',3]],WALLS=[['Стенка','1 этаж: прячься'],['Стенка Pro','2 этажа: стой и кидай'],['Вторая Pro','ещё одна в 2 этажа']];
 function smash(w,i,b){
-  if(!b.gun)w.dmg[i]+=b.r>7?2:1; // снегомёт стенки не ломает
+  if(!b.gun)w.dmg[i]+=b.coal?w.hp:b.r>7?2:1; // снегомёт стенки не ломает
   w.hit[i]=.16;puff(b.x,b.y,b.z,8);sfx.wall();
   if(w.dmg[i]<w.hp)return;
   w.dmg[i]=0;w.col[i]--;
@@ -222,13 +227,14 @@ function leave(i){ // следующий в очереди выходит из �
 }
 function startLevel(n){
   G.wave=pick=n;G.mode='play';Sound.battle(true);G.calm=0;const lv=level(),d=S();G.loot=[];G.fresh=[];G.picked=0;G.sweep=null;G.walk=0;$('onward').hidden=true;G.newBoss=null;
-  layout();{const a=roster(n),pos=[[],[0],[0,2],[0,1,2]][a.length];G.heroes=a.map((k,i)=>hero(pos[i],k))}G.balls=[];G.foes=[];G.bits=[];G.pops=[];G.hats=[];G.say=null;G.talk=1.5;G.banner=2;G.fx=null;G.volley=0;G.fire=1.6;G.next=0;held.clear();
+  layout();{const a=roster(n),pos=[[],[0],[0,2],[0,1,2]][a.length];G.heroes=a.map((k,i)=>hero(pos[i],k))}G.balls=[];G.foes=[];G.bits=[];G.pops=[];G.mice=[];G.hats=[];G.say=null;G.talk=1.5;G.banner=2;G.fx=null;G.volley=0;G.fire=1.6;G.next=0;held.clear();
   if(d.tea){for(const h of G.heroes)h.hp=++h.max;d.tea=0;Save.put()}
   setWalls();
   G.igloos=(lv.igloos||[]).map(([a,b,out],i)=>({...at(A*a,EB+(B-40-EB)*b),hp:CFG.iglooHp,max:CFG.iglooHp,out:[...out],cd:5+i*2.5,per:5+i*2.5,hit:0}));G.bossIn=null;
   G.xmas=kinds(lv).includes('cat')?{a:A*.4,b:4,...at(A*.4,4),t:null}:null;
   G.npcs=[lv.npc,lv.npc2].filter(Boolean).map((k,i)=>({...makeNpc(k),t:0,egg:n-1+i*LEVELS.length}));
   for(const k in lv.start)for(let j=0;j<lv.start[k];j++){const o=foe(k);o.born=0;goal(o);o.x=o.tx;o.y=o.ty;o.cd=R(2.5,5.5);G.foes.push(o)} // сразу на местах
+  {const o=G.foes.find(o=>o.boss);if(o){G.bossIn=o.k;G.banner=2.4;talk(o,'in',1)}} // нет иглу: босс стоит на поле с самого начала
   hud();G.mode='play';$('ov').hidden=true;$('map').hidden=true;$('hud').hidden=false;
   ultBar();
 }
@@ -361,9 +367,9 @@ function shop(){
     on('skin-'+k,SKINS[k].cost,()=>{d.own.push(k);join()});on('wear-'+k,0,()=>squad().includes(k)?d.squad=squad().filter(q=>q!=k):join())}
 }
 /* ---------- Вики: числа берутся прямо из CFG ---------- */
-const WIKI={kid:['Пацан с района','Отвечает за асфальт'],fast:['Шустрый','Бегает, но мажет'],big:['Здоровяк','Крошит стенки'],goose:['Гусь','Поймай, если сможешь'],fan:['Воздухан','Обещает, но не попадает'],puff:['Надувала','Надувной. Попал и сдул'],capy:['Капибара','Почти не кружится голова'],penguin:['Пингвин-нигилист','Просто идёт к горе'],kolb:['Батон Колбаскин','Орёт имя: прячься за стенку'],sucker:['Пухосос','Всосёт и выплюнет'],six:['Сикс-севен','Кидает по два'],cat:['Котость','Роняет ёлку, следи за тенью'],nut:['Щелкунчик','Ловит ртом. Три поймал, наелся'],bigfan:['Главный воздухан','Сдувает снежки'],igloo:['Иглу','Выпускает врагов, пока цело']};
+const WIKI={kid:['Пацан с района','Отвечает за асфальт'],fast:['Шустрый','Бегает, но мажет'],big:['Здоровяк','Крошит стенки'],goose:['Гусь','Поймай, если сможешь'],fan:['Воздухан','Обещает, но не попадает'],puff:['Надувала','Надувной. Попал и сдул'],capy:['Капибара','Почти не кружится голова'],penguin:['Пингвин-нигилист','Просто идёт к горе'],kolb:['Батон Колбаскин','Орёт имя: прячься за стенку'],sucker:['Пухосос','Всосёт и выплюнет'],six:['Сикс-севен','Кидает по два'],cat:['Котость','Роняет ёлку, следи за тенью'],nut:['Щелкунчик','Ловит ртом. Три поймал, наелся'],bigfan:['Главный воздухан','Сдувает снежки'],ham:['Хомяк с пушкой','Пальнёт и улетит. Тогда и бей'],krampus:['Крампус','Уголь сносит стенки'],yaga:['Баба-яга','Летает и сыплет сверху'],mouse:['Мышиный король','Уходи от его мышей'],koschei:['Кощей','Лечится. Сбей, пока светится'],igloo:['Иглу','Выпускает врагов, пока цело']};
 const firstSeen=k=>LEVELS.findIndex(l=>kinds(l).includes(k)||k=='igloo'&&l.igloos)+1;
-const BHAT={penguin:'iceberg',kolb:'headset',sucker:'fluff',six:'foam',cat:'ears',bigfan:'goldprop',nut:'shako'};
+const BHAT={penguin:'iceberg',kolb:'headset',sucker:'fluff',six:'foam',cat:'ears',bigfan:'goldprop',nut:'shako',ham:'helmet',krampus:'antlers',yaga:'shawl',mouse:'crown',koschei:'viking'};
 const FAV={fan:'prop',capy:'mandarin',goose:'nest',...BHAT};
 // альбом шапок: найденные цветные, остальные силуэтами; лишние продаются поштучно
 function album(){
@@ -440,7 +446,7 @@ function openWiki(){
 }
 function egg(n){
   const d=S();n.stay=8;if(!n.seen){n.seen=1;if(n.pos){const h=host(n);let b=1e9,v=n.t;for(let t=2;t<10;t+=.25){const p=n.pos({t}),q=Math.abs(p.x-clamp(h.x,60,W-60));if(q<b){b=q;v=t}}n.t=v}const p=host(n);puff(p.x,p.y,p.h*.5,20);sfx.land()}{const a=LINES.npc[n.id]||[];n.said=(n.said??-1)+1;G.say={o:n,t:a[n.said%a.length],l:3,npc:1}};G.talk=3;if(n.t-(n.fall??-9)>3)n.fall=n.t;
-  if(!d.eg[n.egg]){d.eg[n.egg]=1;const p=npcAt(n);collect(n.gift||any(Object.keys(CHANCE).filter(h=>HATS[h].t==3&&!d.hf.includes(h)))||'disco',p.x,p.y-30,null,1);Save.put()}
+  if(!d.eg[n.egg]){d.eg[n.egg]=1;const p=npcAt(n);collect(n.gift||any(Object.keys(CHANCE).filter(h=>HATS[h].t==3&&!d.hf.includes(h)))||any(Object.keys(CHANCE).filter(h=>HATS[h].t==3)),p.x,p.y-30,null,1);Save.put()}
 }
 
 /* ---------- Карта уровней ---------- */
@@ -459,7 +465,7 @@ function drawMap(sure){
   $('trail').innerHTML='<path class="base" d="'+wire([...pts,[50,9]])+'"/><path class="done" d="'+wire(pts.slice(0,d.lv))+'"/>';
   $('top').classList.toggle('on',(d.st[LEVELS.length-1]||0)>0);
   $('nodes').innerHTML=LEVELS.map((l,i)=>{const n=i+1,p=pts[i],lock=n>d.lv,st=d.st[i]||0;
-    return'<button id="lv'+n+'" class="'+(n==pick?'cur ':'')+(lock?'lock':st?'lit':'next')+'" style="left:'+p[0]+'%;top:'+p[1]+'%;--c:'+HUE[i%4]+'"'+(lock?' disabled':'')+' aria-label="Уровень '+n+', '+l.name+(lock?', закрыт':'')+'">'+(kinds(l).some(k=>BOSS[k])?'<svg class="bossmark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19 2.500 7l5.500 4.500L12 4l4 7.500L21.500 7 20 19z"/></svg>':'')+(d.lost[n]&&d.team<room()?'<img class="back" src="'+icon('skin-red')+'" alt="Здесь можно вернуть бойца">':'')+'<b>'+n+'</b>'+(st?stars(st):'')+'</button>'}).join('');
+    return'<button id="lv'+n+'" class="'+(n==pick?'cur ':'')+(lock?'lock':st?'lit':'next')+'" style="left:'+p[0]+'%;top:'+p[1]+'%;--c:'+HUE[i%4]+'"'+(lock?' disabled':'')+' aria-label="Уровень '+n+', '+l.name+(lock?', закрыт':'')+'">'+(d.lost[n]&&d.team<room()?'<img class="back" src="'+icon('skin-red')+'" alt="Здесь можно вернуть бойца">':'')+'<b>'+n+'</b>'+(st?stars(st):'')+'</button>'}).join('');
   LEVELS.forEach((_,i)=>$('lv'+(i+1)).onclick=()=>{pick=i+1;drawMap();if(LB.bg)crew()});
   const l=LEVELS[pick-1],sh=$('sheet');$('purse').textContent=d.coins;$('totalon').classList.toggle('got',d.tal==today());
   if(sure){LB.bg=null;sh.innerHTML='<p class="ask">Начать заново?</p><div class="row"><button id="no" aria-label="Нет, оставить прогресс">'+I.no+'</button><button id="yes" class="warn" aria-label="Да, стереть прогресс">'+I.yes+'</button></div>';
@@ -521,6 +527,11 @@ function world(dt){
   for(const h of G.heroes)h.guard=Math.max(0,(h.guard||0)-dt);
   if(G.volley>0&&(G.vcd=(G.vcd||0)-dt)<=0){G.vcd=.16;G.volley--;const a=alive(G.foes).filter(o=>!(o.born>0)),t=any(a.filter(o=>!safe(o)))||any(G.igloos.filter(i=>i.hp>0))||any(a),h=G.shooter?.hp>0?G.shooter:any(alive(G.heroes));if(t&&h)toss(h,t.x+R(-9,9)+F.x*8,t.y+R(-9,9)+F.y*8)}
   if(G.xmas)xmasStep(G.xmas,dt);
+  G.mice=G.mice.filter(m=>{ // мыши Мышиного короля
+    const d=Math.hypot(m.tx-m.x,m.ty-m.y)||1,v=128*dt;m.t+=dt;if(d<v+2||m.t>6||G.sweep){puff(m.x,m.y,4,5);return false}
+    m.x+=(m.tx-m.x)/d*v;m.y+=(m.ty-m.y)/d*v;
+    const h=alive(G.heroes).find(h=>!(h.inv>0)&&Math.hypot(h.x-m.x,h.y-m.y)<17);if(!h)return true;
+    h.stun=1.1;h.inv=1.6;h.charge=0;h.ouch=.4;pop(h.x,h.y-62,'Щекотно!');puff(m.x,m.y,8,8);sfx.me();return false});
   heroActs(dt);
   G.talk=Math.max(0,(G.talk||0)-dt);
   G.wind=level().wind?Math.sin(G.t*.45)*34:0;
@@ -542,7 +553,7 @@ function hitIgloo(i,b){
 }
 const chunk=(x,y,z)=>G.bits.push({x,y,z,vx:R(-80,80),vy:R(-40,40),vz:R(60,170),r:R(4,7),l:R(.7,1.2),col:any(['#fff','#e6dffa'])});
 
-const BOSS={penguin:'Пингвин-нигилист',kolb:'Батон Колбаскин',sucker:'Пухосос',six:'Сикс-севен',cat:'Котость',bigfan:'Главный воздухан',nut:'Щелкунчик'};
+const BOSS={penguin:'Пингвин-нигилист',kolb:'Батон Колбаскин',sucker:'Пухосос',six:'Сикс-севен',cat:'Котость',bigfan:'Главный воздухан',nut:'Щелкунчик',ham:'Хомяк с пушкой',krampus:'Крампус',yaga:'Баба-яга',mouse:'Мышиный король',koschei:'Кощей'};
 // ёлка на уровне котости: 1,3 с качается и показывает тенью, куда упадёт, потом падает, лежит и встаёт сама
 const XH=112;
 function xmasStep(e,dt){
@@ -566,7 +577,7 @@ function xmas(e){
   g.fillStyle='#ffc21f';g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,z=i%2?3.600:8.500;g.lineTo(Math.cos(a)*z,-97+Math.sin(a)*z)}g.fill();g.restore();
 }
 /* ---------- Поведение противников живёт в ai.js, приёмы боссов в bosses.js ---------- */
-const world4ai={G,CFG,R,any,clamp,at,inv,alive,toss,talk,hatOff,buzz,Sound,treeHeight:XH,field:()=>({A,B,EB,W,H,L,F}),shake:t=>{G.shake=calm?0:t}};
+const world4ai={G,CFG,R,any,clamp,at,inv,alive,toss,talk,hatOff,buzz,Sound,pop,treeHeight:XH,field:()=>({A,B,EB,W,H,L,F}),shake:t=>{G.shake=calm?0:t}};
 const ai=makeAI(world4ai);
 const {shelter,safe,unstick,goal}=ai;Object.assign(world4ai,{shelter,newPlace:goal});
 function runGun(dt){ // стреляет игрок: потянул от снегомёта к врагу и отпустил, или просто тронул (тогда по ближайшему открытому)
@@ -923,6 +934,7 @@ function castMan(o,c){
   if(o.held&&o.charge>0){const z=-(c.h||62)*q*.62-power(o)*9;el(21,z,7,7,'#b9b0e4');el(21,z,6,6,'#fff')}
   if(o.stack){const w=o.go?Math.sin(o.step*.6):Math.sin(G.t*3);let y=-(c.h||62)*q+3;o.stack.forEach((h,i)=>{g.save();g.translate(w*(i+1)*.9,y);g.rotate(w*.035*(i+1));g.scale(.86,.86);hatShape(h.st,h.coat,h.hat);g.restore();y-=11})}
 }
+function mouse(m){const h=Math.abs(Math.sin(m.t*16))*4,d=m.tx<m.x?-1:1;el(m.x+4,m.y+1,10,4,TH.sh);g.save();g.translate(m.x,m.y-h);g.scale(d*1.150,1.150);line(2,'#e8a6b4',[-8,-4],[-17,-8-h]);el(0,-6,10,7,'#6b6884');el(-1,-8,8,4.500,'#8d8aa3');el(5,-12,4,4,'#8d8aa3');el(5,-12,2.400,2.400,'#e8a6b4');el(8,-7,1.400,1.700,INK);el(11,-5,1.600,1.400,'#e0506a');g.restore()}
 function man(o){
   const K=o.base||o.k;
   if(o.born>0)return;
@@ -930,7 +942,7 @@ function man(o){
   o.duck=(o.duck||0)+((low||o.bend>0?1:0)-(o.duck||0))*.25;
   g.save();g.translate(o.x,o.y);g.scale(s,s*(1-.32*o.duck));
   if(back&&o.held&&!o.npc){g.strokeStyle='#e0313c';g.lineWidth=2.5;g.beginPath();g.ellipse(0,1,21,8,0,0,TAU);g.stroke()}
-  el(8,1,18,7,TH.sh);
+  el(8,1,18,7,TH.sh);if(o.fly>0)g.translate(0,-o.fly); // тень остаётся на снегу
   if(o.down){ // садится в сугроб
     g.globalAlpha=o.team?clamp((1.5-o.down)*2,0,1):1;
     const f=Math.min(1,o.down*5);g.translate(0,-4*f);g.rotate((o.team?-1:1)*1.25*f);
@@ -1238,10 +1250,10 @@ function draw(){
   for(const b of G.balls){if(b.team)mark(b.tx,b.ty,18-8*b.p,TH.mark,.25+.5*b.p);el(b.x,b.y,b.r,b.r*.45,TH.ball)}
   if(G.xmas)xmasMark(G.xmas);
   const far=o=>{const q=inv(o.x,o.y);return q.b+q.a*.15};
-  const ball=b=>{el(b.x,b.y-b.z,b.r+1.2,b.r+1.2,'#8f83c9');el(b.x-.4,b.y-b.z-.5,b.r,b.r,'#fff')};
+  const ball=b=>{if(b.coal){el(b.x,b.y-b.z,b.r+2,b.r+1.500,'#1d1736');el(b.x-1,b.y-b.z-1,b.r,b.r-.500,'#3d3a52');el(b.x-3,b.y-b.z-3,2,1.500,'#8f8cab');return}el(b.x,b.y-b.z,b.r+1.2,b.r+1.2,'#8f83c9');el(b.x-.4,b.y-b.z-.5,b.r,b.r,'#fff')};
   const all=[...G.walls.map(w=>[far(w),wall,w]),...G.heroes.map(o=>[far(o),man,o]),...G.foes.map(o=>[far(o),man,o]),...G.balls.map(b=>[far(b),ball,b])];
   if(G.xmas){const e=G.xmas,k=xmasLean(e);all.push([far({x:e.x+(e.vx||0)*k,y:e.y+(e.vy||0)*k})-k*20,xmas,e])}
-  if(G.gun)all.push([far(G.gun),gun,G.gun]);
+  if(G.gun)all.push([far(G.gun),gun,G.gun]);for(const m of G.mice)all.push([far(m),mouse,m]);
   for(const i of G.igloos)all.push([far(i),igloo,i]);for(const h of G.hats)all.push([far(h),flyingHat,h]);
   for(const n of G.npcs)all.push([far(npcAt(n)),npcDraw,n]);
   all.sort((a,b)=>b[0]-a[0]);
@@ -1391,7 +1403,7 @@ addEventListener('resize',()=>{layout();LB.bg=null});
 G.api={CFG,LINES,step,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB,K,showTrek,openTalon,host,scene:()=>scenery}; // для тестов
 // рисует кого угодно на чужом холсте: этим пользуется characters.html
 G.api.paint=(ctx,fn)=>{const keep=[g,TH];g=ctx;TH=THEMES.day;try{fn({...TOOLS(),depth,trek,clerk,peng,man,hero,dummy,face,igloo,depth})}finally{[g,TH]=keep}};
-Object.assign(G.api,{WIKI,NPC,CFG});
+Object.assign(G.api,{WIKI,NPC,CFG,icon});
 let last=0;
 function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;requestAnimationFrame(loop); // сначала заказываем следующий кадр: ошибка в одном не остановит игру
   if(G.mode=='play')step(dt);

@@ -47,7 +47,7 @@ class Boss {
   spread(n) { return this.game.R(-n, n) }
 }
 
-/* Уровень 2. Дует пропеллером и сдувает снежки обратно в нас */
+/* Уровень 1. Дует пропеллером и сдувает снежки обратно в нас */
 class BigFan extends Boss {
   states = {
     walk: {
@@ -84,7 +84,7 @@ class BigFan extends Boss {
   sendBack(ball) { if (!ball.gun) this.throwAt(this.randomHero(), this.spread(55), this.spread(38)) }
 }
 
-/* Уровень 4. Втягивает снежки и чью-то шапку, потом выплёвывает всё веером */
+/* Уровень 2. Втягивает снежки и чью-то шапку, потом выплёвывает всё веером */
 class Vacuum extends Boss {
   states = {
     walk: { seconds: 5.3, next: 'suck' },
@@ -108,7 +108,7 @@ class Vacuum extends Boss {
   onSnowballNear() { return this.state == 'suck' }
 }
 
-/* Уровень 6. Ходит от края к краю и никого не замечает. Приёма нет, только философия */
+/* Уровень 3. Ходит от края к краю и никого не замечает. Приёма нет, только философия */
 class Penguin extends Boss {
   side = -1;
   states = {
@@ -121,7 +121,7 @@ class Penguin extends Boss {
   }
 }
 
-/* Уровень 8. Кричит и рывком меняет место. Кидает сразу по два снежка: shots в CFG */
+/* Уровень 4. Кричит и рывком меняет место. Кидает сразу по два снежка: shots в CFG */
 class SixSeven extends Boss {
   states = {
     walk: { seconds: 5.5, next: 'dash' },
@@ -133,7 +133,7 @@ class SixSeven extends Boss {
   };
 }
 
-/* Уровень 10. Бежит к ёлке и роняет её на случайного нашего */
+/* Уровень 5. Бежит к ёлке и роняет её на случайного нашего */
 class Cat extends Boss {
   states = {
     walk: { seconds: 5, next: 'toTree' },
@@ -163,7 +163,7 @@ class Cat extends Boss {
   }
 }
 
-/* Уровень 11. Спрашивает, как его зовут, и орёт ответ. Кто не за стенкой, у того кружится голова */
+/* Уровень 6. Спрашивает, как его зовут, и орёт ответ. Кто не за стенкой, у того кружится голова */
 class Sausage extends Boss {
   states = {
     walk: { seconds: 5.4, next: 'ask' },
@@ -184,7 +184,105 @@ class Sausage extends Boss {
   };
 }
 
-/* Уровень 12. Открывает рот, ловит снежки и плюёт обратно. Поймал три: объелся, можно бить */
+/* Уровень 7. Долго целится из огромной пушки, палит веером, и отдачей его уносит. Пока сидит оглушённый, бей */
+class Hamster extends Boss {
+  states = {
+    walk: { seconds: 4.5, next: 'aim' },
+    aim: {
+      seconds: 1.3, next: 'recoil',
+      enter: () => { this.say('act'); this.body.wait = 1.4 },
+      tick: () => { this.body.act = this.left }
+    },
+    recoil: {
+      seconds: .5, next: 'walk',
+      enter: () => {
+        const hero = this.randomHero(), { L } = this.game.field();
+        for (const step of [-2, -1, 0, 1, 2]) { const d = step * 46 + this.spread(12); this.throwAt(hero, d * L.x, d * L.y) }
+        this.game.shake(.2); this.game.buzz('medium');
+        const { a, b } = this.game.inv(this.body.x, this.body.y);
+        this.from = { ...this.game.at(a, b) }; this.to = this.game.at(a, Math.min(this.game.field().B - 10, b + 62));
+        this.body.wait = 2.2;
+      },
+      tick: () => { // летит назад по дуге
+        const k = 1 - Math.max(0, this.left) / .5;
+        this.body.x = this.from.x + (this.to.x - this.from.x) * k; this.body.y = this.from.y + (this.to.y - this.from.y) * k;
+        this.body.fly = Math.sin(k * Math.PI) * 26;
+      },
+      exit: () => { this.body.fly = this.body.act = 0; this.body.stun = 1.7; this.say('full') }
+    }
+  };
+}
+
+/* Уровень 8. Достаёт из мешка уголь: чёрный кусок сносит блок стенки с одного раза */
+class Krampus extends Boss {
+  states = {
+    walk: { seconds: 5, next: 'sack' },
+    sack: {
+      seconds: 1.1, next: 'walk',
+      enter: () => { this.say('act'); this.body.wait = 1.2 },
+      tick: () => { this.body.act = this.left },
+      exit: () => {
+        this.body.act = 0;
+        const { G, any } = this.game, walls = G.walls.filter(w => !w.team && w.col.some(h => h > 0));
+        for (let i = 0; i < 3; i++) { // две трети угля летит в стенки, остальное в бойцов
+          const target = walls.length && i < 2 ? any(walls) : this.randomHero();
+          if (!target) continue;
+          this.throwAt(target, this.spread(16), this.spread(6));
+          G.balls.at(-1).coal = true;
+        }
+      }
+    }
+  };
+}
+
+/* Уровень 9. Пролетает в ступе над нашей половиной и сыплет снежки. В полёте не достать */
+class Yaga extends Boss {
+  states = {
+    walk: { seconds: 6, next: 'flight' },
+    flight: {
+      seconds: 3.4, next: 'walk',
+      enter: () => {
+        this.say('act'); this.sound('toss');
+        const { A, B } = this.game.field(), side = Math.random() < .5 ? -1 : 1, me = this.body;
+        this.path = [{ x: me.x, y: me.y }, this.game.at(-1.3 * A * side, -B * 1.05), this.game.at(1.3 * A * side, -B * 1.05), { x: me.x, y: me.y }]; // петля над нами и обратно
+        this.drop = 0;
+      },
+      tick: () => {
+        const k = 1 - Math.max(0, this.left) / 3.4, j = 1 - k, [p, q, r, s] = this.path, me = this.body;
+        const mix = c => j * j * j * p[c] + 3 * j * j * k * q[c] + 3 * j * k * k * r[c] + k * k * k * s[c];
+        me.x = mix('x'); me.y = mix('y');
+        me.fly = Math.min(1, k * 6, j * 6) * 34; me.act = 1; me.inv = 1; me.wait = .2; me.wind = 0;
+        if (this.game.inv(me.x, me.y).b < -20 && k > this.drop) { // над нашей половиной роняет снежок под себя
+          this.drop = k + .075;
+          this.game.toss(me, me.x + this.spread(14), me.y + this.spread(10));
+        }
+      },
+      exit: () => { this.body.fly = this.body.act = this.body.inv = 0 }
+    }
+  };
+}
+
+/* Уровень 10. Свистит, и к нам бегут три мыши. Догнала бойца: щекочет, тот роняет снежок. От мыши можно уйти */
+class MouseKing extends Boss {
+  states = {
+    walk: { seconds: 5.5, next: 'whistle' },
+    whistle: {
+      seconds: 1.4, next: 'walk',
+      enter: () => {
+        this.say('act'); this.sound('gun'); this.body.wait = 1.4;
+        const { G, L } = { ...this.game, ...this.game.field() };
+        for (const step of [-1, 0, 1]) {
+          const hero = this.randomHero();
+          if (hero) G.mice.push({ x: this.body.x + step * 24 * L.x, y: this.body.y + step * 24 * L.y, tx: hero.x, ty: hero.y, t: 0 }); // бежит туда, где боец был в момент свистка
+        }
+      },
+      tick: () => { this.body.act = this.left },
+      exit: () => { this.body.act = 0 }
+    }
+  };
+}
+
+/* Уровень 11. Открывает рот, ловит снежки и плюёт обратно. Поймал три: объелся, можно бить */
 class Nutcracker extends Boss {
   states = {
     walk: { seconds: 5.4, next: 'mouth' },
@@ -206,4 +304,23 @@ class Nutcracker extends Boss {
   onStun() { if (this.state == 'mouth') this.go('walk') }
 }
 
-const BOSS_CLASS = { bigfan: BigFan, sucker: Vacuum, penguin: Penguin, six: SixSeven, cat: Cat, kolb: Sausage, nut: Nutcracker };
+/* Уровень 12, финал. Бессмертный: останавливается и лечится. Попади, пока светится, и лечение сорвётся */
+class Koschei extends Boss {
+  states = {
+    walk: { seconds: 6, next: 'heal' },
+    heal: {
+      seconds: 2.2, next: 'walk',
+      enter: () => { if (this.body.hp >= this.body.max) { this.left = 0; return } this.healing = true; this.say('act'); this.body.wait = 2.3 },
+      tick: () => { if (this.healing) this.body.act = this.left },
+      exit: () => {
+        this.body.act = 0;
+        if (this.healing) { this.body.hp = Math.min(this.body.max, this.body.hp + 1); this.game.pop(this.body.x, this.body.y - 80, '+1'); this.sound('win') }
+        this.healing = false;
+      }
+    }
+  };
+
+  onStun() { if (this.state == 'heal') { this.healing = false; this.go('walk') } }
+}
+
+const BOSS_CLASS = { bigfan: BigFan, sucker: Vacuum, penguin: Penguin, six: SixSeven, cat: Cat, kolb: Sausage, ham: Hamster, krampus: Krampus, yaga: Yaga, mouse: MouseKing, nut: Nutcracker, koschei: Koschei };
