@@ -8,7 +8,7 @@
      exit()   один раз при выходе
 
    Пока босс оглушён, время его состояния стоит. Ходит и кидает снежки босс как обычный враг, это общий код в ai.js.
-   Поля this.body (blow, yell, paw, act, full, swat, strike, mark, flex) читает рисовалка в game.js: по ним видно, что босс сейчас делает. */
+   Поля this.body (blow, yell, paw, act, full, swat, strike, mark, flex, grin) читает рисовалка в game.js: по ним видно, что босс сейчас делает. */
 
 class Boss {
   state = 'walk';
@@ -251,21 +251,32 @@ class Sausage extends Boss {
   }
 }
 
-/* Уровень 7. То отбивает снежки битой, то прыгает к бойцу и делает «БОНК».
-   Попал, пока замахнулся: бонка не будет. Боец за стенкой: бонк достаётся стенке */
-class BonkDog extends Boss {
-  static LEAP = .7;
+/* Уровень 7. Терпит и вежливо улыбается: снежки копятся внутри. Кончилось терпение: возвращает всё разом.
+   Не кидал в улыбку, вернёт всего два. Потом прыгает к бойцу и срывает шапку. Попал на замахе: не сорвёт.
+   Боец за стенкой: достанется стенке */
+class Baboon extends Boss {
+  static LEAP = .7; static MOST = 7;
   states = {
-    walk: { seconds: 4, next: 'bat' },
-    bat: { // машет битой: снежок летит обратно
-      seconds: 2.2, next: 'prowl',
-      enter: () => { this.say('throw'); this.body.wait = 1 },
-      tick: () => { this.body.act = this.left },
+    walk: { seconds: 3.4, next: 'smile' },
+    smile: { // руки в боки, улыбка до ушей
+      seconds: 2.4, next: 'burst',
+      enter: () => { this.kept = 0; this.say('smile') },
+      tick: () => { this.busy(); this.body.grin = this.left },
+      exit: () => { this.body.grin = 0 }
+    },
+    burst: {
+      seconds: 1.4, next: 'prowl',
+      enter: () => { this.say('burst'); this.shots = Math.min(Baboon.MOST, 2 + Math.floor(this.kept)); this.game.shake(.2); this.game.buzz('medium') },
+      tick: () => {
+        this.busy(); this.body.act = this.left;
+        const due = Math.ceil(Math.max(0, this.left - .2) / 1.2 * this.shots);
+        while (this.shots > due) { this.shots--; this.throwAt(this.randomHero(), this.spread(44), this.spread(30)) }
+      },
       exit: () => { this.body.act = 0 }
     },
-    prowl: { seconds: 3.6, next: 'leap' },
+    prowl: { seconds: 3, next: 'leap' },
     leap: {
-      seconds: BonkDog.LEAP, next: 'raise',
+      seconds: Baboon.LEAP, next: 'raise',
       enter: () => {
         const { inv, at } = this.game, me = this.body;
         this.prey = this.randomHero();
@@ -277,25 +288,25 @@ class BonkDog extends Boss {
       },
       tick: () => this.jump(this.home, this.spot)
     },
-    raise: { // бита над головой: последний шанс его сбить
-      seconds: 1, next: 'bonk',
+    raise: { // лапа над головой: последний шанс его сбить
+      seconds: 1, next: 'grab',
       enter: () => { this.land(); this.say('act') },
       tick: () => { this.busy(); this.body.act = this.left },
       exit: () => { this.body.act = 0; this.body.mark = null }
     },
-    bonk: {
+    grab: {
       seconds: .45, next: 'back',
       enter: () => {
         const { game, prey } = this, cover = this.wallBefore(prey);
         this.body.strike = 1; game.shake(.2); game.buzz('medium');
-        game.pop(this.body.x, this.body.y - 78, 'БОНК!');
+        game.pop(this.body.x, this.body.y - 78, 'ХВАТЬ!');
         if (cover) game.crush(cover.wall, cover.i); else { this.sound('crash'); this.daze(prey) }
       },
       tick: () => this.busy(),
       exit: () => { this.body.strike = 0 }
     },
     back: {
-      seconds: BonkDog.LEAP, next: 'walk',
+      seconds: Baboon.LEAP, next: 'walk',
       enter: () => { this.from = { x: this.body.x, y: this.body.y } },
       tick: () => this.jump(this.from, this.home),
       exit: () => this.land()
@@ -303,15 +314,16 @@ class BonkDog extends Boss {
   };
 
   jump(from, to) { // в полёте не достать
-    const k = 1 - Math.max(0, this.left) / BonkDog.LEAP;
+    const k = 1 - Math.max(0, this.left) / Baboon.LEAP;
     this.slide(from, to, k); this.busy();
     this.body.fly = Math.sin(k * Math.PI) * 46; this.body.inv = 1;
   }
   land() { this.body.fly = this.body.inv = 0 }
 
-  onSnowballNear(ball) {
-    if (this.state != 'bat') return false;
-    if (!ball.gun && Math.random() < .5) this.throwAt(this.randomHero(), this.spread(50), this.spread(36));
+  onSnowballHit(ball) {
+    if (this.state != 'smile') return false;
+    this.kept += ball.gun ? .25 : 1; this.body.ouch = 0;
+    this.say('smile'); this.sound('land');
     return true;
   }
   onStun() { if (this.state == 'raise') this.go('back') }
@@ -538,4 +550,4 @@ class GigaSnowman extends Boss {
   }
 }
 
-const BOSS_CLASS = { bigfan: BigFan, sucker: Vacuum, penguin: Penguin, six: SixSeven, cat: Cat, kolb: Sausage, bonk: BonkDog, granny: Granny, son: MomsFriendSon, wolf: Wolf, skuf: Skuf, chad: GigaSnowman };
+const BOSS_CLASS = { bigfan: BigFan, sucker: Vacuum, penguin: Penguin, six: SixSeven, cat: Cat, kolb: Sausage, babun: Baboon, granny: Granny, son: MomsFriendSon, wolf: Wolf, skuf: Skuf, chad: GigaSnowman };

@@ -1,29 +1,7 @@
 // Герои с собственным телом. Кто записан в SKINS (game.js), тот в игре, остальные кандидаты: видны только в characters.html.
 // draw(a, m, t): a инструменты рисования, m настроение, t время. Начало координат между ступнями
 const CAST = {
-  bonk: { h: 66, name: 'Бонк-пёс', role: 'Босс', act: 'Замахнулся',
-    draw({ g, el, rr, line, poly, arc, eyes, mouth, INK }, m, t, { bald, strike } = {}) {
-      const act = m == 'act', C = '#e39a4c', D = '#b8722e', W = '#fff1da', wag = Math.sin(t * 7) * .12;
-      // хвост бубликом
-      g.save(); g.translate(15, -20); g.rotate(wag); arc(3, -6, 7, -2.6, 2.3, 8, D); arc(3, -6, 7, -2.6, 2.3, 5.4, C); arc(1.6, -5, 4, -2.4, 1.2, 2, W); g.restore();
-      for (const d of [-1, 1]) { rr(d * 7 - 5, -12, 10, 12, 4, C); el(d * 7.5, -1.5, 6.5, 3.4, W); for (const k of [-2, 1.5]) line(1, D, [d * 7.5 + k, -2.4], [d * 7.5 + k, .2]) }
-      el(0, -20, 16.5, 15, C); el(7, -18, 9, 12, D + '55'); el(-1, -17, 10.5, 12.5, W);
-      const bat = (x, y, r) => { g.save(); g.translate(x, y); g.rotate(r); line(4.5, '#8a5a3c', [0, 5], [0, -12]); line(9.5, '#8a5a3c', [0, -18], [0, -35]); line(7.5, '#e8bb7c', [0, -18], [0, -35]); line(2, '#f8dcae', [-2, -19], [-2, -34]); for (const q of [-6, -2, 2]) line(1.4, '#e0313c', [-2.4, q], [2.4, q - 1.4]); el(0, 6, 3, 2, '#8a5a3c'); g.restore() };
-      if (strike) { line(8, C, [-12, -27], [-21, -21]); bat(-22, -20, -1.95); el(-21.5, -20, 4.6, 4.4, W); for (const a of [-.7, 0, .7]) line(2.6, '#ffc21f', [-60 - Math.cos(a) * 2, -5 + Math.sin(a) * 10], [-68 - Math.cos(a) * 6, -5 + Math.sin(a) * 18]) }
-      else if (act) { const k = Math.sin(t * 16) * .3; line(8, C, [-12, -28], [-21, -42]); bat(-22, -45, -.35 + k); el(-22, -44, 4.6, 4.4, W); g.globalAlpha *= .6; arc(-22, -45, 40, -2.2 + k, -1.5 + k, 2.4, '#fff'); g.globalAlpha = 1 }
-      else { line(8, C, [-12, -28], [-19, -17]); bat(-20, -13, -.5); el(-20, -14, 4.6, 4.4, W) }
-      line(8, C, [12, -28], [18, -18]); el(18.5, -16, 4.6, 4.4, W);
-      rr(-12, -34, 24, 6.5, 3, '#e0313c'); el(0, -27, 3, 3, '#ffc21f'); line(1, '#8a5a10', [-1.6, -26.4], [1.6, -26.4]);
-      // голова: щёки, уши, белые брови
-      for (const d of [-1, 1]) { poly(C, [d * 4, -57], [d * 12.5, -70], [d * 16.5, -51]); poly('#7a4326', [d * 8, -58], [d * 12, -65.5], [d * 14.2, -54]) }
-      el(0, -48, 17.5, 13.5, C); for (const d of [-1, 1]) { el(d * 10.5, -43, 8, 7.5, W); el(d * 6, -56, 3, 1.9, W) } el(0, -42, 9, 7.5, W);
-      eyes(act || strike ? 'angry' : m, [-6.4, 6.4], -49.5, 1.9, INK, 1, D);
-      if (m == 'idle') for (const d of [-1, 1]) line(2, D, [d * 3.6, -52.4], [d * 9.4, -52.2]); // тот самый взгляд
-      el(0, -45, 3, 2.2, INK); el(-.8, -45.7, .9, .6, '#fff');
-      if (['ouch', 'fear', 'dizzy', 'ko', 'laugh', 'act'].includes(m) || strike) { line(1.4, INK, [-5, -41.4], [0, -42.4], [5, -41.4]); el(0, -39, 3.6, 3, '#7a1f3a'); el(0, -37.8, 2.4, 1.8, '#ff8fa0') }
-      else line(1.5, INK, [-5.4, -41.6], [-2.4, -40.2], [0, -42], [2.4, -40.2], [5.4, m == 'sad' ? -39.4 : -42]);
-      if (!bald) { el(1, -63, 6, 6.5, '#e8776f'); el(-.4, -64.5, 4.4, 4.6, '#f49a90'); g.save(); g.translate(2, -63); g.rotate(-.5); rr(-5, -1.7, 10, 3.4, 1.7, '#ffe0b0'); rr(-1.7, -1.7, 3.4, 3.4, .5, '#f0c080'); g.restore() } // самого когда-то бонкнули
-    } },
+  babun: { h: 66, name: 'Озадаченный павиан', role: 'Босс', act: 'Сорвался', draw() {} }, // рисунок в art.js
   skuf: { h: 66, name: 'Скуф', role: 'Босс', act: 'Едет на диване',
     draw({ g, el, rr, line, poly, arc, eyes, mouth, INK }, m, t, { bald, swat } = {}) {
       const act = m == 'act', S = act ? '#f08d74' : '#f3bd97', SD = act ? '#d96a55' : '#dc9b74', H = '#7a5a44', V = '#f7f5ff', shake = act ? Math.sin(t * 46) * .9 : 0;
