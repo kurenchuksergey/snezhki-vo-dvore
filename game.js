@@ -43,7 +43,7 @@ penguin:{boss:1,hp:5, speed:46,aim:1.5,size:1.4, coat:'#2b2f52',dark:'#1a1c38',h
     granny: {boss:1,hp:5, speed:34,aim:1.1,size:1.2, coat:'#5f8f7a',dark:'#456d5c',hat:'#cbbce8',calm:1},
     son:    {boss:1,hp:5, speed:40,aim:1.2,size:1.15,coat:'#2f6fd6',dark:'#1f4da3',hat:'#2b2350',calm:1},
     wolf:   {boss:1,hp:5, speed:44,aim:1.1,size:1.22,coat:'#2a2733',dark:'#45404f',hat:'#2a2733',calm:1},
-    chad:   {boss:1,hp:3, speed:34,aim:1.1,size:1.25,coat:'#dfe8fb',dark:'#a9b9e0',hat:'#ffc21f',calm:1},
+    chad:   {boss:1,hp:5, speed:34,aim:1.1,size:1.25,coat:'#dfe8fb',dark:'#a9b9e0',hat:'#ffc21f',calm:1},
     mix:    {boss:1,hp:8, speed:36,aim:1.1,size:1.35,coat:'#dfe8fb',dark:'#a9b9e0',hat:'#7a3f52',calm:1},
     skuf:   {boss:1,hp:5, speed:26,aim:1.1,size:1.2, coat:'#8a5a3c',dark:'#6a4229',hat:'#f3bd97',calm:1},
     bigfan: {boss:1,base:'fan',hp:3,speed:30,aim:1,size:1.6,coat:'#3b3f58',dark:'#262a40',hat:'#ffc21f',calm:1}
@@ -237,14 +237,16 @@ const ward=ids=>'<div class="ward">'+ids.map(id=>{const n=health(id),c=healCost(
 const wireWard=(box,after)=>{for(const b of box.querySelectorAll('[data-heal]'))b.onclick=()=>{if(heal(b.dataset.heal)){Sound.buy();after()}}};
 const crewIcons=()=>{const a=roster(),up=ready().length;return'<span class="crew" role="img" aria-label="В строю: '+up+' из 3">'+[0,1,2].map(i=>'<img src="'+(a[i]?portrait(a[i]):icon('skin-red'))+'" alt="" class="'+(a[i]?'':'gone')+'">').join('')+'</span>'};
 // враг либо стоит на поле с начала боя, либо по одному выходит из иглу. Больше они ниоткуда не берутся
-const kinds=l=>[...new Set([...Object.keys(l.start),...(l.igloos||[]).flatMap(i=>i[2]),...(l.then?[l.then]:[])])];
+const kinds=l=>[...new Set([...Object.keys(l.start),...(l.igloos||[]).flatMap(i=>i[2])])];
 // бой идёт, пока есть враги на поле или цело хоть одно иглу
 const domes=()=>G.igloos.filter(i=>i.hp>0), left=()=>alive(G.foes).length+domes().length;
 // чем дольше стоит, тем реже выходят, но совсем не останавливается
 const iglooWait=n=>Math.min(CFG.iglooMost,(domes().length>1?CFG.iglooPair:CFG.iglooEvery)*CFG.iglooTired**(n-1));
 const nextUp=i=>i.out[0]||(i.extra=i.extra||any(['kid','kid','fast'])); // кто выйдет следующим
-// финал в две части: на месте первого босса собирается второй (then в levels.js)
-function encore(o){const k=foe(level().then);Object.assign(k,{x:o.x,y:o.y,born:0,inv:1,form:1});G.foes.push(k);warm.add(k);G.bossIn=k.k;G.banner=2.4;Sound.win();for(let i=0;i<16;i++)chunk(o.x+R(-30,30),o.y,R(10,60));talk(k,'in',1)}
+// ВРЕМЕННО, проба: две версии финала, на ёлке две лампочки. Выберем одну, вторую удалим
+const FINALS={'12А':'chad','12Б':'mix'};
+const finale=()=>LEVELS.at(-1).igloos[0][2].at(-1);
+function setFinale(k){LEVELS.at(-1).igloos[0][2]=['kid',k]}
 function leave(i){ // следующий в очереди выходит из двери
   const late=!i.out.length,k=nextUp(i),o=foe(k);i.out.shift();i.extra=null;if(late){o.bald=1;o.look.hat=null}
   o.born=0;o.x=i.x-F.x*20+7;o.y=i.y-F.y*20;o.cd=R(1.5,3);goal(o);G.foes.push(o);warm.add(o);i.pop=.6;i.n=(i.n||0)+1;i.cd=i.per=iglooWait(i.n);sfx.land();
@@ -329,7 +331,7 @@ const report=()=>'<div class="report">'+roster().map(id=>'<div><img src="'+portr
 function win(){
   for(const id of G.loot)own(id);
   const d=S(),n=rate(),i=G.wave-1,last=G.wave==LEVELS.length;
-  d.st[i]=Math.max(d.st[i]||0,n);d.lv=Math.max(d.lv,Math.min(LEVELS.length,G.wave+1));pick=Math.min(LEVELS.length,G.wave+1);Save.put();G.mode='shop';$('ults').hidden=true;drop();
+  if(G.wave<=d.lv||!last)d.st[i]=Math.max(d.st[i]||0,n),d.lv=Math.max(d.lv,Math.min(LEVELS.length,G.wave+1));pick=Math.min(LEVELS.length,G.wave+1);Save.put();G.mode='shop';$('ults').hidden=true;drop();
   card((G.newBoss?'<div class="reveal"><img src="'+icon(G.newBoss)+'" alt=""><h2>'+BOSS[G.newBoss]+'</h2></div>':'')+'<div class="sum">'+stars(n)+report()+'</div><div id="care"></div>'+lootBox(),last?['map','На карту']:['play','Следующий уровень'],last?()=>travel(0,openMap):()=>travel(0,()=>startLevel(G.wave+1)),last?null:['map','На карту'],()=>travel(0,openMap),1);
   careBar();if(kinds(level()).includes('penguin'))showTrek(); // каждый раз, и при повторной победе тоже
 }
@@ -527,7 +529,7 @@ function egg(n){
 
 /* ---------- Карта уровней ---------- */
 // уровни висят на ёлке лампочками: гирлянда идёт снизу вверх, туда-обратно
-const BULBS=[[16,87],[39,91],[62,91],[84,86],[74,68],[50,72],[27,67],[33,49],[51,53],[68,48],[59,31],[42,29]];
+const BULBS=[[16,87],[39,91],[62,91],[84,86],[74,68],[50,72],[27,67],[31,49],[51,53],[69,49],[64,32],[46,33]],SPARE=[45,17];
 const HUE=['#ff4d57','#ffc21f','#43b9f0','#ff7ac0'];
 let pick=1;
 function openMap(){
@@ -542,14 +544,18 @@ function drawMap(sure){
   $('top').classList.toggle('on',(d.st[LEVELS.length-1]||0)>0);
   $('nodes').innerHTML=LEVELS.map((l,i)=>{const n=i+1,p=pts[i],lock=n>d.lv,st=d.st[i]||0;
     return'<button id="lv'+n+'" class="'+(n==pick?'cur ':'')+(lock?'lock':st?'lit':'next')+'" style="left:'+p[0]+'%;top:'+p[1]+'%;--c:'+HUE[i%4]+'"'+(lock?' disabled':'')+' aria-label="Уровень '+n+', '+l.name+(lock?', закрыт':'')+'"><b>'+n+'</b>'+(st?stars(st):'')+'</button>'}).join('');
-  LEVELS.forEach((_,i)=>$('lv'+(i+1)).onclick=()=>{pick=i+1;drawMap();if(LB.bg)crew()});
+  const go=(n,k)=>{pick=n;if(k)setFinale(k);drawMap();if(LB.bg)crew()};
+  LEVELS.forEach((_,i)=>$('lv'+(i+1)).onclick=()=>go(i+1));
+  { // две версии финала открыты сразу, даже если до 12 уровня ещё не дошёл
+    const n=LEVELS.length,a=$('lv'+n),b=a.cloneNode(true);b.id='lv'+n+'b';b.style.left=SPARE[0]+'%';b.style.top=SPARE[1]+'%';a.after(b);
+    [a,b].forEach((e,i)=>{const[name,k]=Object.entries(FINALS)[i];e.disabled=false;e.className='two '+(d.boss.includes(k)?'lit':'next')+(pick==n&&finale()==k?' cur':'');e.setAttribute('aria-label','Финал, версия '+name+': '+BOSS[k]);e.querySelector('b').textContent=name;e.onclick=()=>go(n,k)})}
   const l=LEVELS[pick-1],sh=$('sheet');$('purse').textContent=d.coins;$('totalon').classList.toggle('got',d.tal==today());
   if(sure){LB.bg=null;sh.innerHTML='<p class="ask">Начать заново?</p><div class="row"><button id="no" aria-label="Нет, оставить прогресс">'+I.no+'</button><button id="yes" class="warn" aria-label="Да, стереть прогресс">'+I.yes+'</button></div>';
     $('no').onclick=()=>{drawMap();LB.bg=null};$('yes').onclick=()=>{Save.reset();pick=1;hud();drawMap()};return}
   const extra=[l.ice&&'ice',l.igloos&&'igloo',l.wind&&'wind'].filter(Boolean),NAME={kid:'пацаны',fast:'шустрые',big:'здоровяки',goose:'гуси',fan:'воздуханы',puff:'надувалы',capy:'капибары',ice:'лёд',igloo:'иглу',wind:'ветер'};
   sh.innerHTML='<div class="who" aria-label="'+l.name+'">'+crewIcons()+'<u></u>'+kinds(l).map(k=>'<span class="'+(BOSS[k]&&!d.boss.includes(k)?'dark':'')+'">'+img(k,BOSS[k]?'босс':NAME[k])+'</span>').join('')+extra.map(k=>'<span class="ex">'+img(k,NAME[k])+'</span>').join('')+'</div>'
-    +'<div class="acts"><button id="toshop" class="stallbtn" aria-label="Магазин">'+I.stall+'</button><button id="towiki" class="stallbtn" aria-label="Коллекция: открыто '+progress().join(' из ')+'">'+I.cards+meter()+'</button><button id="play" class="main" aria-label="Играть уровень '+pick+'">'+I.play+'<span>'+pick+'</span></button></div>';
-  $('play').onclick=()=>{const b=$('lv'+pick).getBoundingClientRect();travel([b.left+b.width/2,b.top+b.height/2],()=>startLevel(pick))};
+    +'<div class="acts"><button id="toshop" class="stallbtn" aria-label="Магазин">'+I.stall+'</button><button id="towiki" class="stallbtn" aria-label="Коллекция: открыто '+progress().join(' из ')+'">'+I.cards+meter()+'</button><button id="play" class="main" aria-label="Играть уровень '+pick+'">'+I.play+'<span>'+(pick==LEVELS.length?Object.keys(FINALS).find(n=>FINALS[n]==finale()):pick)+'</span></button></div>';
+  $('play').onclick=()=>{const b=$('lv'+pick+(pick==LEVELS.length&&finale()=='mix'?'b':'')).getBoundingClientRect();travel([b.left+b.width/2,b.top+b.height/2],()=>startLevel(pick))};
   $('toshop').onclick=()=>openShop(()=>{drawMap();crew()});$('towiki').onclick=()=>tab('that');if(!ready().length)$('play').onclick=$('toshop').onclick;badge();$('towiki').classList.remove('dot');
 }
 function drop(){for(const h of held.values()){if(h.gun){h.gun.held=false;continue}h.o.held=false;h.o.charge=0}held.clear()}
@@ -567,7 +573,7 @@ function toss(o,tx,ty,gun=0){
 function puff(x,y,z,n,col='#fff'){for(let i=0;i<n;i++)G.bits.push({x,y,z,vx:R(-75,75),vy:R(-26,26),vz:R(20,130),r:R(1.6,4.2),l:R(.35,.75),col})}
 function pop(x,y,t){G.pops.push({x,y,t,l:.9})}
 function hurt(o,b){
-  o.hp-=b.dmg;o.flash=.14;if(!o.boss)o.wind=0;puff(b.x,b.y,b.z,14);o.team?sfx.foe():sfx.me();o.charge=0;o.ouch=.55;o.laugh=0;hatOff(o,b);o.brain?.onDamage();if(o.boss&&o.hp<=0&&level().then&&o.k!=level().then)encore(o);if(o.k=='kolb')for(let i=0;i<4;i++)G.bits.push({x:o.x,y:o.y,z:44,vx:R(-90,90),vy:R(-40,40),vz:R(60,150),r:R(4,6),l:1.200,col:i%2?'#f2a08f':'#c2503f'});
+  o.hp-=b.dmg;o.flash=.14;if(!o.boss)o.wind=0;puff(b.x,b.y,b.z,14);o.team?sfx.foe():sfx.me();o.charge=0;o.ouch=.55;o.laugh=0;hatOff(o,b);o.brain?.onDamage();if(o.k=='kolb')for(let i=0;i<4;i++)G.bits.push({x:o.x,y:o.y,z:44,vx:R(-90,90),vy:R(-40,40),vz:R(60,150),r:R(4,6),l:1.200,col:i%2?'#f2a08f':'#c2503f'});
   if(o.team){if(o.hp<=0){if(o.look.hat)collect(o.look.hat,o.x,o.y-50,o);if(o.boss&&!S().boss.includes(o.k)){S().boss.push(o.k);G.newBoss=o.k}o.bald=1}
     else if(o.k=='puff'){o.speed=95;o.go=1;Sound.play('toss');talk(o,'hit',1)}
     o.stun=Math.max(o.stun,b.gun?CFG.gunStun:o.calm?.45:CFG.foeDizzy);if(o.boss)talk(o,o.hp<=0?'ko':o.hp==1?'last':'hit',1);else if(!o.calm&&o.k!='puff'&&Math.random()<.3)talk(o,'hit');buzz('light')}
@@ -1277,6 +1283,7 @@ function host(n){
     if(hid>.15)m-=6;
     if(v.b<B+4&&Math.abs(v.a)<A+16)m-=2.5;                               // не под ногами у врагов
     if(scenery.some(o=>o.k=='snowman'&&Math.abs(o.x-x)<hw+o.r+22&&y>o.y-o.h-14&&y-top<o.y+14))m-=6; // не сливается со снеговиком
+    if(scenery.some(o=>['house','garage','lamp','slide'].includes(o.k)&&Math.abs(o.x-x)<hw+o.r+14&&y>o.y-o.h-6&&y-top<o.y+12))m-=6; // не на фоне дома и не вплотную к нему
     if(G.igloos.some(g=>Math.hypot(g.x-x,(g.y-24-y)*.9)<52+hw))m-=4;
     if(level().wind&&Math.abs(x-W/2)<62&&y-top<132)m-=4;                 // там флюгер
     for(const o of others){const d=Math.hypot(o.x-x,(o.y-y)*1.5);if(d<120)m-=(120-d)/20}
@@ -1493,7 +1500,7 @@ addEventListener('keydown',e=>{if(e.code=='Space'&&G.mode=='play'){e.preventDefa
 addEventListener('resize',()=>{layout();LB.bg=null});
 
 /* ---------- Запуск ---------- */
-G.api={iglooWait,refreshCard,ticket,found,progress,hurt,roster,ready,health,healCost,heal,hire,openShop,CFG,LINES,step,linger,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB,K,showTrek,openTalon,host,scene:()=>scenery}; // для тестов
+G.api={iglooWait,setFinale,refreshCard,ticket,found,progress,hurt,roster,ready,health,healCost,heal,hire,openShop,CFG,LINES,step,linger,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB,K,showTrek,openTalon,host,scene:()=>scenery}; // для тестов
 // рисует кого угодно на чужом холсте: этим пользуется characters.html
 G.api.paint=(ctx,fn)=>{const keep=[g,TH];g=ctx;TH=THEMES.day;try{fn({...TOOLS(),depth,trek,clerk,peng,man,hero,dummy,face,igloo,depth})}finally{[g,TH]=keep}};
 Object.assign(G.api,{WIKI,NPC,CFG,icon});
