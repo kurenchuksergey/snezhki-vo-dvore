@@ -1176,7 +1176,25 @@ const NPC={
   dab:{...low(.3,20),top:88,mid:34,draw(x,y,t){const k=clamp(Math.sin(t*1.1)*3,0,1);el(x+14,y+2,25,9,TH.sh);g.save();g.translate(x,y);g.rotate(k*-.08);for(const[Y,q]of[[-14,19],[-40,14]]){el(0,Y,q,q,'#c3b9ea');el(-1.5,Y-1.5,q-1.5,q-1.5,'#fff')}
     g.save();g.translate(-7*k,-61+7*k);g.rotate(-.55*k);el(0,0,10.500,10.500,'#c3b9ea');el(-1,-1,9.500,9.500,'#fff');rr(-8,-5,17,5,2,INK);rr(-10,-15,20,4,2,'#e0313c');rr(-7,-22,14,9,3,'#e0313c');g.restore();
     line(4,'#6b4256',[-11,-44],[-26,-44+(-18)*k+10*(1-k)]);line(4,'#6b4256',[-26,-34-18*k],[-14-4*k,-50-6*k]);line(4,'#6b4256',[11,-44],[34,-30-32*k]);g.restore()}},
-  skater:{...low(.45,16),off:t=>[Math.sin(t*.5)*34,0],draw(x,y,t){const s=t%6,sp=s>3.4&&s<5.4,j=sp?Math.sin((s-3.4)/2*Math.PI)*34:0,c=sp?Math.cos(t*22):1;el(x+3,y+1,14,5,TH.sh);g.save();g.translate(x,y-j);g.scale(Math.abs(c)<.2?.2:c,1);g.translate(-x,-y+j);folk(x,y-j,{coat:'#8a5a3c',dark:'#6b4329',hat:'#e0313c',lift:sp?-2.6:-.9,look:{skin:'#ffe0c8',hair:'#dfe2ee',cut:2,eyes:3,brow:0,nose:2,extra:'',hat:1}});line(2,'#8d93ad',[x-9,y-j+2],[x+10,y-j+2]);g.restore()}},
+  hut:{...low(.45,16),room:48,mid:36,top:96,off:t=>[Math.sin(t*.7)*22,0],draw(x,y,t){ // избушка на курьих ножках танцует лезгинку: мелкий шаг на носках, руки то в одну сторону, то в другую
+    const p=t*11,beat=Math.floor(t/1.6)%2?1:-1,turn=clamp((t%1.6)*6,0,1),dir=beat*(turn*2-1),hop=Math.abs(Math.sin(p))*3.5,Y=y-24-hop;
+    el(x+4,y+1,26,7,TH.sh);
+    for(const d of[-1,1]){ // курьи ножки: одна бьёт носком, другая вылетает вперёд
+      const k=Math.max(0,Math.sin(p+(d>0?Math.PI:0))),hx=x+d*9,fx=x+d*8+dir*k*13,fy=y-k*9,kx=(hx+fx)/2+d*6,ky=(Y+fy)/2;
+      line(4.4,'#d98a1c',[hx,Y],[kx,ky],[fx,fy-1]);for(const q of[-6,0,6])line(3,'#d98a1c',[fx,fy-1],[fx+dir*5+q*.8,fy+2])}
+    g.save();g.translate(x,Y);g.rotate(Math.sin(p)*.045+dir*.05);
+    // рука согнута у груди, другая отброшена в сторону, потом меняются
+    const arm=(side,out)=>{const X=side*24,q=Math.sin(p*2)*1.5,h=out?[X+side*22,-29+q]:[X-side*4,-40+q],e=out?[X+side*10,-31]:[X+side*13,-27];line(7,INK,[X,-24],e,h);line(4.6,'#a8693c',[X,-24],e,h);el(h[0],h[1],4.6,4.6,INK);el(h[0],h[1],3.4,3.4,'#ffcfae')};
+    arm(-dir>0?1:-1,0);
+    rr(-26,-41,52,42,4,INK);rr(-24,-39,48,38,3,'#b9763f');for(let i=0;i<4;i++){rr(-24,-31+i*9.5,48,1.8,0,'#8a5430');for(const d of[-1,1]){el(d*24,-35.5+i*9.5,4.6,4.4,INK);el(d*24,-35.5+i*9.5,3.4,3.2,'#e3ad72');el(d*24,-35.5+i*9.5,1.4,1.3,'#b9763f')}}
+    // лицо: окошки со ставнями и дверь-улыбка
+    for(const d of[-1,1]){rr(d*11-6.5,-33,13,13,2,'#fff');rr(d*11-5,-31.500,10,10,1,'#ffe27a');el(d*11+dir*1.6,-26.500,2.300,3,INK);line(2.2,'#e0313c',[d*11-7,-35-d*dir],[d*11+7,-35+d*dir])}
+    g.fillStyle='#5c2d2a';g.beginPath();g.moveTo(-8,-14);g.lineTo(8,-14);g.quadraticCurveTo(7,-3,0,-3);g.quadraticCurveTo(-7,-3,-8,-14);g.fill();rr(-6,-14,12,3,1,'#fff');
+    // крыша под снегом, труба с дымком
+    rr(9,-72,10,17,2,INK);rr(10.500,-70.500,7,15,1,'#c4633a');rr(8,-74,12,5,2,'#fff');
+    poly(INK,[-36,-37],[0,-72],[36,-37]);poly('#8a5430',[-32,-39],[0,-69],[32,-39]);poly('#fff',[-34,-40],[0,-71],[34,-40],[24,-43],[17,-38],[8,-45],[-2,-39],[-11,-45],[-19,-39],[-26,-43]);
+    arm(-dir>0?-1:1,1);g.restore();
+    for(let i=0;i<3;i++){const q=(t*.7+i/3)%1;g.globalAlpha=(1-q)*.8;el(x+14+q*8,Y-76-q*18,3+q*4,3+q*4,'#fff')}g.globalAlpha=1;}},
   grill:{...low(.4,20),room:44,draw(x,y,t){folk(x,y,{bare:1,hatless:1,coat:'#fff',dark:'#d9dcec',hat:'#fff',lift:-1.1+Math.sin(t*3)*.18,mood:'idle',look:{skin:'#f6bd95',hair:'#3b2a24',cut:0,eyes:2,brow:2,nose:2,extra:'stache',hat:0}});el(x-28,y+2,20,6,TH.sh);line(2.5,INK,[x-38,y],[x-36,y-13]);line(2.5,INK,[x-18,y],[x-20,y-13]);rr(x-42,y-20,28,8,2,'#3a2f63');for(let i=0;i<4;i++){el(x-38+i*7,y-20,2,1.4+Math.sin(t*9+i),'#ff8a3c')}for(let i=0;i<3;i++){line(1.6,'#8d93ad',[x-40+i*9,y-19],[x-36+i*9,y-28]);el(x-37+i*9,y-25,3,2.4,'#8c4a2f')}steam(x-29,y-28,t,5,'#c9bcd6')}},
   cat:{...low(.42,18),mid:14,top:44,room:46,draw(x,y,t){el(x-18,y+3,34,8,TH.sh);g.save();g.translate(x-46,y-6);g.rotate(1.5);for(let i=0;i<3;i++){g.fillStyle=i%2?'#1c5a50':'#1d6b5f';g.beginPath();g.moveTo(0,-54+i*14);g.lineTo(9+i*4,-34+i*14);g.lineTo(-9-i*4,-34+i*14);g.fill()}for(const[a,b,c]of[[-4,-34,'#e0313c'],[5,-26,'#ffd23f'],[-6,-16,'#7a4fd0'],[7,-12,'#e0313c']])el(a,b,2.6,2.6,c);el(0,-55,3.5,3.5,'#ffd23f');g.restore();
     el(x-4,y+6,3.4,3.4,'#e0313c');el(x+36,y+5,3,3,'#ffd23f');const w=Math.sin(t*2)*6;line(4,'#ff9f4a',[x+27,y-4],[x+36,y-10],[x+34+w*.5,y-20]);el(x+18,y-8,11,9.5,'#ff9f4a');el(x+13,y-22,8.500,7.500,'#ff9f4a');for(const d of[-1,1]){g.fillStyle='#ff9f4a';g.beginPath();g.moveTo(x+13+d*7.500,y-24);g.lineTo(x+13+d*7,y-34);g.lineTo(x+13+d*1.5,y-28);g.fill()}const bl=t%4<.15?.2:1,lk=Math.sin(t*.8)*1.2;for(const d of[-3,3]){el(x+13+d,y-22.5,2.2,2.5*bl,'#fff');el(x+13+d+lk*.6,y-22.3,1,1.7*bl,INK)}el(x+13,y-19,1.2,.9,'#d9553f');line(1.5,'#d97b2b',[x+16,y-16],[x+22,y-13])}},
@@ -1205,7 +1223,7 @@ const NPC={
 };
 const npcPics={};
 function npcPic(k){if(npcPics[k])return npcPics[k];const c=document.createElement('canvas'),keep=[g,TH];c.width=c.height=192;g=c.getContext('2d');TH=THEMES.day;g.scale(3,3);const q=Math.min(.8,55/(NPC[k].top||66));g.translate(32,57);g.scale(q,q);
-  NPC[k].draw({everest:4,court:12,tiger:2,cook:3,cat:14,shawarma:-10,grill:14,sweeper:16,courier:4}[k]||0,0,k=='ufo'?3.6:k=='skater'?1:4.3);[g,TH]=keep;return npcPics[k]=c.toDataURL()}
+  NPC[k].draw({everest:4,court:12,tiger:2,cook:3,cat:14,shawarma:-10,grill:14,sweeper:16,courier:4}[k]||0,0,k=='ufo'?3.6:k=='hut'?1.1:4.3);[g,TH]=keep;return npcPics[k]=c.toDataURL()}
 const makeNpc=k=>({...NPC[k],id:k});
 /* Где стоит пасхалка. Вся на виду, но в стороне: в верхней части экрана (лес, дом, половина соперника), мелкая и чуть заслонённая.
    Ниже встаёт окно с очками, поэтому туда не ставим: трогать их можно и после боя. */
@@ -1233,7 +1251,7 @@ function host(n){
   n.in=scenery;return n.at={...best,cover:c,X,Y,w,h}}
 // тронули: подрастает и выходит вперёд, целиком в кадре
 const npcAt=n=>{const h=host(n),k=n.out||0,r=(n.room||34)+4,[dx]=n.off?n.off(n.t):[0],x=h.x+dx*.12;
-  return{x:x+(clamp(x,r,W-r)-x)*k,y:h.y+(Math.max(h.y,62+(n.top||66)*.95)-h.y)*k}};
+  return{x:x+(clamp(x,r,W-r)-x)*k,y:h.y+(Math.max(h.y,90+(n.top||66)*.95)-h.y)*k}};
 let mum=0; // пока не тронули, молчат
 const npcDraw=n=>{const k=n.out||0,p=npcAt(n),q=SMALL+(.95-SMALL)*k;mum=k<.6;g.save();g.translate(p.x,p.y);g.scale(q,q);n.draw(0,0,n.t,n);g.restore();mum=0;
   if(k<.35){const h=host(n);g.drawImage(h.cover,h.X,h.Y,h.w,h.h)}};
