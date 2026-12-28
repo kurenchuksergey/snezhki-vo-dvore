@@ -87,9 +87,50 @@ const eggs={court:'снежный царь',tiger:'тигр и собачка',k
 LEVELS.forEach((l,i)=>{const all=[...new Set([...Object.keys(l.start),...(l.igloos||[]).flatMap(g=>g[2])])],b=all.find(k=>T[k].boss),r=el('tr',tb),c=el('td',r);el('b',c,String(i+1));c.append(' '+l.name);const p=el('td',r),im=el('img',p);im.src=A.icon(b);im.alt='';el('b',p,A.WIKI[b][0]);el('td',r,A.WIKI[b][1]);el('td',r,all.filter(k=>!T[k].boss).map(k=>A.WIKI[k][0].toLowerCase()).join(', '));el('td',r,[l.npc,l.npc2].filter(Boolean).map(k=>eggs[k]).join(', '))})}
 const h=group('Наши','Королева и Горыныч стоят лицом, остальные спиной: у них настроение читается по глазу сбоку.');
 for(const k in A.SK){const s=A.SK[k];person(h,k=='red'?'Обычный боец':s.name,s.cost?s.cost.toLocaleString('ru')+' монет. '+(POW[k]||s.pow):'Есть с начала игры',[...HERO,...MORE.walk,...(CAST[k]?[['act','Коронный приём',{act:1}]]:[])].filter(q=>!(CAST[k]&&q[0]=='bald')).map(hero(k)));talk(k,1)}
+// кандидаты на замену: живут только здесь, в игре их нет
+const SWAP={
+krampus:{name:'Бабушка с лавочки',note:'Замена Крампусу на 8-м уровне, в игре пока нет. Кидает валенки: валенок сносит блок стенки с одного раза.',act:'Замахивается валенком',
+ lines:{in:['Ты чей будешь?','Опять под окнами шумите!'],act:['Валенком сейчас!','Лови, надень, простынешь!','Я двадцать лет в этом дворе!'],hit:['Хулиганьё!','Я всё вижу!','Матери позвоню!','Очки! Осторожно, очки!'],last:['Ой, давление…','Последний валенок остался'],win:['Шапку надень!','Вот и посиди, подумай','А я говорила'],ko:['Пойду, сериал начинается','Всё участковому расскажу']},
+ draw({g,el,rr,line,poly,arc,eyes,mouth,INK},m,t){const act=m=='act',w=Math.sin(t*2),C='#5f8f7a',D='#456d5c',K='#cbbce8',K2='#a996d1';
+  const boot=(x,y,r,q=1)=>{g.save();g.translate(x,y);g.rotate(r);g.scale(q,q);rr(-4.5,-15,9,15,3,'#8b8794');rr(-4.5,-5,15,7,3.5,'#8b8794');rr(-4.5,.5,15,2.5,1.2,'#4a4658');rr(-4.5,-15,9,3,1.4,'#a8a4b3');g.restore()};
+  boot(-9,-1,0,.72);boot(4,-1,0,.72);
+  // пуховик
+  g.fillStyle=C;g.beginPath();g.moveTo(-13,-36);g.quadraticCurveTo(-23,-18,-19,-5);g.quadraticCurveTo(0,1,19,-5);g.quadraticCurveTo(23,-18,13,-36);g.fill();for(const y of[-27,-18,-10]){g.strokeStyle=D;g.lineWidth=1.8;g.beginPath();g.moveTo(-18,y);g.quadraticCurveTo(0,y+5,18,y);g.stroke()}line(2,D,[0,-34],[0,-3]);for(const y of[-22,-13])el(4,y,1.8,1.8,'#ffd23f');
+  // авоська: молоко и мандарины
+  line(6.5,C,[-13,-31],[-22,-20]);el(-23,-18,3.8,3.8,'#f0c39c');line(1.5,'#e0313c',[-23,-17],[-28,-9]);line(1.5,'#e0313c',[-23,-17],[-18,-9]);rr(-27,-14,6,11,1.4,'#fff');rr(-27,-11,6,3,0,'#43b9f0');el(-19,-4,3.6,3.6,'#ff8f1f');el(-24,-1,3.6,3.6,'#ff9f3a');for(let i=-1;i<2;i++){line(.9,'#e0313c',[-23+i*4-4,-10],[-23+i*4+3,2]);line(.9,'#e0313c',[-23+i*4+4,-10],[-23+i*4-3,2])}
+  // рука: клюка или валенок
+  if(act){line(6.5,C,[13,-31],[22,-45]);el(23,-47,3.8,3.8,'#f0c39c');boot(24,-47+Math.sin(t*9)*1.5,.5+Math.sin(t*9)*.18,1.25)}
+  else{line(6.5,C,[13,-31],[21,-21]);el(22,-19,3.8,3.8,'#f0c39c');line(3,'#8a5a3c',[23,-24],[23,1]);arc(19.5,-24,3.5,Math.PI,0,3,'#8a5a3c')}
+  // платок, лицо, очки
+  el(0,-46,16.5,16,K2);poly(K,[-9,-34],[9,-34],[13,-22+w*.5],[0,-28],[-13,-22-w*.5]);el(0,-47,15.5,15,K);el(0,-45,11,11.5,'#f0c39c');
+  g.fillStyle='#e4e1ee';g.beginPath();g.moveTo(-10.5,-48);g.quadraticCurveTo(-8,-58,0,-56);g.quadraticCurveTo(8,-58,10.5,-48);g.quadraticCurveTo(4,-53,0,-52);g.quadraticCurveTo(-4,-53,-10.5,-48);g.fill();
+  for(const[x,y]of[[-12,-55],[-5,-60],[5,-60],[12,-55],[-14.5,-46],[14.5,-46]]){el(x,y,1.9,1.9,'#e0506a');el(x,y,.8,.8,'#ffd23f')}
+  for(const d of[-1,1]){el(d*7.5,-41,2.6,1.8,'#ec9f8b');line(.9,'#c9926c',[d*8.5,-47],[d*10.5,-48.5]);line(.9,'#c9926c',[d*8.5,-45.5],[d*10.7,-45.5])}
+  eyes(act?'angry':m,[-4.8,4.8],-46,1.7,INK,1,'#a8a4b3');for(const d of[-1,1])arc(d*4.8,-46,4.5,0,6.3,1.5,'#7a4b8f');line(1.5,'#7a4b8f',[-.6,-46.5],[.6,-46.5]);el(0,-42.3,2.4,2,'#e0a27a');mouth(act?'angry':m,0,-38.2,.72)}},
+yaga:{name:'Подставной Дед Мороз',note:'Замена Бабе-яге на 9-м уровне, в игре пока нет. Пролетает на санях над нашей половиной и сыплет подарки. Борода на резинке: попал, и она сползла.',act:'Летит на санях',
+ lines:{in:['Стишок расскажи!','Я сегодня на десяти ёлках'],act:['Подарки сверху, ловите!','Опаздываю на корпоратив!','Поберегись, олени в отпуске!'],hit:['Бороду не трогать!','Она настоящая! Почти','Костюм прокатный!'],last:['Доплаты не надо, я пошёл','Борода, держись!'],win:['С Новым годом, распишитесь','Ты в этом году вёл себя так себе'],ko:['Где Снегурочка? Она за рулём','Оставьте отзыв, пять звёзд']},
+ draw({g,el,rr,line,poly,arc,eyes,mouth,INK},m,t){const act=m=='act',off=m=='ouch'||m=='dizzy'||m=='ko'?1:m=='fear'?.35:0,C='#2f6fd6',D='#1f4da3',W='#fff',w=Math.sin(t*2.2);
+  if(act){g.translate(0,-9+Math.sin(t*3)*2);for(let i=0;i<4;i++)line(2,'#ffffffcc',[27+i%2*5,-26+i*8],[36+i%2*7,-26+i*8]);const gift=(x,y,c)=>{rr(x-5,y-9,10,9,1.4,c);rr(x-1.2,y-9,2.4,9,0,W);rr(x-5,y-6,10,2,0,W)};gift(16,-21,'#ffc21f');gift(21,-17,'#e0506a')}
+  else for(const d of[-1,1]){rr(d*7-3.5,-9,7,8,2,'#3b3f58');rr(d*8-6.5,-3.5,13,5,2.4,W);line(1.6,'#e0506a',[d*8-3,-1],[d*8+3,-2.5])} // под шубой кроссовки
+  if(!act){el(17,-17,10,12,'#c9485f');poly('#c9485f',[12,-26],[22,-26],[25,-33],[10,-33]);line(2.2,'#ffc21f',[12,-27],[22,-27])} // мешок
+  // шуба
+  poly(C,[-10,-36],[10,-36],[17,-6],[-17,-6]);poly(D,[4,-36],[10,-36],[17,-6],[8,-6]);rr(-18,-10,36,6,3,W);rr(-2.8,-35,5.6,27,2,W);rr(-14,-21,28,4,1,'#ffc21f');rr(-3,-22,6,6,1.2,'#d9a13f');
+  line(7,C,[10,-32],act?[20,-40]:[18,-22]);el(act?21:19,act?-43:-20,4.2,4.2,'#e0313c');line(7,C,[-10,-32],[-19,act?-24:-22]);el(-20,act?-22:-20,4.2,4.2,'#e0313c');
+  if(act){line(2,'#8a5a3c',[-20,-22],[-32,-17]);g.fillStyle='#e0313c';g.beginPath();g.moveTo(-26,-18);g.quadraticCurveTo(-20,-10,-8,-14);g.lineTo(22,-16);g.quadraticCurveTo(30,-18,29,-28);g.quadraticCurveTo(36,-12,26,-3);g.lineTo(-18,-3);g.quadraticCurveTo(-30,-5,-26,-18);g.fill();line(2.4,'#ffc21f',[-17,-8],[25,-9]);for(const x of[-13,18])line(2.4,'#6b4330',[x,-3],[x,3]);g.strokeStyle='#d9a13f';g.lineWidth=3;g.lineCap='round';g.beginPath();g.moveTo(28,4);g.lineTo(-24,4);g.quadraticCurveTo(-37,3,-34,-8);g.stroke();g.lineCap='butt'}
+  // лицо, щетина, борода на резинке
+  el(0,-46,11,11,'#f0bd95');el(0,-41,8.5,5.5,'#d9a586');for(const[x,y]of[[-5,-40],[-2,-38],[2,-38.5],[5,-40],[-3.5,-42.5],[4,-42.5]])el(x,y,.55,.55,'#6b4b3a');
+  eyes(act?'laugh':m,[-4.6,4.6],-47.5,1.7,INK,1,off?'#6b4b3a':W);el(0,-44,2.6,2.2,'#e8806f');
+  if(off)mouth(m,0,-39.6,.7);
+  const by=off*11+(act?Math.sin(t*12)*.6:0);line(1,'#5b6285',[-10.5,-49],[-9,-42+by]);line(1,'#5b6285',[10.5,-49],[9,-42+by]);
+  g.fillStyle=W;g.beginPath();g.moveTo(-10,-43+by);g.quadraticCurveTo(-13,-28+by,-4+w,-25+by);g.quadraticCurveTo(w,-21+by,4+w,-25+by);g.quadraticCurveTo(13,-28+by,10,-43+by);g.quadraticCurveTo(5,-40+by,0,-41.5+by);g.quadraticCurveTo(-5,-40+by,-10,-43+by);g.fill();for(const d of[-1,1]){el(d*4,-41+by,4.6,2.5,W);line(1.2,'#d5dcf2',[d*4,-36+by],[d*3+w*.5,-29+by])}
+  if(!off){if(m=='laugh'||act)el(0,-37.8+by,3,2.6,'#7a1f3a');else line(1.7,'#c9485f',[-2.2,-37.8+by],[2.2,-37.8+by])}
+  // шапка
+  g.fillStyle=C;g.beginPath();g.moveTo(-11,-53);g.quadraticCurveTo(-10,-69,1,-69);g.quadraticCurveTo(11,-68,11,-53);g.fill();for(const x of[-5,5])line(1.4,'#a9d8f5',[x,-61],[x,-57]);rr(-13,-57,26,6.5,3.2,W);el(1,-70,3.4,3.4,W)}}};
+function swap(s,k){const c=SWAP[k];if(!c)return;const f=l=>k=='krampus'?({'Спокоен':'Спокойна','Выбит':'Выбита','Получил':'Получила'})[l]||l:l;
+  person(s,c.name,c.note,[['idle','Спокоен'],['angry','Бросает'],['laugh','Смеётся'],['ouch','Получил'],['dizzy','Кружится'],['fear','Боится'],['sad','Последняя жизнь'],['ko','Выбит'],['act',c.act]].map(([m,l])=>[m,f(l),a=>{a.g.scale(.9,.9);a.el(8,2,20,6,'#cdc4ef');if(m=='ko'){a.g.translate(-24,-8);a.g.rotate(1.25)}c.draw(a,m,snowGame.t)}]));LINES['swap-'+k]=c.lines;talk('swap-'+k)}
 const lv=k=>LEVELS.flatMap((l,i)=>l.start[k]||(l.igloos||[]).some(g=>g[2].includes(k))?[i+1]:[]);
 const foes=(boss,title,intro)=>{const s=group(title,intro);for(const k of Object.keys(T).filter(k=>!!T[k].boss==boss&&(!boss||lv(k).length)).sort((x,y)=>boss?lv(x)[0]-lv(y)[0]:0)){const[n,trait]=A.WIKI[k],at=lv(k);
-  person(s,n,(boss?'Уровень '+at[0]+', «'+LEVELS[at[0]-1].name+'». ':'Уровни: '+at.join(', ')+'. ')+trait,[...MOODS,...(MORE[k]||[])].map(enemy(k)));talk(k);}return s};
+  person(s,n,(boss?'Уровень '+at[0]+', «'+LEVELS[at[0]-1].name+'». ':'Уровни: '+at.join(', ')+'. ')+trait,[...MOODS,...(MORE[k]||[])].map(enemy(k)));talk(k);swap(s,k)}return s};
 foes(false,'Враги','Кроме своих фраз, все они говорят общие, список под последним врагом.');
 {const w=el('article',out.lastElementChild);w.className='who';el('h3',w,'Общие фразы врагов');talk('any')}
 foes(true,'Боссы','По порядку уровней.');
