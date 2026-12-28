@@ -8,7 +8,7 @@
      exit()   один раз при выходе
 
    Пока босс оглушён, время его состояния стоит. Ходит и кидает снежки босс как обычный враг, это общий код в ai.js.
-   Поля this.body (blow, yell, snap, paw, act, full) читает рисовалка в game.js: по ним видно, что босс сейчас делает. */
+   Поля this.body (blow, yell, paw, act, full, swat, strike, mark) читает рисовалка в game.js: по ним видно, что босс сейчас делает. */
 
 class Boss {
   state = 'walk';
@@ -45,6 +45,25 @@ class Boss {
   randomHero() { return this.game.any(this.heroes()) }
   throwAt(hero, dx = 0, dy = 0) { if (hero) this.game.toss(this.body, hero.x + dx, hero.y + dy) }
   spread(n) { return this.game.R(-n, n) }
+
+  // наша стенка перед бойцом: { wall, i: столбик, b: где стоит }. Нет целой: undefined
+  wallBefore(hero) {
+    const { G, inv } = this.game, me = inv(hero.x, hero.y);
+    for (const wall of G.walls) if (!wall.team) {
+      const c = inv(wall.x, wall.y), i = Math.floor((me.a - c.a + wall.w / 2) / wall.w * wall.n);
+      if (c.b > me.b && wall.col[i] > 0) return { wall, i, b: c.b };
+    }
+  }
+  // едет или летит по прямой: k от 0 до 1
+  slide(from, to, k) { this.body.x = from.x + (to.x - from.x) * k; this.body.y = from.y + (to.y - from.y) * k }
+  // пока занят приёмом, сам не ходит и не кидает
+  busy() { this.body.wait = .3; this.body.wind = 0; this.body.cd = Math.max(this.body.cd, 1) }
+  // кружится голова и слетает шапка, жизнь цела
+  daze(hero) {
+    if (hero.hp <= 0 || hero.inv > 0) return;
+    this.game.hatOff(hero, this.body);
+    Object.assign(hero, { stun: this.game.CFG.dizzy, inv: .9, charge: 0, ouch: .5 });
+  }
 }
 
 /* Уровень 1. Дует пропеллером и сдувает снежки обратно в нас */
@@ -231,33 +250,70 @@ class Sausage extends Boss {
   }
 }
 
-/* Уровень 7. Долго целится из огромной пушки, палит веером, и отдачей его уносит. Пока сидит оглушённый, бей */
-class Hamster extends Boss {
+/* Уровень 7. То отбивает снежки битой, то прыгает к бойцу и делает «БОНК».
+   Попал, пока замахнулся: бонка не будет. Боец за стенкой: бонк достаётся стенке */
+class BonkDog extends Boss {
+  static LEAP = .7;
   states = {
-    walk: { seconds: 4.5, next: 'aim' },
-    aim: {
-      seconds: 1.3, next: 'recoil',
-      enter: () => { this.say('act'); this.body.wait = 1.4 },
-      tick: () => { this.body.act = this.left }
+    walk: { seconds: 4, next: 'bat' },
+    bat: { // машет битой: снежок летит обратно
+      seconds: 2.2, next: 'prowl',
+      enter: () => { this.say('throw'); this.body.wait = 1 },
+      tick: () => { this.body.act = this.left },
+      exit: () => { this.body.act = 0 }
     },
-    recoil: {
-      seconds: .5, next: 'walk',
+    prowl: { seconds: 3.6, next: 'leap' },
+    leap: {
+      seconds: BonkDog.LEAP, next: 'raise',
       enter: () => {
-        const hero = this.randomHero(), { L } = this.game.field();
-        for (const step of [-2, -1, 0, 1, 2]) { const d = step * 46 + this.spread(12); this.throwAt(hero, d * L.x, d * L.y) }
-        this.game.shake(.2); this.game.buzz('medium');
-        const { a, b } = this.game.inv(this.body.x, this.body.y);
-        this.from = { ...this.game.at(a, b) }; this.to = this.game.at(a, Math.min(this.game.field().B - 10, b + 62));
-        this.body.wait = 2.2;
+        const { inv, at } = this.game, me = this.body;
+        this.prey = this.randomHero();
+        if (!this.prey) { this.go('walk'); return }
+        const p = inv(this.prey.x, this.prey.y), cover = this.wallBefore(this.prey);
+        this.home = { x: me.x, y: me.y };
+        this.spot = at(p.a, (cover ? cover.b : p.b) + 24);
+        me.mark = this.spot; this.sound('toss');
       },
-      tick: () => { // летит назад по дуге
-        const k = 1 - Math.max(0, this.left) / .5;
-        this.body.x = this.from.x + (this.to.x - this.from.x) * k; this.body.y = this.from.y + (this.to.y - this.from.y) * k;
-        this.body.fly = Math.sin(k * Math.PI) * 26;
+      tick: () => this.jump(this.home, this.spot)
+    },
+    raise: { // бита над головой: последний шанс его сбить
+      seconds: 1, next: 'bonk',
+      enter: () => { this.land(); this.say('act') },
+      tick: () => { this.busy(); this.body.act = this.left },
+      exit: () => { this.body.act = 0; this.body.mark = null }
+    },
+    bonk: {
+      seconds: .45, next: 'back',
+      enter: () => {
+        const { game, prey } = this, cover = this.wallBefore(prey);
+        this.body.strike = 1; game.shake(.2); game.buzz('medium');
+        game.pop(this.body.x, this.body.y - 78, 'БОНК!');
+        if (cover) game.crush(cover.wall, cover.i); else { this.sound('crash'); this.daze(prey) }
       },
-      exit: () => { this.body.fly = this.body.act = 0; this.body.stun = 1.7; this.say('full') }
+      tick: () => this.busy(),
+      exit: () => { this.body.strike = 0 }
+    },
+    back: {
+      seconds: BonkDog.LEAP, next: 'walk',
+      enter: () => { this.from = { x: this.body.x, y: this.body.y } },
+      tick: () => this.jump(this.from, this.home),
+      exit: () => this.land()
     }
   };
+
+  jump(from, to) { // в полёте не достать
+    const k = 1 - Math.max(0, this.left) / BonkDog.LEAP;
+    this.slide(from, to, k); this.busy();
+    this.body.fly = Math.sin(k * Math.PI) * 46; this.body.inv = 1;
+  }
+  land() { this.body.fly = this.body.inv = 0 }
+
+  onSnowballNear(ball) {
+    if (this.state != 'bat') return false;
+    if (!ball.gun && Math.random() < .5) this.throwAt(this.randomHero(), this.spread(50), this.spread(36));
+    return true;
+  }
+  onStun() { if (this.state == 'raise') this.go('back') }
 }
 
 /* Уровень 8. Кидает валенки: один валенок сносит блок стенки с одного раза */
@@ -334,26 +390,62 @@ class Wolf extends Boss {
   onStun() { if (this.state != 'walk') this.go('walk') }
 }
 
-/* Уровень 11. Открывает рот, ловит снежки и плюёт обратно. Поймал три: объелся, можно бить */
-class Nutcracker extends Boss {
+/* Уровень 11. Лежит на диване и лениво отмахивается тапком. Попали: злится и едет на диване прямо на бойца.
+   Чужие и свои стенки по дороге теряют по блоку, наша стенка диван останавливает. Попал, пока он разгоняется: никуда не поедет */
+class Skuf extends Boss {
+  static RIDE = 1.1;
   states = {
-    walk: { seconds: 5.4, next: 'mouth' },
-    mouth: {
-      seconds: 2.6, next: 'walk',
-      enter: () => { this.eaten = 0; this.say('act') },
-      tick: () => { this.body.snap = this.left },
-      exit: () => { this.body.snap = this.body.act = 0 }
+    walk: { seconds: 5, next: 'lazy' },
+    lazy: {
+      seconds: 2.2, next: 'walk',
+      enter: () => { if (this.angry) { this.go('rev'); return } this.say('throw'); this.body.wait = 2 },
+      tick: () => { this.body.swat = this.left },
+      exit: () => { this.body.swat = 0; this.angry = !this.angry } // спокойно отлежался: в следующий раз всё равно поедет
+    },
+    rev: { // раскраснелся, диван трясётся, место наезда видно
+      seconds: 1.3, next: 'ride',
+      enter: () => {
+        const prey = this.randomHero();
+        this.angry = false;
+        if (!prey) { this.go('walk'); return }
+        const { inv, at } = this.game, p = inv(prey.x, prey.y);
+        this.say('act'); this.body.mark = { x: prey.x, y: prey.y };
+        this.home = { x: this.body.x, y: this.body.y }; this.end = at(p.a, p.b - 6);
+      },
+      tick: () => { this.busy(); this.body.act = this.left }
+    },
+    ride: {
+      seconds: Skuf.RIDE, next: 'back',
+      enter: () => { this.sound('toss'); this.hitWalls = new Set(); this.crashed = false },
+      tick: () => {
+        const { inv, G } = this.game, before = inv(this.body.x, this.body.y).b, k = 1 - Math.max(0, this.left) / Skuf.RIDE;
+        this.busy(); this.body.act = 1;
+        this.slide(this.home, this.end, k * k); // разгоняется
+        const me = inv(this.body.x, this.body.y);
+        for (const wall of G.walls) {
+          const c = inv(wall.x, wall.y), i = Math.floor((me.a - c.a + wall.w / 2) / wall.w * wall.n), front = wall.team ? 0 : 16;
+          if (this.hitWalls.has(wall) || !(wall.col[i] > 0) || before - front < c.b || me.b - front > c.b) continue;
+          this.hitWalls.add(wall); this.game.crush(wall, i);
+          if (!wall.team) { this.crash(); return }
+        }
+        for (const h of this.heroes()) if (Math.hypot(h.x - this.body.x, h.y - this.body.y) < 30) this.daze(h);
+      },
+      exit: () => { this.body.act = 0; this.body.mark = null; this.game.shake(.25); this.game.buzz('heavy'); this.sound('crash') }
+    },
+    back: { // отползает не спеша: удобно бить
+      seconds: 2, next: 'walk',
+      enter: () => { this.from = { x: this.body.x, y: this.body.y } },
+      tick: () => { this.busy(); this.slide(this.from, this.home, 1 - Math.max(0, this.left) / 2) }
     }
   };
 
-  onSnowballNear() {
-    if (this.state != 'mouth') return false;
-    this.body.act = 1;
-    this.throwAt(this.randomHero(), this.spread(52), this.spread(40));
-    if (++this.eaten == 3) { this.go('walk'); this.say('full') }
-    return true;
+  crash() { this.left = 0; this.body.ouch = .5 }
+  onSnowballNear() { return this.state == 'lazy' } // тапок
+  onSnowballHit() { if (this.state == 'walk') this.angry = true; return false }
+  onStun() {
+    if (this.state != 'rev') return;
+    this.body.act = 0; this.body.mark = null; this.go('walk');
   }
-  onStun() { if (this.state == 'mouth') this.go('walk') }
 }
 
 /* Уровень 12, финал. Бессмертный: останавливается и лечится. Попади, пока светится, и лечение сорвётся */
@@ -375,4 +467,4 @@ class Koschei extends Boss {
   onStun() { if (this.state == 'heal') { this.healing = false; this.go('walk') } }
 }
 
-const BOSS_CLASS = { bigfan: BigFan, sucker: Vacuum, penguin: Penguin, six: SixSeven, cat: Cat, kolb: Sausage, ham: Hamster, granny: Granny, son: MomsFriendSon, wolf: Wolf, nut: Nutcracker, koschei: Koschei };
+const BOSS_CLASS = { bigfan: BigFan, sucker: Vacuum, penguin: Penguin, six: SixSeven, cat: Cat, kolb: Sausage, bonk: BonkDog, granny: Granny, son: MomsFriendSon, wolf: Wolf, skuf: Skuf, koschei: Koschei };

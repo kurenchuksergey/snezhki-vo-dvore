@@ -39,12 +39,12 @@ penguin:{boss:1,hp:5, speed:46,aim:1.5,size:1.4, coat:'#2b2f52',dark:'#1a1c38',h
     sucker: {boss:1,hp:4, speed:30,aim:1.2,size:1.4, coat:'#2f7fe0',dark:'#1f5cad',hat:'#e0313c',calm:1},
     six:    {boss:1,hp:5, speed:52,aim:1.2,size:1.3, coat:'#e0506a',dark:'#a93450',hat:'#ffc21f',calm:1,shots:2},
     cat:    {boss:1,hp:5, speed:24,aim:1.1,size:1.45,coat:'#ff9f4a',dark:'#d97b2b',hat:'#ffc21f',calm:1},
-    ham:    {boss:1,hp:5, speed:44,aim:1.3,size:1.2, coat:'#e8a75a',dark:'#c98439',hat:'#5b7fc0',calm:1},
+    bonk:   {boss:1,hp:5, speed:48,aim:1.2,size:1.22,coat:'#e39a4c',dark:'#b8722e',hat:'#e0313c',calm:1},
     granny: {boss:1,hp:5, speed:34,aim:1.1,size:1.2, coat:'#5f8f7a',dark:'#456d5c',hat:'#cbbce8',calm:1},
     son:    {boss:1,hp:5, speed:40,aim:1.2,size:1.15,coat:'#2f6fd6',dark:'#1f4da3',hat:'#2b2350',calm:1},
     wolf:   {boss:1,hp:5, speed:44,aim:1.1,size:1.22,coat:'#2a2733',dark:'#45404f',hat:'#2a2733',calm:1},
     koschei:{boss:1,hp:5, speed:32,aim:1,  size:1.2, coat:'#495a7d',dark:'#2f3a52',hat:'#ffc21f',calm:1},
-    nut:    {boss:1,hp:4, speed:36,aim:1.2,size:1.12,coat:'#e0313c',dark:'#b8232f',hat:'#ffc21f',calm:1},
+    skuf:   {boss:1,hp:5, speed:26,aim:1.1,size:1.2, coat:'#8a5a3c',dark:'#6a4229',hat:'#f3bd97',calm:1},
     bigfan: {boss:1,base:'fan',hp:3,speed:30,aim:1,size:1.6,coat:'#3b3f58',dark:'#262a40',hat:'#ffc21f',calm:1}
   }
 };
@@ -405,16 +405,16 @@ const WIKI={ // имя и описание для коллекции: что д�
   six:['Сикс-севен','Двое в одной куртке. Кидают сразу по два снежка и рывком меняют место'],
   cat:['Котость','Крадётся к ёлке и роняет её на твоих бойцов. Тень покажет, куда она упадёт: отбегай'],
   kolb:['Батон Колбаскин','Спросили ID, а он орёт своё имя. Второй раз ещё громче: успей спрятаться за стенку'],
-  ham:['Хомяк с пушкой','Долго целится, палит веером, и отдачей его уносит. Пока лежит оглушённый, бей'],
+  bonk:['Бонк-пёс','Отбивает снежки битой, а потом прыгает прямо к бойцу. Сбей его, пока замахнулся, или получишь бонк'],
   granny:['Бабушка с лавочки','Для неё все вокруг проститутки и наркоманы. Кидает валенки, один валенок сносит целый блок твоей стенки'],
   son:['Сын маминой подруги','Всё у него лучше: пальто, укладка и личный вертолёт. Летает над вами и сыплет снежки. В полёте не достать, жди посадки'],
   wolf:['Волк с цитатами','Скажет что-то мудрое и завоет: метель понесёт твои снежки мимо, а его летят ровно. Сбей, пока набирает воздух'],
-  nut:['Щелкунчик','Ловит снежки ртом и плюёт обратно. Скорми ему три, он объестся, тогда и бей'],
+  skuf:['Скуф','Отмахивается от снежков тапком. Разозлишь, поедет на диване прямо на бойца. Стенка диван остановит'],
   koschei:['Кощей','Бессмертный, пока лечится. Попади, когда он светится, и лечение сорвётся'],
   igloo:['Иглу','Лепит новых врагов без остановки, пока цело. Разобьёшь, и подмоги не будет, но босс вылезет сразу']
 };
 const firstSeen=k=>LEVELS.findIndex(l=>kinds(l).includes(k)||k=='igloo'&&l.igloos)+1;
-const BHAT={penguin:'iceberg',kolb:'headset',sucker:'fluff',six:'foam',cat:'ears',bigfan:'goldprop',nut:'shako',ham:'helmet',granny:'shawl',son:'hairdo',wolf:'alpha',koschei:'viking'};
+const BHAT={penguin:'iceberg',kolb:'headset',sucker:'fluff',six:'foam',cat:'ears',bigfan:'goldprop',skuf:'skufya',bonk:'bump',granny:'shawl',son:'hairdo',wolf:'alpha',koschei:'viking'};
 const FAV={fan:'prop',capy:'mandarin',goose:'nest',...BHAT};
 // альбом шапок: найденные цветные, остальные силуэтами; лишние продаются поштучно
 function album(){
@@ -619,7 +619,7 @@ function hitIgloo(i,b){
 }
 const chunk=(x,y,z)=>G.bits.push({x,y,z,vx:R(-80,80),vy:R(-40,40),vz:R(60,170),r:R(4,7),l:R(.7,1.2),col:any(['#fff','#e6dffa'])});
 
-const BOSS={penguin:'Пингвин-нигилист',kolb:'Батон Колбаскин',sucker:'Пухосос',six:'Сикс-севен',cat:'Котость',bigfan:'Главный воздухан',nut:'Щелкунчик',ham:'Хомяк с пушкой',granny:'Бабушка с лавочки',son:'Сын маминой подруги',wolf:'Волк с цитатами',koschei:'Кощей'};
+const BOSS={penguin:'Пингвин-нигилист',kolb:'Батон Колбаскин',sucker:'Пухосос',six:'Сикс-севен',cat:'Котость',bigfan:'Главный воздухан',skuf:'Скуф',bonk:'Бонк-пёс',granny:'Бабушка с лавочки',son:'Сын маминой подруги',wolf:'Волк с цитатами',koschei:'Кощей'};
 // ёлка на уровне котости: 1,3 с качается и показывает тенью, куда упадёт, потом падает, лежит и встаёт сама
 const XH=112;
 function xmasStep(e,dt){
@@ -645,7 +645,7 @@ function xmas(e){
 // пингвин дошёл до леса и ушёл: врага на поле больше нет, шапки с него тоже
 function walkAway(o){puff(o.x,o.y,20,14);sfx.land();pop(clamp(o.x,90,W-90),Math.max(120,o.y-60),'Ушёл к горе');o.hp=0;o.down=9;G.gone=o.k;hud()}
 /* ---------- Поведение противников живёт в ai.js, приёмы боссов в bosses.js ---------- */
-const world4ai={G,CFG,R,any,clamp,at,inv,alive,toss,talk,hatOff,walkAway,buzz,Sound,pop,say,treeHeight:XH,field:()=>({A,B,EB,W,H,L,F}),shake:t=>{G.shake=calm?0:t}};
+const world4ai={G,CFG,R,any,clamp,at,inv,alive,toss,talk,hatOff,walkAway,crush:(w,i)=>smash(w,i,{boot:1,x:w.x,y:w.y,z:20}),buzz,Sound,pop,say,treeHeight:XH,field:()=>({A,B,EB,W,H,L,F}),shake:t=>{G.shake=calm?0:t}};
 const ai=makeAI(world4ai);
 const {shelter,safe,unstick,goal}=ai;Object.assign(world4ai,{shelter,newPlace:goal});
 function runGun(dt){ // стреляет игрок: потянул от снегомёта к врагу и отпустил, или просто тронул (тогда по ближайшему открытому)
@@ -782,12 +782,12 @@ const HATS={
   shawl:{n:'Пуховый платок',p:37,t:3,wrap:1,d(){g.fillStyle='#cbbce8';g.beginPath();g.moveTo(-14,8);g.quadraticCurveTo(-16,-18,0,-18);g.quadraticCurveTo(16,-18,14,8);g.lineTo(9.500,8);g.quadraticCurveTo(11,-9,1,-9.500);g.quadraticCurveTo(-9,-9,-8,8);g.fill();for(const[x,y]of[[-11,0],[-9,-10],[0,-14],[9,-10],[12,0]]){el(x,y,2.300,2.300,'#e0506a');el(x,y,.9,.9,'#ffc21f')}el(-1,11,4,3,'#cfc3e0')}},
   hairdo:{n:'Идеальная укладка',p:44,t:4,d(){g.fillStyle='#4a2d1c';g.beginPath();g.moveTo(-13,2);g.quadraticCurveTo(-16,-10,-10,-14);g.quadraticCurveTo(-2,-28,13,-20);g.quadraticCurveTo(18,-13,13,2);g.quadraticCurveTo(12,-6,8,-8);g.quadraticCurveTo(-3,-6,-9,-9);g.quadraticCurveTo(-12,-5,-13,2);g.fill();line(2,'#8a5a3c',[-7,-14],[2,-20],[10,-17]);line(1.600,'#8a5a3c',[-5,-11],[3,-15],[11,-12.500]);poly('#fff',[10,-27],[11.200,-23.200],[15,-22],[11.200,-20.800],[10,-17],[8.800,-20.800],[5,-22],[8.800,-23.200])}},
   alpha:{n:'Кепка волка',p:46,t:4,d(){g.fillStyle='#2a2733';g.beginPath();g.ellipse(-1,-9,15,8,-.06,0,TAU);g.fill();for(const x of[-7,0,7])line(1,'#45404f',[0,-17],[x*1.600,-4]);g.fillStyle='#45404f';g.beginPath();g.ellipse(8,-3,11,3.500,.12,0,TAU);g.fill();for(const d of[-1,1])poly('#8d93ad',[d*4,-14],[d*9,-27],[d*13,-10]);rr(-11,-5,14,2.500,1,'#c9cfe0')}},
-  helmet:{n:'Хоккейный шлем',p:40,t:3,d(){dome('#e0313c',13.500,-2,1.150);rr(-13.500,-5,27,5,2,'#fff');rr(-3,-18,6,13,2,'#fff');rr(-15,-5,5,12,2.500,'#b31f35');rr(10,-5,5,12,2.500,'#b31f35');g.font='700 9px Rubik,system-ui,sans-serif';g.textAlign='center';g.fillStyle='#e0313c';g.fillText('1',0,-8.500)}},
+  bump:{n:'Шишка от бонка',p:40,t:4,open:1,d(){el(1,-14,9,10,'#e8776f');el(-1,-16,7,7.500,'#f49a90');el(-3.500,-19,2.200,2.600,'#ffd0c8');g.save();g.translate(3,-14);g.rotate(-.5);rr(-6.500,-2.200,13,4.400,2.200,'#ffe0b0');rr(-2.200,-2.200,4.400,4.400,.6,'#f0c080');g.restore();for(let i=0;i<3;i++){const a=G.t*2.500+i*TAU/3,x=Math.cos(a)*15,y=-25+Math.sin(a)*4;poly('#ffc21f',[x,y-3.600],[x+1.200,y-1],[x+3.800,y-.6],[x+1.800,y+1.200],[x+2.300,y+3.800],[x,y+2.300],[x-2.300,y+3.800],[x-1.800,y+1.200],[x-3.800,y-.6],[x-1.200,y-1])}}},
   toque:{n:'Колпак повара',p:37,t:3,d(){for(const[x,y,q]of[[-8,-19,7],[8,-19,7],[0,-24,8.500]]){el(x,y,q,q,'#cfd6e8');el(x-.8,y-.8,q-1,q-1,'#fff')}rr(-10,-18,20,16,2,'#fff');for(const x of[-5,0,5])line(1.200,'#cfd6e8',[x,-15],[x,-7]);rr(-11,-6,22,5,2,'#e0313c')}},
   marshal:{n:'Фуражка',p:44,t:3,d(){g.fillStyle='#2f6b4f';g.beginPath();g.ellipse(0,-13,17,7.500,0,0,TAU);g.fill();rr(-11.500,-11,23,8,2,'#e0313c');g.fillStyle=INK;g.beginPath();g.ellipse(6,-2.500,11,3.500,.1,0,TAU);g.fill();poly('#ffc21f',[0,-19],[1.700,-14.500],[6,-14.500],[2.500,-11.500],[4,-7],[0,-9.500],[-4,-7],[-2.500,-11.500],[-6,-14.500],[-1.700,-14.500])}},
   goldprop:{n:'Золотой пропеллер',p:20,t:4,d(){dome('#ffc21f',12.500,-3,1.050);dome('#e09a00',5,-3,2.500);rr(-13,-6,26,5,2,'#e09a00');line(2.500,INK,[0,-15],[0,-22]);const k=Math.cos(G.t*18)*17;el(k*.5,-23,Math.abs(k*.5)+1,2.800,'#fff');el(-k*.5,-23,Math.abs(k*.5)+1,2.800,'#ffe9a0');el(0,-23,2.200,2.200,'#e0313c')}},
   headset:{n:'Наушники стримера',p:45,t:4,open:1,d(){arc(0,-3,15.500,Math.PI*1.040,TAU-.12,4,'#2b2350');for(const d of[-1,1]){rr(d*15.500-4,-6,8,14,3.500,'#2b2350');rr(d*15.500-2.200,-3.500,4.400,9,2,'#43b9f0')}line(2,'#2b2350',[-15,7],[-12,13],[-6,14]);el(-5,14,2.400,1.900,'#e0313c')}},
-  shako:{n:'Кивер',p:50,t:4,d(){rr(-11.500,-26,23,23,3,'#2b2350');rr(4,-26,7.500,23,3,'#1a1436');rr(-13.500,-6,27,5,2,'#ffc21f');rr(-3.500,-20,7,9,2,'#ffc21f');el(0,-29,4,5.500,'#e0313c')}},
+  skufya:{n:'Скуфья',p:50,t:4,d(){for(const d of[-1,1])el(d*11.500,-1,3.600,5.500,'#7a5a44');dome('#f3bd97',12.500,-2,1.050);el(-4,-12,3.600,2,'#ffe6d2');for(let i=0;i<4;i++){g.strokeStyle='#7a5a44';g.lineWidth=1.500;g.lineCap='round';g.beginPath();g.moveTo(-11.500,-5-i*1.500);g.quadraticCurveTo(-3+i,-19-i*1.400,10.500,-8-i*1.500);g.stroke()}g.lineCap='butt'}},
   crown:{n:'Корона',p:58,t:3,d(){poly('#ffc21f',[-13,-3],[-15,-21],[-7,-13],[0,-26],[7,-13],[15,-21],[13,-3]);poly('#e09a00',[3,-3],[4,-18],[7,-13],[15,-21],[13,-3]);for(const[x,y]of[[-15,-22],[0,-27],[15,-22]])el(x,y,2.600,2.600,'#fff');rr(-13,-7,26,5,1.500,'#e09a00');for(const[x,c]of[[-7,'#e0313c'],[0,'#43b9f0'],[7,'#3fa35b']])el(x,-4.500,2,2,c)}}
 };
 const dummy=k=>({team:1,npc:1,k,...CFG.types[k],size:1,hp:9,max:9,x:0,y:0,wait:0,step:0,stun:0,arm:0,wind:0,flash:0,down:0,born:0,duck:0,look:{skin:'#f6bd95',hair:'#3b2a24',cut:0,eyes:0,brow:1,nose:2,extra:'',hat:BHAT[k]}});
@@ -1005,8 +1005,8 @@ const BODY={
 // герои с собственным телом (cast.js): лицом к игроку, чтобы их узнавали
 const TOOLS=()=>({g,el,rr,line,poly,arc,eyes,mouth,INK,TAU});
 function castMan(o,c){
-  const m=o.mood||(o.act>0||o.snap>0?'act':o.cheer?'laugh':mood(o)=='idle'&&o.held&&o.charge>0?'angry':mood(o)),q=c.k||.8;
-  g.save();g.scale(q,q);c.draw(TOOLS(),m,G.t+(o.i||0),{bald:o.bald,spit:o.act>0||o.npc});g.restore();
+  const m=o.mood||(o.act>0?'act':o.cheer?'laugh':mood(o)=='idle'&&o.held&&o.charge>0?'angry':mood(o)),q=c.k||.8;
+  g.save();g.scale(q,q);c.draw(TOOLS(),m,G.t+(o.i||0),{bald:o.bald,spit:o.act>0||o.npc,swat:o.swat>0,strike:o.strike});g.restore();
   if(o.wind>0){el(-24,-30,7,7,'#b9b0e4');el(-24,-30,6,6,'#fff')}
   if(o.held&&o.charge>0){const z=-(c.h||62)*q*.62-power(o)*9;el(21,z,7,7,'#b9b0e4');el(21,z,6,6,'#fff')}
   if(o.stack){const w=o.go?Math.sin(o.step*.6):Math.sin(G.t*3);let y=-(c.h||62)*q+3;o.stack.forEach((h,i)=>{g.save();g.translate(w*(i+1)*.9,y);g.rotate(w*.035*(i+1));g.scale(.86,.86);hatShape(h.st,h.coat,h.hat);g.restore();y-=11})}
@@ -1021,7 +1021,7 @@ function stamp(k,m,opt,s,cap){ // копия готовой картинки в 
   const t=g.getTransform(),q=clamp(Math.ceil(Math.hypot(t.a,t.b)*s*2)/2,.5,4),P=Art.SPR;g.drawImage(Art.sprite(k,m,opt,q,cap),-P.x*s,-P.y*s,P.w*s,P.h*s)}
 function artMan(o,key){
   const A=ART_LOOK[key],k=A.of||key,back=!o.team&&!o.npc,pull=o.held&&o.charge>0,human=k=='kid';
-  let m=o.mood||(o.act>0||o.snap>0?'act':o.cheer?'laugh':mood(o)=='idle'&&pull?'angry':mood(o));
+  let m=o.mood||(o.act>0?'act':o.cheer?'laugh':mood(o)=='idle'&&pull?'angry':mood(o));
   if(m=='act'&&k!='wolf'&&k!='granny')m='angry';
   const opt={},hat=human&&!o.bald&&!o.hatless?o.look.hat:null;if(back)opt.back=1;if(o.bald||o.hatless)opt.bald=1;
   if(k=='red')opt.hair=o.look.hair;
@@ -1087,7 +1087,6 @@ function man(o){
   g.restore();
   if(o.npc&&!o.fx)return;
   if(o.ice>0&&!o.down){g.save();g.globalAlpha=.62;const w=19*s,h=60*s;poly('#a9defa',[o.x-w,o.y+5],[o.x-w*1.050,o.y-h*.7],[o.x-w*.5,o.y-h],[o.x+w*.6,o.y-h*.96],[o.x+w*1.050,o.y-h*.62],[o.x+w,o.y+5]);poly('#7cc7f2',[o.x+w*.6,o.y-h*.96],[o.x+w*1.050,o.y-h*.62],[o.x+w,o.y+5],[o.x+w*.5,o.y+5]);g.globalAlpha=.9;line(2.600*s,'#fff',[o.x-w*.65,o.y-h*.75],[o.x-w*.7,o.y-h*.35]);line(2.600*s,'#fff',[o.x-w*.4,o.y-h*.85],[o.x-w*.42,o.y-h*.7]);g.restore()}
-  if(o.snap>0&&!o.down){g.globalAlpha=.5+.3*Math.sin(G.t*10);arc(o.x,o.y-26*s,34*s,0,TAU,3,'#e0313c');g.globalAlpha=1}
   if(o.guard>0){g.globalAlpha=.5+.3*Math.sin(G.t*8);arc(o.x,o.y-26*s,30*s,0,TAU,4,'#ffb84a');g.globalAlpha=.16;el(o.x,o.y-26*s,30*s,30*s,'#ffb84a');g.globalAlpha=1}
   if(o.thinks>0&&!o.down){const n=1+(G.t*3|0)%3,y=o.y-66*s;for(let i=0;i<n;i++)el(o.x-7+i*7,y,2.6,2.6,INK)}
   else if(o.stun&&!o.down&&!o.calm)for(let i=0;i<3;i++){const a=G.t*5+i*TAU/3,x=o.x+Math.cos(a)*15*s,y=o.y-59*s+Math.sin(a)*5; // звёздочки
@@ -1394,6 +1393,7 @@ function draw(){
   all.sort((a,b)=>b[0]-a[0]);
   for(const[,f,o]of all)f(o);
   gunMark(G.gun);
+  for(const f of G.foes)if(f.mark&&f.hp>0)mark(f.mark.x,f.mark.y,17+Math.sin(G.t*16)*2,'#e0313c',.9); // куда сейчас прыгнет или наедет босс
   for(const[x,y]of marks){mark(x,y,13,'#e0313c',1);el(x,y,3,1.8,'#e0313c')} // поверх толпы, чтобы метка не терялась
   {const e=G.xmas;if(e&&e.t!=null&&e.t<1.65)for(const k of[.6,.95])mark(e.x+e.vx*k,e.y+e.vy*k,17+Math.sin(e.t*16)*2,'#e0313c',.9)} // куда упадёт ёлка, видно и за стенкой
   for(const b of G.bits){g.globalAlpha=clamp(b.l*3,0,1);el(b.x,b.y-b.z,b.r+.8,b.r+.8,'#c0b6ea');el(b.x,b.y-b.z,b.r,b.r,b.col)}g.globalAlpha=1;

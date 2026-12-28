@@ -1,19 +1,58 @@
 // Герои с собственным телом. Кто записан в SKINS (game.js), тот в игре, остальные кандидаты: видны только в characters.html.
 // draw(a, m, t): a инструменты рисования, m настроение, t время. Начало координат между ступнями
 const CAST = {
-  nut: { h: 82, name: 'Щелкунчик', role: 'Босс', act: 'Щёлк',
-    draw({ g, el, rr, line, poly, arc, eyes, INK }, m, t, { bald, spit = 1 } = {}) {
-      const open = m == 'act' ? 6 + Math.abs(Math.sin(t * 9)) * 5 : m == 'ouch' ? 5 : 0;
-      rr(-9, -12, 8, 12, 2, '#fff'); rr(1, -12, 8, 12, 2, '#fff'); rr(-10, -5, 9, 6, 2, INK); rr(1, -5, 9, 6, 2, INK);
-      line(6.5, '#c22a3d', [-12, -28], [-19, -15]); line(6.5, '#c22a3d', [12, -28], [19, -15]); el(-19, -13, 3.6, 3.6, '#fff'); el(19, -13, 3.6, 3.6, '#fff');
-      rr(-13, -33, 26, 23, 4, '#e0313c'); rr(5, -33, 8, 23, 4, '#b8232f'); line(3, '#fff', [-11, -32], [10, -12]); line(3, '#fff', [11, -32], [-10, -12]); rr(-13, -14, 26, 4, 0, INK); rr(-3, -15, 6, 6, 1, '#ffc21f');
-      for (const d of [-1, 1]) { rr(d * 13 - 5, -34, 10, 4.5, 2, '#ffc21f') }
-      rr(-12, -58, 24, 25, 5, '#f7cfa8'); poly('#fff', [-12, -37 + open * .4], [12, -37 + open * .4], [6, -25 + open], [-6, -25 + open]);
-      rr(-8.5, -42, 17, 5 + open, 1, '#5a1626'); rr(-8, -42, 16, 3.6, .6, '#fff'); rr(-8, -40.5 + open, 16, 3.6, .6, '#fff'); for (let i = -1; i < 2; i++) { line(.8, '#b9b4c9', [i * 4, -42], [i * 4, -38.6]); line(.8, '#b9b4c9', [i * 4, -40.2 + open], [i * 4, -37 + open]) }
-      line(3, '#fff', [-10, -45], [-4, -46.5], [0, -44.5], [4, -46.5], [10, -45]); el(-8.5, -46.5, 2.6, 1.7, '#ff9a8d'); el(8.5, -46.5, 2.6, 1.7, '#ff9a8d');
-      eyes(m == 'act' ? 'angry' : m, [-5, 5], -51.5, 1.7, INK, 1);
-      if (bald) { g.fillStyle = '#5a3a28'; g.beginPath(); g.arc(0, -56, 12.4, Math.PI, 0); g.fill(); for (let i = 0; i < 5; i++) line(3, '#5a3a28', [-8 + i * 4, -64], [-11 + i * 5.4, -71]) } else { rr(-11.5, -78, 23, 23, 3, '#2b2350'); rr(-13, -59, 26, 4.5, 2, '#ffc21f'); rr(-3.5, -73, 7, 9, 2, '#ffc21f'); el(0, -80, 4, 5, '#e0313c'); }
-      if (m == 'act' && spit) { el(-24, -40, 6, 6, '#b9b0e4'); el(-24, -40, 5, 5, '#fff'); line(2, '#fff', [-34, -40], [-44, -40]); line(2, '#fff', [-33, -45], [-41, -47]) }
+  bonk: { h: 66, name: 'Бонк-пёс', role: 'Босс', act: 'Замахнулся',
+    draw({ g, el, rr, line, poly, arc, eyes, mouth, INK }, m, t, { bald, strike } = {}) {
+      const act = m == 'act', C = '#e39a4c', D = '#b8722e', W = '#fff1da', wag = Math.sin(t * 7) * .12;
+      // хвост бубликом
+      g.save(); g.translate(15, -20); g.rotate(wag); arc(3, -6, 7, -2.6, 2.3, 8, D); arc(3, -6, 7, -2.6, 2.3, 5.4, C); arc(1.6, -5, 4, -2.4, 1.2, 2, W); g.restore();
+      for (const d of [-1, 1]) { rr(d * 7 - 5, -12, 10, 12, 4, C); el(d * 7.5, -1.5, 6.5, 3.4, W); for (const k of [-2, 1.5]) line(1, D, [d * 7.5 + k, -2.4], [d * 7.5 + k, .2]) }
+      el(0, -20, 16.5, 15, C); el(7, -18, 9, 12, D + '55'); el(-1, -17, 10.5, 12.5, W);
+      const bat = (x, y, r) => { g.save(); g.translate(x, y); g.rotate(r); line(4.5, '#8a5a3c', [0, 5], [0, -12]); line(9.5, '#8a5a3c', [0, -18], [0, -35]); line(7.5, '#e8bb7c', [0, -18], [0, -35]); line(2, '#f8dcae', [-2, -19], [-2, -34]); for (const q of [-6, -2, 2]) line(1.4, '#e0313c', [-2.4, q], [2.4, q - 1.4]); el(0, 6, 3, 2, '#8a5a3c'); g.restore() };
+      if (strike) { line(8, C, [-12, -27], [-21, -21]); bat(-22, -20, -1.95); el(-21.5, -20, 4.6, 4.4, W); for (const a of [-.7, 0, .7]) line(2.6, '#ffc21f', [-60 - Math.cos(a) * 2, -5 + Math.sin(a) * 10], [-68 - Math.cos(a) * 6, -5 + Math.sin(a) * 18]) }
+      else if (act) { const k = Math.sin(t * 16) * .3; line(8, C, [-12, -28], [-21, -42]); bat(-22, -45, -.35 + k); el(-22, -44, 4.6, 4.4, W); g.globalAlpha *= .6; arc(-22, -45, 40, -2.2 + k, -1.5 + k, 2.4, '#fff'); g.globalAlpha = 1 }
+      else { line(8, C, [-12, -28], [-19, -17]); bat(-20, -13, -.5); el(-20, -14, 4.6, 4.4, W) }
+      line(8, C, [12, -28], [18, -18]); el(18.5, -16, 4.6, 4.4, W);
+      rr(-12, -34, 24, 6.5, 3, '#e0313c'); el(0, -27, 3, 3, '#ffc21f'); line(1, '#8a5a10', [-1.6, -26.4], [1.6, -26.4]);
+      // голова: щёки, уши, белые брови
+      for (const d of [-1, 1]) { poly(C, [d * 4, -57], [d * 12.5, -70], [d * 16.5, -51]); poly('#7a4326', [d * 8, -58], [d * 12, -65.5], [d * 14.2, -54]) }
+      el(0, -48, 17.5, 13.5, C); for (const d of [-1, 1]) { el(d * 10.5, -43, 8, 7.5, W); el(d * 6, -56, 3, 1.9, W) } el(0, -42, 9, 7.5, W);
+      eyes(act || strike ? 'angry' : m, [-6.4, 6.4], -49.5, 1.9, INK, 1, D);
+      if (m == 'idle') for (const d of [-1, 1]) line(2, D, [d * 3.6, -52.4], [d * 9.4, -52.2]); // тот самый взгляд
+      el(0, -45, 3, 2.2, INK); el(-.8, -45.7, .9, .6, '#fff');
+      if (['ouch', 'fear', 'dizzy', 'ko', 'laugh', 'act'].includes(m) || strike) { line(1.4, INK, [-5, -41.4], [0, -42.4], [5, -41.4]); el(0, -39, 3.6, 3, '#7a1f3a'); el(0, -37.8, 2.4, 1.8, '#ff8fa0') }
+      else line(1.5, INK, [-5.4, -41.6], [-2.4, -40.2], [0, -42], [2.4, -40.2], [5.4, m == 'sad' ? -39.4 : -42]);
+      if (!bald) { el(1, -63, 6, 6.5, '#e8776f'); el(-.4, -64.5, 4.4, 4.6, '#f49a90'); g.save(); g.translate(2, -63); g.rotate(-.5); rr(-5, -1.7, 10, 3.4, 1.7, '#ffe0b0'); rr(-1.7, -1.7, 3.4, 3.4, .5, '#f0c080'); g.restore() } // самого когда-то бонкнули
+    } },
+  skuf: { h: 66, name: 'Скуф', role: 'Босс', act: 'Едет на диване',
+    draw({ g, el, rr, line, poly, arc, eyes, mouth, INK }, m, t, { bald, swat } = {}) {
+      const act = m == 'act', S = act ? '#f08d74' : '#f3bd97', SD = act ? '#d96a55' : '#dc9b74', H = '#7a5a44', V = '#f7f5ff', shake = act ? Math.sin(t * 46) * .9 : 0;
+      if (act) for (let i = 0; i < 4; i++) { const q = (t * 2.4 + i / 4) % 1; g.globalAlpha = (1 - q) * .8; el((i % 2 ? 1 : -1) * (24 + q * 16), -1 - q * 6, 4 + q * 5, 3 + q * 4, '#fff') } g.globalAlpha = 1;
+      g.save(); g.translate(shake, 0);
+      // диван: спинка, ковёр в цветочек, подлокотники
+      for (const d of [-1, 1]) rr(d * 25 - 3, -5, 6, 6, 2, '#4a2d1c');
+      rr(-29, -45, 58, 40, 9, '#7a3f52'); rr(-29, -45, 58, 7, 5, '#97566b'); for (const [x, y] of [[-21, -34], [21, -34], [-22, -22], [23, -21]]) { for (let i = 0; i < 5; i++) el(x + Math.cos(i * 1.257) * 2.6, y + Math.sin(i * 1.257) * 2.6, 1.7, 1.7, '#e6a34f'); el(x, y, 1.4, 1.4, '#fff1c9') }
+      rr(-27, -18, 54, 14, 5, '#97566b'); line(1.6, '#7a3f52', [0, -17], [0, -5]);
+      // треники с лампасами, тапки
+      for (const d of [-1, 1]) { line(10, '#2f4a86', [d * 6, -15], [d * 13, -12], [d * 13, -3]); line(1.4, '#fff', [d * 16.6, -11], [d * 16.6, -3]); line(1.4, '#fff', [d * 14.2, -11], [d * 14.2, -3]); if (!(swat && d < 0)) { rr(d * 14 - 7, -4, 14, 6, 3, '#4d8a6a'); el(d * 14, -4, 5, 2.4, '#6fae8b') } else el(d * 14, -1.5, 6, 3, '#fff') }
+      // живот в майке
+      el(0, -25, 17, 15.5, S); g.fillStyle = V; g.beginPath(); g.moveTo(-9, -41); g.quadraticCurveTo(-8, -34, -16, -31); g.quadraticCurveTo(-20, -18, -13, -13.5); g.quadraticCurveTo(0, -9, 13, -13.5); g.quadraticCurveTo(20, -18, 16, -31); g.quadraticCurveTo(8, -34, 9, -41); g.lineTo(5, -41); g.quadraticCurveTo(0, -32, -5, -41); g.fill();
+      for (const x of [-10, -5, 0, 5, 10]) line(.9, '#d6d1ea', [x, -28], [x * 1.1, -13]); el(5, -20, 2.6, 1.8, '#e6a34f88'); arc(0, -17, 1.4, 0, 3.1, 1.2, '#b9b2d6');
+      for (const [x, y] of [[-2, -36], [1.5, -35], [0, -38]]) line(.9, H, [x, y], [x + .8, y + 1.8]);
+      // правая рука с кружкой кваса
+      line(7.5, S, [15, -33], [23, -25]); rr(20, -30, 9, 11, 2, '#c9813a'); rr(20, -32, 9, 4, 2, '#fff'); arc(29, -24.500, 3, -1.5, 1.5, 1.8, '#e8e4f5'); el(22, -24, 3.8, 3.8, S);
+      // левая: пульт, тапок или кулак
+      if (swat) { const k = Math.sin(t * 13) * .45; line(7.5, S, [-15, -33], [-25, -43]); g.save(); g.translate(-26, -45); g.rotate(-.4 + k); rr(-4.500, -18, 9, 18, 4.5, '#4d8a6a'); rr(-3, -9, 6, 7, 2, '#6fae8b'); g.restore(); el(-26, -44, 4, 4, S) }
+      else if (act) { line(7.5, S, [-15, -33], [-24, -46]); el(-24.5, -49, 4.8, 4.8, S); for (const x of [-27, -24.5, -22]) line(1, SD, [x, -52], [x, -49.5]) }
+      else { line(7.5, S, [-15, -33], [-22, -23]); rr(-26, -30, 5, 11, 1.6, INK); el(-23.5, -28, 1.1, 1.1, '#e0313c'); for (const y of [-25.5, -23]) el(-23.5, y, .9, .9, '#cfd6e8'); el(-22.5, -20.5, 3.8, 3.8, S) }
+      // голова: лысина, щетина, усы
+      for (const d of [-1, 1]) { el(d * 12, -51, 2.8, 3.8, S); el(d * 11, -54, 3.4, 5, H) } el(0, -52, 12, 12.500, S); el(0, -45.5, 9.5, 6.500, SD); el(-4, -60, 3.6, 2, '#ffffff99');
+      if (!bald) for (let i = 0; i < 4; i++) { g.strokeStyle = H; g.lineWidth = 1.3; g.beginPath(); g.moveTo(-11.5, -56 - i * 1.200); g.quadraticCurveTo(-3 + i, -69 - i, 10.5, -58.500 - i * 1.200); g.stroke() }
+      else for (const [a, b] of [[-3, -7], [0, 0], [3, 7]]) line(1.2, H, [a, -64], [b, -70]);
+      eyes(act ? 'angry' : m, [-4.6, 4.6], -52.5, 1.6, INK, 1, H); if (m == 'idle' || swat) for (const d of [-1, 1]) { line(2.2, S, [d * 2.6, -54.2], [d * 6.8, -54]); line(1.8, H, [d * 2.4, -57], [d * 7.4, -56.4]); arc(d * 4.6, -51.2, 2.4, .4, 2.7, .9, SD) } // сонные веки
+      el(0, -48.8, 3, 2.4, SD); for (const d of [-1, 1]) line(3.2, H, [d * .8, -45.8], [d * 5.4, -45]); mouth(act ? 'ouch' : m, 0, -42.4, .62);
+      if (act) for (const d of [-1, 1]) { const q = (t * 2 + (d > 0 ? .5 : 0)) % 1; g.globalAlpha = 1 - q; el(d * (15 + q * 5), -60 - q * 9, 3 + q * 2, 3 + q * 2, '#fff') } g.globalAlpha = 1;
+      g.restore();
     } },
   dragon: { h: 74, name: 'Змей Горыныч', role: 'Герой. Три головы дышат огнём: плавят все стенки врагов и бьют по иглу', act: 'Огонь',
     draw({ g, el, rr, line, poly, arc, eyes, mouth, INK }, m, t) {
@@ -45,20 +84,6 @@ const CAST = {
       eyes(m == 'idle' ? 'idle' : m == 'act' ? 'angry' : m, [-4.6, 4.6], -45.5, 1.6, '#24527f', 1, '#8fb0d6'); for (const d of [-1, 1]) { el(d * 7.2, -41.5, 2.2, 1.4, '#9fc4ee'); if (m == 'idle') line(1.2, '#24527f', [d * 7, -47], [d * 9.5, -48.5]) } mouth(m, 0, -38.6, .72, '#3f6fae');
       for (const [x, h] of [[-9, 9], [-4.5, 14], [0, 19], [4.5, 14], [9, 9]]) poly(x ? '#a9e0fb' : '#dff4ff', [x - 2.8, -56], [x + 2.8, -56], [x * 1.15, -56 - h]);
       if (m == 'act') for (let i = 0; i < 9; i++) { const k = (t * .8 + i / 9) % 1, a = i * 2.4; g.globalAlpha = 1 - k; el(Math.cos(a) * (18 + k * 26), -34 + Math.sin(a) * (16 + k * 24), 2.6, 2.6, '#fff') } g.globalAlpha = 1
-    } },
-  ham: { h: 62, name: 'Хомяк с пушкой', act: 'Целится',
-    draw({ g, el, rr, line, poly, eyes, mouth, INK }, m, t) {
-      const C = '#e8a75a', D = '#c98439', W = '#fff3df', act = m == 'act', k = act ? Math.sin(t * 30) * .8 : 0;
-      for (const d of [-1, 1]) el(d * 8, -1, 7, 4, '#f3b6a2');
-      el(0, -18, 18, 18, C); el(0, -14, 12.5, 14, W); for (const d of [-1, 1]) { el(d * 12, -45, 6, 6, D); el(d * 12, -44.5, 3.4, 3.4, '#f3b6c2') }
-      el(0, -35, 17, 13.5, C); poly(W, [-3, -48], [3, -48], [5, -36], [-5, -36]); for (const d of [-1, 1]) el(d * 9.5, -30, 8.5, 7, W); el(0, -31, 6, 5, W);
-      eyes(act ? 'angry' : m, [-6.4, 6.4], -37.5, 2.1, INK, 1, D); if (m == 'idle' || act) for (const d of [-1, 1]) line(2.6, D, [d * 3, -41], [d * 11, -44]); el(0, -34, 1.9, 1.5, '#e0506a');
-      if (act) { rr(-4, -31, 8, 3.4, 1.4, '#5a1626'); rr(-2.2, -31, 2, 2.2, .3, '#fff'); rr(.2, -31, 2, 2.2, .3, '#fff') } else mouth(m, 0, -29, .7);
-      for (const d of [-1, 1]) for (const y of [-32, -29.5]) line(.9, D, [d * 12, y], [d * 21, y - 1 + (y + 31)]);
-      line(3, INK, [-13, -26], [12, -8]); // ремень
-      g.save(); g.translate(-13 + k, -17); g.rotate(act ? -.06 : .32); // крошечная лапа, огромная пушка
-      rr(-30, -7, 32, 14, 4, '#5b7fc0'); rr(-30, -7, 32, 5, 3, '#86a5dc'); rr(-36, -9, 9, 18, 3, '#3b5488'); el(-36, 0, 3, 7, INK); el(-36, 0, 1.8, 5, act ? '#fff' : '#cfe0fb'); rr(-12, 5, 5, 9, 2, '#3b5488'); el(-12, -11, 7, 7, '#fff'); el(-12, -11, 5.4, 5.4, '#dfe9fb'); g.restore();
-      el(-14, -14, 4, 3.6, D); el(11, -17, 4, 3.6, D)
     } },
   granny: { h: 64, name: 'Бабушка с лавочки', role: 'Босс', act: 'Замахивается валенком',
     draw({g,el,rr,line,poly,arc,eyes,mouth,INK},m,t,{bald}={}){const act=m=='act',w=Math.sin(t*2),C='#5f8f7a',D='#456d5c',K='#cbbce8',K2='#a996d1';
