@@ -1354,7 +1354,7 @@ function draw(){
   if(G.gun)all.push([far(G.gun),gun,G.gun]);
   for(const i of G.igloos)all.push([far(i),igloo,i]);for(const h of G.hats)all.push([far(h),flyingHat,h]);
   G.beds.forEach((id,i)=>{const p=bedAt(i);all.push([far(p),()=>patient(p,id)])});
-  for(const n of G.npcs)all.push([(n.out||0)>.3?-1e6:1e6,npcDraw,n]);
+  for(const n of G.npcs)all.push([1e6,npcDraw,n]); // пасхалка всегда фон: враги, иглу и стенки ходят перед ней
   all.sort((a,b)=>b[0]-a[0]);
   for(const[,f,o]of all)f(o);
   gunMark(G.gun);
