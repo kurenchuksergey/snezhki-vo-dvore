@@ -5,8 +5,9 @@
 <title>Новогодний расстрел</title>
 <meta name="claude:search" content="Новогодний расстрел: браузерная аркада про снежки для телефона и Telegram, раньше называлась «Снежки во дворе». Игрок водит пальцем трёх бойцов, кидает снежки в волны врагов, собирает и продаёт их шапки, побеждает боссов на каждом втором уровне и покупает героев. Уровни висят гирляндой на новогодней ёлке в живом зимнем дворе. Вид сверху наискосок, много мемов. Snowball fight arcade.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rubik:wght@500;700&display=swap">
-<link rel="stylesheet" href="style.css?v=68a84665">
+<link rel="preload" href="fonts/dela-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/rubik-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=278b76f3">
 </head>
 <body>
 <canvas id="c" aria-label="Игровое поле"></canvas>
@@ -58,18 +59,18 @@
 <div id="wipe" aria-hidden="true" hidden></div>
 
 <!-- SDK Telegram: вибрация, полный экран и облачное сохранение. Вне Telegram игра работает и без него -->
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="levels.js?v=c2cb4681"></script>
-<script src="save.js?v=0599d694"></script>
-<script src="tunes.js?v=f895c234"></script>
-<script src="sound.js?v=ee612e2b"></script>
-<script src="cast.js?v=5bff03d8"></script>
-<script src="lines.js?v=c9c5f2b0"></script>
-<script src="ai.js?v=c9ba3fc1"></script>
-<script src="bosses.js?v=3441e0ac"></script>
-<script src="art.js?v=beab76c8"></script>
-<script src="scenes.js?v=3e4e48af"></script>
-<script src="ending.js?v=6681ece2"></script>
-<script src="game.js?v=d9026df2"></script>
+<script defer src="https://telegram.org/js/telegram-web-app.js"></script>
+<script defer src="levels.js?v=c2cb4681"></script>
+<script defer src="save.js?v=0599d694"></script>
+<script defer src="tunes.js?v=f895c234"></script>
+<script defer src="sound.js?v=ee612e2b"></script>
+<script defer src="cast.js?v=5bff03d8"></script>
+<script defer src="lines.js?v=c9c5f2b0"></script>
+<script defer src="ai.js?v=c9ba3fc1"></script>
+<script defer src="bosses.js?v=3441e0ac"></script>
+<script defer src="art.js?v=beab76c8"></script>
+<script defer src="scenes.js?v=3e4e48af"></script>
+<script defer src="ending.js?v=6681ece2"></script>
+<script defer src="game.js?v=d9026df2"></script>
 </body>
 </html>
