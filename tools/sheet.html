@@ -109,6 +109,9 @@ const names={tiger:'Тигр и собачка',kolobok:'Колобок прот
 for(const k in A.NPC)say[names[k]||k]=k;
 person(N,'Пасхалки','',LEVELS.map(l=>l.npc).map(k=>['npc',names[k]||k,a=>{const n=A.NPC[k],q=k=='cook'?.55:Math.min(1,62/(n.top||66))*.95;a.g.translate(0,4);a.g.scale(q,q);n.draw({everest:4,tiger:8,cat:14}[k]||0,0,snowGame.t,{t:snowGame.t})}]));
 
+person(N,'Дед у ёлки','Стоит в лобби. Сам заговаривает раз в 45 секунд, по нажатию говорит следующую фразу.',[['idle','Спокоен'],['angry','Возмущается'],['laugh','Смягчился']].map(([k,l])=>['ded',l,a=>{a.g.save();a.g.scale(.5,.5);Art.paint(a.g,'ded',k,snowGame.t);a.g.restore()}]));
+{const w=N.lastElementChild,d=el('dl',w);for(const[n,t]of[['Спрашивает пацан',[LINES.ded.ask]],['Отвечает',LINES.ded.say],['По нажатию',LINES.ded.more]]){el('dt',d,n);const dd=el('dd',d);for(const x of t)el('span',dd,'«'+x+'»')}}
+
 const opts=[...MOODS.map(m=>[m[0],m[1]]),['act','Коронный приём']];
 for(const[k,l]of opts){const o=el('option',sel,'Только «'+l+'» у всех');o.value=k}
 sel.onchange=()=>{const v=sel.value;out.className=v?'one':'';for(const c of cells)c.f.hidden=!!v&&c.f.dataset.k!=v;N.hidden=!!v;out.scrollIntoView({block:'start'})};

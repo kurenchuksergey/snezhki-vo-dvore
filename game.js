@@ -253,6 +253,7 @@ function leave(i){ // следующий в очереди выходит из �
   if(o.boss){G.bossIn=k;G.banner=2.4;Sound.win();buzz('medium');talk(o,'in',1)}hud();
 }
 function startLevel(n){
+  dedHush();
   if(!ready().length)return openShop(()=>{openMap()}); // некому идти: сначала в лазарет
   G.wave=pick=n;G.looks={};G.sec=0;G.took=null;G.mode='play';Sound.battle(true);Sound.tune=(n-1)%TUNES.length;G.calm=0;const lv=level(),d=S();G.loot=[];G.fresh=[];G.picked=0;G.sweep=null;G.newBoss=G.gone=null;
   layout();{const a=ready(),pos=[[],[0],[0,2],[0,1,2]][a.length];G.heroes=a.map((id,i)=>{const h=hero(pos[i],kind(id));h.id=id;h.hp=h.from=health(id);return h});G.beds=lying()}G.balls=[];G.foes=[];G.bits=[];G.pops=[];G.howl=0;G.hats=[];G.say=null;G.talk=1.5;G.banner=2;G.fx=null;G.volley=0;G.fire=1.6;G.next=0;held.clear();
@@ -1440,12 +1441,24 @@ function crew(){ // справа твой отряд, слева соперни�
   const have=S().hf.filter(h=>HATS[h]),near=kinds(LEVELS[pick-1]).filter(k=>!BOSS[k]),ks=[0,1,2].map(i=>near[i%near.length]||'kid');
   const wear=LB.wear=LB.wear||[0,1,2].map(i=>have.length?any(have):['pom','ushanka','rooster'][i]); // шапки на один заход в лобби: новые облики рисовать дорого
   LB.foes=[0,1,2].map(i=>{const f=foe(ks[i]);f.look.hat=wear[i];return{...f,...S0,npc:1,size:f.size*1.05,x:mid-Math.min(w*.4,170)+i*sp,y:y+[2,18,-2][i],cd:R(.5,3)}});
-  LB.balls=[];LB.hats=[];LB.bits=[];LB.dirty=1;
+  LB.balls=[];LB.hats=[];LB.bits=[];LB.dirty=1;dedPlace();
   warm.q=[...LB.mine,...LB.foes].filter(artKey).flatMap(o=>[[o,'angry'],[{...o,bald:1},'ouch'],[{...o,bald:1},'dizzy'],[{...o,bald:1},'idle'],...(o.team?[[o,'laugh']]:[])]); // готовим по одному, пока все стоят
 }
+/* Дед у ёлки. Пацан рядом спрашивает «Как вам ёлочка?», дед возмущается. Раз в 45 секунд сам, по нажатию говорит следующее */
+const DED={x:0,y:0,mood:'idle',queue:[],timer:0,more:0,asked:0};
+function dedPlace(){DED.x=LB.w/2-42;DED.y=LB.gy+LB.yh*.84;const b=$('ded');b.style.left=DED.x+'px';b.style.top=DED.y+4+'px'}
+const dedHush=()=>{clearTimeout(DED.timer);DED.queue=[];DED.mood='idle';LB.dirty=1;$('said').hidden=true};
+function dedNext(){
+  clearTimeout(DED.timer);const q=DED.queue.shift();if(!q||G.mode!='map'||!$('store').hidden||!$('wiki').hidden){dedHush();return}
+  const[t,sec,mood,kid]=q,p=$('said'),o=kid?LB.foes[2]:null,x=o?o.x:DED.x,y=o?o.y-62:DED.y-74;
+  DED.mood=mood;LB.dirty=1;p.textContent=t;p.hidden=false;const half=p.offsetWidth/2,cx=clamp(x,half+8,LB.w-half-8);
+  p.style.left=cx+'px';p.style.top=y-6+'px';p.style.setProperty('--tip',clamp(x-cx,16-half,half-16)+'px');DED.timer=setTimeout(dedNext,sec*1000);
+}
+function dedAsk(){const L=LINES.ded;DED.asked=LB.t;DED.queue=[[L.ask,1.9,'idle',1],[L.say[0],1.2,'idle'],[L.say[1],2.8,'angry']];dedNext()}
+function dedTap(){const L=LINES.ded.more,i=DED.more++%L.length;if(DED.more==1&&!DED.asked){DED.more=0;return dedAsk()}DED.asked=LB.t;DED.queue=[[L[i],2.8,i==L.length-1?'laugh':'angry']];dedNext()}
 function lobbyStep(dt){
   if(!LB.bg)lobbyLayout();if(!LB.bg)return;
-  LB.t+=dt;G.t+=dt;
+  LB.t+=dt;G.t+=dt;if(LB.t>(DED.asked?DED.asked+45:4)&&!DED.queue.length)dedAsk();
   const all=[...LB.mine,...LB.foes],burst=(x,y,n)=>{for(let i=0;i<n;i++)LB.bits.push({x,y,vx:R(-60,60),vy:R(-90,10),l:R(.3,.6),r:R(1.500,3.500)})};
   for(const o of all){o.arm=Math.max(0,o.arm-dt);o.ouch=Math.max(0,(o.ouch||0)-dt);o.stun=Math.max(0,o.stun-dt);o.laugh=Math.max(0,(o.laugh||0)-dt);
     if(o.bald&&(o.bald-=dt)<=0)o.bald=0;
@@ -1495,8 +1508,8 @@ function lobbyDraw(){
   const y=LB.gy,w=LB.w,mid=w/2,T=Math.min(w,520)*.5,tight=LB.h<=720;
   const list=[
     [y+LB.yh*.8,()=>{const X=mid+Math.sin(t*.22)*w*.3;NPC.goose.draw(X,y+LB.yh*.92,t*.22/.35)}],
-    [y+LB.yh*.86,()=>{const X=mid-T*.16,Y=y+LB.yh*.86;el(X+3,Y+1,16,5,LTH.sh);g.save();g.translate(X,Y+5);HATS.cat.d();el(0,-8,13,6,'#8d8aa3');g.restore()}],
-    ].filter(()=>!tight).concat([...[...LB.mine,...LB.foes].map(o=>[o.y,()=>man(o)]),...LB.hats.map(h=>[h.y,()=>flyingHat(h)]),
+    [y+LB.yh*.86,()=>{const X=mid+T*.2,Y=y+LB.yh*.9;el(X+3,Y+1,16,5,LTH.sh);g.save();g.translate(X,Y+5);HATS.cat.d();el(0,-8,13,6,'#8d8aa3');g.restore()}],
+    ].filter(()=>!tight).concat([...[...LB.mine,...LB.foes].map(o=>[o.y,()=>man(o)]),...LB.hats.map(h=>[h.y,()=>flyingHat(h)]),[DED.y,()=>{el(DED.x+5,DED.y+1,17,6,LTH.sh);g.save();g.translate(DED.x,DED.y);stamp('ded',DED.mood,{},.48);g.restore()}],
     ...LB.balls.map(b=>[1e4,()=>{el(b.x,b.y,6,6,'#8f83c9');el(b.x-.4,b.y-.5,5,5,'#fff')}])]).sort((a,b)=>a[0]-b[0]);
   for(const[,f]of list)f();
   for(const b of LB.bits)el(b.x,b.y,b.r,b.r,'#fff');
@@ -1539,7 +1552,7 @@ addEventListener('pointerdown',Sound.unlock,true);addEventListener('keydown',Sou
 $('go').onclick=()=>onGo&&onGo();$('alt').onclick=()=>onAlt&&onAlt();
 $('pau').onclick=pause;$('coins').onclick=()=>openShop(()=>{drawMap();crew()});$('buy').onclick=()=>openShop(()=>{ // вернулся из магазина: в окне боя уже новые сердечки
   if(G.mode=='over')return loseCard();refreshCard()});$('back').onclick=()=>{$('store').hidden=true;shopBack?.()};
-$('totalon').onclick=openTalon;$('wback').onclick=()=>{$('wiki').hidden=true};for(const id in PAGES)$(id).onclick=()=>tab(id);
+$('totalon').onclick=openTalon;$('ded').onclick=dedTap;$('wback').onclick=()=>{$('wiki').hidden=true};for(const id in PAGES)$(id).onclick=()=>tab(id);
 for(const[id,k]of[['back','back'],['wback','back'],['buy','stall']])$(id).innerHTML=I[k];
 Sound.mute=store.get('snow.mute')==='1';
 const ms=()=>document.querySelectorAll('.snd').forEach(b=>{b.classList.toggle('off',Sound.mute);b.setAttribute('aria-pressed',!Sound.mute)});
