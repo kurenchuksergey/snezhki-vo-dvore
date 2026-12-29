@@ -453,7 +453,9 @@ function album(){
 }
 /* ---------- Коллекция: три вкладки и общий счёт ---------- */
 const known=k=>BOSS[k]?S().boss.includes(k):firstSeen(k)<=Math.max(S().lv,S().seen);
-const EGGS=LEVELS.flatMap((l,i)=>[[l.npc,i,i]]); // [кто, уровень, номер в сохранении]
+// [кто, уровень, номер в сохранении]
+const EGGS=[...LEVELS.map((l,i)=>[l.npc,i,i]),['ded',-1,LEVELS.length]]; // дед стоит в лобби
+const eggSays=k=>k=='ded'?LINES.ded.say[1]:LINES.npc[k][0];
 const found=()=>{const foes=Object.keys(WIKI),hats=Object.keys(HATS);return{
   tfoe:[foes.filter(known).length,foes.length],
   that:[hats.filter(h=>S().hf.includes(h)).length,hats.length],
@@ -468,7 +470,7 @@ function tab(id){
   $('wlist').scrollTop=0;PAGES[id]();$('wiki').hidden=false;requestAnimationFrame(fillPics);
 }
 function eggPage(){ // ненайденные не выдаём: только пустые блоки, чтобы было видно сколько осталось
-  const got=EGGS.filter(e=>S().eg[e[2]]),card=([k])=>{const t=LINES.npc[k][0];return'<article class="hat"><img '+later('npc',k)+' alt=""><q '+fit(t)+'>'+t+'</q></article>'};
+  const got=EGGS.filter(e=>S().eg[e[2]]),card=([k])=>{const t=eggSays(k);return'<article class="hat"><img '+later('npc',k)+' alt=""><q '+fit(t)+'>'+t+'</q></article>'};
   $('wlist').innerHTML='<section class="caste c5"><div class="album">'+got.map(card).join('')+'<article class="hat blank" aria-label="Не найдена"></article>'.repeat(EGGS.length-got.length)+'</div></section>';
 }
 // Поход к горе: сцена после победы над пингвином, её же можно пересмотреть в коллекции
@@ -1298,8 +1300,8 @@ const NPC={
     el(x,Y-7,14,12,'#9fe6ff');el(x,Y-6,5,6,'#5fc26a');el(x-2,Y-8,1.2,1.8,INK);el(x+2,Y-8,1.2,1.8,INK);el(x,Y+1,31,9,'#6b6f96');el(x,Y-1,31,8,'#b3b8d6');for(let i=0;i<5;i++)el(x-22+i*11,Y+1+(2-Math.abs(i-2))*1.3,2.4,2,(t*4+i|0)%2?'#ffd23f':'#e0313c')}}
 };
 const npcPics={};
-function npcPic(k){if(npcPics[k])return npcPics[k];const c=document.createElement('canvas'),keep=[g,TH];c.width=c.height=192;g=c.getContext('2d',{willReadFrequently:true});TH=THEMES.day;g.scale(3,3);const q=Math.min(.8,55/(NPC[k].top||66));g.translate(32,57);g.scale(q,q);
-  NPC[k].draw({everest:4,tiger:2,cook:3,cat:14}[k]||0,0,k=='ufo'?3.6:k=='hut'?1.1:4.3);[g,TH]=keep;return npcPics[k]=c.toDataURL()}
+function npcPic(k){if(npcPics[k])return npcPics[k];const c=document.createElement('canvas'),keep=[g,TH];c.width=c.height=192;g=c.getContext('2d',{willReadFrequently:true});TH=THEMES.day;g.scale(3,3);const ded=k=='ded',q=ded?.42:Math.min(.8,55/(NPC[k].top||66));g.translate(32,ded?60:57);g.scale(q,q);
+  if(ded)Art.paint(g,'ded','angry',0);else NPC[k].draw({everest:4,tiger:2,cook:3,cat:14}[k]||0,0,k=='ufo'?3.6:k=='hut'?1.1:4.3);[g,TH]=keep;return npcPics[k]=c.toDataURL()}
 const makeNpc=k=>({...NPC[k],id:k});
 /* Где стоит пасхалка. Вся на виду, но в стороне: в верхней части экрана (лес, дом, половина соперника), мелкая и чуть заслонённая.
    Ниже встаёт окно с очками, поэтому туда не ставим: трогать их можно и после боя. */
@@ -1455,7 +1457,12 @@ function dedNext(){
   p.style.left=cx+'px';p.style.top=y-6+'px';p.style.setProperty('--tip',clamp(x-cx,16-half,half-16)+'px');DED.timer=setTimeout(dedNext,sec*1000);
 }
 function dedAsk(){const L=LINES.ded;DED.asked=LB.t;DED.queue=[[L.ask,1.9,'idle',1],[L.say[0],1.2,'idle'],[L.say[1],2.8,'angry']];dedNext()}
-function dedTap(){const L=LINES.ded.more,i=DED.more++%L.length;if(DED.more==1&&!DED.asked){DED.more=0;return dedAsk()}DED.asked=LB.t;DED.queue=[[L[i],2.8,i==L.length-1?'laugh':'angry']];dedNext()}
+// первое нажатие: дед попадает в пасхалки и дарит эпическую шапку, как все
+function dedFound(){
+  const d=S(),n=LEVELS.length;if(d.eg[n])return;d.eg[n]=1;const epic=Object.keys(CHANCE).filter(h=>HATS[h].t==3),id=any(epic.filter(h=>!d.hf.includes(h)))||any(epic);own(id);Save.put();
+  LB.hats.push({x:DED.x,y:DED.y,z:66,vx:34,vy:0,vz:150,rot:0,vr:3,s:.95,coat:'#12958c',hat:'#ffd23f',st:id,l:4});Sound.win();drawMap();
+}
+function dedTap(){dedFound();const L=LINES.ded.more,i=DED.more++%L.length;if(DED.more==1&&!DED.asked){DED.more=0;return dedAsk()}DED.asked=LB.t;DED.queue=[[L[i],2.8,i==L.length-1?'laugh':'angry']];dedNext()}
 function lobbyStep(dt){
   if(!LB.bg)lobbyLayout();if(!LB.bg)return;
   LB.t+=dt;G.t+=dt;if(LB.t>(DED.asked?DED.asked+45:4)&&!DED.queue.length)dedAsk();
