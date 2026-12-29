@@ -536,7 +536,18 @@ function openTalon(){
 }
 // «Расстрелять друга»: в Telegram открывает выбор чата, в браузере обычное «Поделиться»
 function inviteText(now=new Date()){const t=ticket(now);return t.late?INVITE.late:now.getMonth()==11?INVITE.before:INVITE.today}
-function invite(mark,text=inviteText()){
+// талон с картинкой готовит скрипт бота; не вышло за 6 секунд или Telegram старый: обычная ссылка
+let inviting=false;
+async function invite(mark,text=inviteText()){
+  if(inviting)return;
+  if(!tg?.initData||!INVITE.script||!tg.isVersionAtLeast?.('8.0'))return inviteLink(mark,text);
+  inviting=true;const bs=[...document.querySelectorAll('.friend')],stop=new AbortController(),t=setTimeout(()=>stop.abort(),6000);bs.forEach(b=>b.classList.add('wait'));let id;
+  try{const r=await(await fetch(INVITE.script+'?talon=1',{method:'POST',body:JSON.stringify({initData:tg.initData,mark,text}),signal:stop.signal})).json();id=r.ok&&r.id}catch(e){}
+  clearTimeout(t);bs.forEach(b=>b.classList.remove('wait'));inviting=false;
+  try{if(id)return tg.shareMessage(id)}catch(e){}
+  inviteLink(mark,text);
+}
+function inviteLink(mark,text){
   const url=INVITE.bot+'?start='+mark,share='https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent(text),site=()=>window.open(share,'_blank','noopener');
   if(tg?.initData){try{tg.openTelegramLink(share)}catch(e){site()}return}
   if(navigator.share)navigator.share({text,url}).catch(e=>{if(e.name!='AbortError')site()});else site();

@@ -5,6 +5,8 @@ const ADDRESS = ''; // адрес веб-приложения после «Ра�
 
 const GAME = 'https://kurenchuksergey.github.io/snezhki-vo-dvore/';
 const PHOTO = GAME + 'promo/oblozhka_640x360.png';
+const TALON = GAME + 'promo/talon.jpg';
+const BOT = 'https://t.me/rasstrel_snezhkami_bot';
 const HELLO = 'Талон на расстрел снежками выдан. Явка во двор обязательна, варежки свои.\n\nЗапомнил имя и ник, чтобы звать на новые расстрелы. Забыть всё: /stop';
 const BYE = 'Помилован. Всё про тебя забыл. Передумаешь: /start';
 
@@ -25,7 +27,8 @@ function check() {
 }
 
 function doPost(e) {
-  if (e.parameter.key && e.parameter.key === prop('KEY')) handle(JSON.parse(e.postData.contents));
+  if (e.parameter.talon) return ContentService.createTextOutput(JSON.stringify(talon(JSON.parse(e.postData.contents)))).setMimeType(ContentService.MimeType.JSON); // зовёт игра
+  if (e.parameter.key && e.parameter.key === prop('KEY')) handle(JSON.parse(e.postData.contents)); // зовёт Telegram
   return HtmlService.createHtmlOutput('ok'); // именно Html: на текстовый ответ Google шлёт перенаправление, и Telegram повторяет запрос
 }
 
@@ -52,6 +55,37 @@ function invite(id) {
   const reply_markup = { inline_keyboard: [[{ text: 'Играть', web_app: { url: GAME } }]] };
   const sent = call('sendPhoto', { chat_id: id, photo: PHOTO, caption: HELLO, reply_markup });
   if (!sent.ok && sent.error_code === 400) call('sendMessage', { chat_id: id, text: HELLO, reply_markup }); // картинка не загрузилась
+}
+
+/* ---------- «Расстрелять друга»: заготовка с картинкой. Бот её никому не шлёт: Telegram отдаёт её игроку, а тот сам выбирает чат ---------- */
+function talon(ask) {
+  const user = player(ask.initData), text = String(ask.text || '');
+  if (!user || !text || text.length > 200 || /[@\/]|\w\.\w/.test(text)) return { ok: false }; // ссылок в тексте быть не может: рекламу от имени бота не рассылаем
+  const cache = CacheService.getScriptCache(), key = 't' + user.id, times = Number(cache.get(key)) || 0;
+  if (times >= 20) return { ok: false }; // не больше двадцати талонов за десять минут
+  cache.put(key, String(times + 1), 600);
+  const mark = /^[\w-]{1,32}$/.test(ask.mark) ? ask.mark : 'drug';
+  const made = call('savePreparedInlineMessage', {
+    user_id: user.id,
+    result: {
+      type: 'photo', id: 'talon', photo_url: TALON, thumbnail_url: TALON, photo_width: 960, photo_height: 960, caption: text,
+      reply_markup: { inline_keyboard: [[{ text: 'Играть', url: BOT + '?start=' + mark }]] }
+    },
+    allow_user_chats: true, allow_group_chats: true, allow_channel_chats: true
+  });
+  return made.ok ? { ok: true, id: made.result.id } : { ok: false };
+}
+
+/** Кто играет. Telegram подписывает эти данные токеном бота: подделать их нельзя, старше суток не берём. */
+function player(initData) {
+  const fields = {};
+  String(initData || '').split('&').forEach(pair => { const i = pair.indexOf('='); fields[decodeURIComponent(pair.slice(0, i))] = decodeURIComponent(pair.slice(i + 1).replace(/\+/g, ' ')) });
+  const hash = fields.hash; delete fields.hash;
+  const bytes = s => Utilities.newBlob(s).getBytes(), sign = (value, key) => Utilities.computeHmacSha256Signature(value, key);
+  const list = Object.keys(fields).sort().map(k => k + '=' + fields[k]).join('\n');
+  const real = sign(bytes(list), sign(bytes(prop('BOT_TOKEN')), bytes('WebAppData'))).map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('');
+  if (!hash || hash !== real || Date.now() / 1000 - fields.auth_date > 86400) return null;
+  return JSON.parse(fields.user || 'null');
 }
 
 /* ---------- Таблица: строка на игрока. Всё это Telegram присылает сам вместе с сообщением ---------- */

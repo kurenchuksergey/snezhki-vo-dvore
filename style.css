@@ -267,3 +267,4 @@ figure{border-top:4px solid #b4bfd3}figure.t2{border-color:#3aa0ff}figure.t3{bor
 #txt .friend{width:100%;margin-top:10px}#act .row{flex-direction:column}#act .row .big{flex:none}
 #act .friend{display:flex;background:#fff5dc;font-size:16px}
 #talon .friend{flex:none;width:min(340px,calc(100% - 40px));min-height:50px;margin-bottom:10px;border:0;background:#fff5dc}
+.friend.wait{opacity:.6}.friend.wait svg{animation:waitfly .7s ease-in-out infinite alternate}@keyframes waitfly{to{transform:translate(4px,-4px)}}
