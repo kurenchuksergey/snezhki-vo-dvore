@@ -259,7 +259,7 @@ function startLevel(n){
   for(const k in lv.start)for(let j=0;j<lv.start[k];j++){const o=foe(k);o.born=0;goal(o);o.x=o.tx;o.y=o.ty;o.cd=R(2.5,5.5);G.foes.push(o)} // сразу на местах
   warm.q=[];[...G.heroes,...G.foes].forEach(o=>warm.add(o));
   {const o=G.foes.find(o=>o.boss);if(o){G.bossIn=o.k;G.banner=2.4;talk(o,'in',1)}} // нет иглу: босс стоит на поле с самого начала
-  hud();G.mode='play';$('ov').hidden=true;$('map').hidden=true;$('hud').hidden=false;
+  hud();G.mode='play';$('ov').hidden=true;$('map').hidden=true;$('lob').hidden=true;$('hud').hidden=false;
   ultBar();
 }
 function hud(){$('wv').textContent=G.wave;$('rush').textContent=G.mode=='map'?'':alive(G.foes).length;$('domes').hidden=!G.igloos.length;$('domn').textContent=domes().length;$('sc').textContent=G.picked||0}
@@ -269,6 +269,20 @@ const stars=n=>'<span class="stars" role="img" aria-label="Мандаринок:
 let onGo=null,onAlt=null;
 // иконки рисует сама игра, поэтому они совпадают с тем, что на поле
 const icons={};
+/* Картинки для магазина и коллекции рисуются дорого, поэтому экран открывается сразу с пустыми местами,
+   а картинки появляются по одной, не задерживая кадр. В лобби они ещё и заготавливаются заранее */
+const DRAWN={icon:[k=>icon(k),k=>icons[k]],scene:[k=>scene(k),k=>scenes[k]],hat:[k=>hatPic(k),k=>pic[k]],npc:[k=>npcPic(k),k=>npcPics[k]]};
+const later=(kind,k)=>{const u=DRAWN[kind][1](k);return u?'src="'+u+'"':'src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-pic="'+kind+' '+k+'"'};
+function fillPics(){
+  const t=performance.now();let e;
+  while(performance.now()-t<7&&(e=document.querySelector('[data-pic]'))){const[kind,k]=e.dataset.pic.split(' ');e.removeAttribute('data-pic');e.src=DRAWN[kind][0](k)}
+  if(document.querySelector('[data-pic]'))requestAnimationFrame(fillPics);
+}
+const stockUp=()=>{ // заготовка впрок: по одной картинке, только пока открыто лобби
+  const all=[...Object.keys(SKINS).filter(k=>k!='red').flatMap(k=>[['scene',k],['icon','pow-'+k]]),...['crew'+roster().length,'wall'+Math.min(MINE.length,S().up.wall+1),'gun','tea','hats'].map(k=>['scene',k]),...Object.keys(HATS).map(k=>['hat',k]),...Object.keys(WIKI).map(k=>['icon',k])];
+  const next=()=>{if(G.mode!='map')return stockUp.on=0;const q=all.find(([a,k])=>!DRAWN[a][1](k));if(!q)return stockUp.on=0;if($('store').hidden&&$('wiki').hidden)DRAWN[q[0]][0](q[1]);setTimeout(next,90)};
+  if(!stockUp.on){stockUp.on=1;setTimeout(next,1500)}
+};
 function icon(k){
   if(icons[k])return icons[k];
   const c=document.createElement('canvas'),keep=[g,TH];c.width=c.height=168;g=c.getContext('2d',{willReadFrequently:true});TH=THEMES.day;g.scale(168/64,168/64);
@@ -376,7 +390,7 @@ function openShop(back){shopBack=back;$('store').hidden=false;$('list').scrollTo
 function shop(){
   const d=S(),u=d.up,pips=n=>'<span class="pips">'+[0,1,2,3,4].map(i=>'<i class="'+(i<n?'on':'')+'"></i>').join('')+'</span>';
   const price=(id,c,label)=>'<button id="'+id+'" class="price"'+(c>d.coins?' disabled':'')+' aria-label="'+label+', цена '+c+'">'+(c>d.coins?I.lock:'')+c+I.coin+'</button>';
-  const item=(k,name,mid,btn,cls='')=>'<article class="'+cls+'"><img src="'+scene(k)+'" alt=""><div><h3>'+name+'</h3>'+mid+btn+'</div></article>';
+  const item=(k,name,mid,btn,cls='')=>'<article class="'+cls+'"><img '+later('scene',k)+' alt=""><div><h3>'+name+'</h3>'+mid+btn+'</div></article>';
   const done='<span class="done">'+I.yes+'</span>',w=CFG.wallCost[u.wall],q=CFG.gunCost[u.gun];
   const steps=(names,n,id,cost)=>'<ol class="steps">'+names.map(([a,b],i)=>'<li class="'+(i<n?'have':i==n?'next':'')+'">'+(i<n?I.yes:'')+'<b>'+a+'</b><small>'+b+'</small></li>').join('')+'</ol>';
   const wl='wall'+Math.min(MINE.length,u.wall+1);
@@ -384,9 +398,9 @@ function shop(){
   let h=(bag.length?item('hats','Шапки','<span class="once">×'+bag.length+'</span>','<button id="sellall" class="price sell" aria-label="Продать все шапки за '+worth(bag)+'"><small>Продать шапки</small><span>+'+worth(bag)+I.coin+'</span></button>'):'')+'<article class="care"><h3>Лазарет</h3>'+ward(roster())+'</article>'+item('crew'+roster().length,d.team<room()?'Нанять бойца':'Отряд полный','<span class="pips">'+Array.from({length:3},(_,i)=>'<i class="'+(i<roster().length?'on':'')+'"></i>').join('')+'</span>',d.team<room()?price('buy-crew',CFG.slotCost[d.team],'Новый боец'):done)+item(wl,u.wall?WALLS[u.wall-1][0]+' стоит':'Стенки нет',steps(WALLS,u.wall),w?price('buy-wall',w,WALLS[u.wall][0]):done,'tall')+item('gun',u.gun?'Снегомёт стоит':'Снегомёта нет',steps([['Снегомёт','1 снежок: потяни на врага'],['Двойной','2 снежка подряд'],['Тройной','3 снежка подряд']],u.gun),q?price('buy-gun',q,'Снегомёт'):done,'tall')+item('tea','Чай','<span class="once">на 1 бой</span>',d.tea?done:price('buy-tea',CFG.teaCost,'Чай, плюс жизнь'));
   h+='<h2>Герои</h2>';
   for(const k in SKINS){if(k=='red')continue;const v=SKINS[k],own=d.own.includes(k),on=squad().includes(k);
-    h+=item(k,v.name,'<span class="pow"><img src="'+icon('pow-'+k)+'" alt="">'+v.pow+'</span>'+(own?hearts(health(k),full(k)):''),own?'<button id="wear-'+k+'" class="price '+(on?'in':'wear')+'" aria-pressed="'+on+'">'+(on?I.yes+'В отряде':'Взять')+'</button>':price('skin-'+k,v.cost,v.name),on?'cur':'')}
+    h+=item(k,v.name,'<span class="pow"><img '+later('icon','pow-'+k)+' alt="">'+v.pow+'</span>'+(own?hearts(health(k),full(k)):''),own?'<button id="wear-'+k+'" class="price '+(on?'in':'wear')+'" aria-pressed="'+on+'">'+(on?I.yes+'В отряде':'Взять')+'</button>':price('skin-'+k,v.cost,v.name),on?'cur':'')}
   if(G.mode=='map')h+='<button id="reset">'+I.again+'Начать заново</button>';
-  $('list').innerHTML=h;if($('reset'))$('reset').onclick=()=>{$('store').hidden=true;drawMap(true)};$('cash').textContent=d.coins;
+  $('list').innerHTML=h;requestAnimationFrame(fillPics);if($('reset'))$('reset').onclick=()=>{$('store').hidden=true;drawMap(true)};$('cash').textContent=d.coins;
   if($('sellall'))$('sellall').onclick=()=>{sell(stock());if($('sell')){G.loot=[];$('sell').remove();$('txt').querySelector('.hats')?.classList.add('sold')}shop()};
   const paid=()=>{Save.put();Sound.buy();hud();shop()},on=(id,c,f)=>{const e=$(id);if(e)e.onclick=()=>{if(d.coins<c)return;d.coins-=c;f();paid()}};
   wireWard($('list'),()=>{hud();shop()});on('buy-crew',CFG.slotCost[d.team],hire);on('buy-wall',w,()=>u.wall++);on('buy-gun',q,()=>u.gun++);on('buy-tea',CFG.teaCost,()=>d.tea=1);
@@ -422,7 +436,7 @@ const FAV={fan:'prop',capy:'mandarin',goose:'nest',...BHAT};
 // альбом шапок: найденные цветные, остальные силуэтами; лишние продаются поштучно
 function album(){
   const d=S(),ids=Object.keys(HATS),cell=h=>{const v=HATS[h],n=d.hats[h]||0,ok=d.hf.includes(h);
-    return'<article class="hat t'+v.t+(ok?'':' dark')+'"><span class="odds" aria-label="Шанс встретить: '+(NAMED.has(h)?'секрет':odds(h))+'">'+odds(h)+'</span>'+(n>1?'<b class="cnt">×'+n+'</b>':'')+'<img src="'+hatPic(h)+'" alt="'+(ok?'':'Не найдена')+'"><h3 '+fit(v.n)+'>'+(ok?v.n:'')+'</h3>'+(n?'<button id="h-'+h+'" class="price sell" aria-label="Продать «'+v.n+'» за '+v.p+', в запасе '+n+'"><small>Продать'+(n>1?' одну':'')+'</small><span>+'+v.p+I.coin+'</span></button>':ok?'<span class="cost">'+v.p+I.coin+'</span>':'')+'</article>'};
+    return'<article class="hat t'+v.t+(ok?'':' dark')+'"><span class="odds" aria-label="Шанс встретить: '+(NAMED.has(h)?'секрет':odds(h))+'">'+odds(h)+'</span>'+(n>1?'<b class="cnt">×'+n+'</b>':'')+'<img '+later('hat',h)+' alt="'+(ok?'':'Не найдена')+'"><h3 '+fit(v.n)+'>'+(ok?v.n:'')+'</h3>'+(n?'<button id="h-'+h+'" class="price sell" aria-label="Продать «'+v.n+'» за '+v.p+', в запасе '+n+'"><small>Продать'+(n>1?' одну':'')+'</small><span>+'+v.p+I.coin+'</span></button>':ok?'<span class="cost">'+v.p+I.coin+'</span>':'')+'</article>'};
   $('wlist').innerHTML=[1,2,3,4].map(t=>{const a=ids.filter(h=>HATS[h].t==t).sort((x,y)=>HATS[x].p-HATS[y].p);return'<section class="caste c'+t+'"><h2>'+CASTE[t].n+'<small>'+a.filter(h=>d.hf.includes(h)).length+'/'+a.length+'</small></h2><div class="album">'+a.map(cell).join('')+'</div></section>'}).join('');
   for(const h of ids){const b=$('h-'+h);if(b)b.onclick=()=>{sell([h]);album();$('purse').textContent=S().coins;badge();$('towiki')?.classList.remove('dot')}}
 }
@@ -440,10 +454,10 @@ const PAGES={tfoe:()=>openWiki(),that:()=>album(),tegg:()=>eggPage()};
 function tab(id){
   for(const[k,[n,all]]of Object.entries(found())){const b=$(k);b.classList.toggle('on',k==id);b.setAttribute('aria-selected',k==id);b.querySelector('small').textContent=n+' из '+all}
   const[n,all]=progress();$('total').innerHTML='<span>Открыто '+n+' из '+all+'</span>'+meter()+(S().st[LEVELS.length-1]?'<button id="seeact" class="see">'+I.play+'Акт о расстреле</button>':'');if($('seeact'))$('seeact').onclick=openAct;
-  $('wlist').scrollTop=0;PAGES[id]();$('wiki').hidden=false;
+  $('wlist').scrollTop=0;PAGES[id]();$('wiki').hidden=false;requestAnimationFrame(fillPics);
 }
 function eggPage(){ // ненайденные не выдаём: только пустые блоки, чтобы было видно сколько осталось
-  const got=EGGS.filter(e=>S().eg[e[2]]),card=([k])=>{const t=LINES.npc[k][0];return'<article class="hat"><img src="'+npcPic(k)+'" alt=""><q '+fit(t)+'>'+t+'</q></article>'};
+  const got=EGGS.filter(e=>S().eg[e[2]]),card=([k])=>{const t=LINES.npc[k][0];return'<article class="hat"><img '+later('npc',k)+' alt=""><q '+fit(t)+'>'+t+'</q></article>'};
   $('wlist').innerHTML='<section class="caste c5"><div class="album">'+got.map(card).join('')+'<article class="hat blank" aria-label="Не найдена"></article>'.repeat(EGGS.length-got.length)+'</div></section>';
 }
 // Поход к горе: сцена после победы над пингвином, её же можно пересмотреть в коллекции
@@ -523,10 +537,10 @@ function openWiki(){
   const row=(ic,label,n,max)=>'<p role="img" aria-label="'+label+': '+n+(max?' из '+max:'')+'">'+ic+(max?'<span class="pips">'+dots(n)+'</span>':'<b>'+n+'</b>')+'</p>';
   $('wlist').innerHTML=Object.entries(WIKI).sort((a,b)=>firstSeen(a[0])-firstSeen(b[0])).map(([k,[name,trait]])=>{
     const seen=known(k),t=CFG.types[k];
-    if(!seen)return'<article class="foe dark'+(BOSS[k]?' bossy':'')+'"><img src="'+icon(k)+'" alt="Ещё не встречался"><div><h3>?</h3><span class="lv">'+I.lock+firstSeen(k)+'</span></div></article>';
-    const st=t?row(I.hp,'Жизни',t.hp)+row(I.bolt,'Скорость',five(t.speed,[28,40,60,100]),5)+row(I.aim,'Меткость',five(-t.aim,[-2,-1.5,-1.1,-.75]),5)+(FAV[k]?'<p class="fav"><img src="'+hatPic(FAV[k])+'" alt="Любимая шапка: '+HATS[FAV[k]].n+'"></p>':'')
-      :k=='igloo'?row(I.hp,'Прочность',CFG.iglooHp)+'<p class="fav"><img src="'+hatPic('igloo')+'" alt="Шапка: Иглу"></p>':'';
-    return'<article class="foe'+(BOSS[k]?' bossy':'')+'"><img src="'+icon(k)+'" alt=""><div><h3>'+name+'</h3><span class="trait">'+trait+'</span><div class="stats">'+st+'</div>'+(SCENES[k]?'<button data-film="'+k+'" class="see">'+I.play+'Заставка</button>':'')+'</div></article>'}).join('');for(const b of $('wlist').querySelectorAll('[data-film]'))b.onclick=()=>showScene(b.dataset.film);
+    if(!seen)return'<article class="foe dark'+(BOSS[k]?' bossy':'')+'"><img '+later('icon',k)+' alt="Ещё не встречался"><div><h3>?</h3><span class="lv">'+I.lock+firstSeen(k)+'</span></div></article>';
+    const st=t?row(I.hp,'Жизни',t.hp)+row(I.bolt,'Скорость',five(t.speed,[28,40,60,100]),5)+row(I.aim,'Меткость',five(-t.aim,[-2,-1.5,-1.1,-.75]),5)+(FAV[k]?'<p class="fav"><img '+later('hat',FAV[k])+' alt="Любимая шапка: '+HATS[FAV[k]].n+'"></p>':'')
+      :k=='igloo'?row(I.hp,'Прочность',CFG.iglooHp)+'<p class="fav"><img '+later('hat','igloo')+' alt="Шапка: Иглу"></p>':'';
+    return'<article class="foe'+(BOSS[k]?' bossy':'')+'"><img '+later('icon',k)+' alt=""><div><h3>'+name+'</h3><span class="trait">'+trait+'</span><div class="stats">'+st+'</div>'+(SCENES[k]?'<button data-film="'+k+'" class="see">'+I.play+'Заставка</button>':'')+'</div></article>'}).join('');for(const b of $('wlist').querySelectorAll('[data-film]'))b.onclick=()=>showScene(b.dataset.film);
 }
 // Пасхалка говорит следующую фразу. После первого нажатия остальные договаривает сама, по одной
 function eggTalk(n){const a=LINES.npc[n.id]||[''];n.said=(n.said??-1)+1;n.more=(n.more??a.length)-1;n.pause=6;n.stay=9;const t=a[n.said%a.length],l=Math.max(3,.9+t.length*.062);G.say={o:n,t,l,npc:1};G.talk=l}
@@ -542,7 +556,7 @@ const HUE=['#ff4d57','#ffc21f','#43b9f0','#ff7ac0'];
 let pick=1;
 function openMap(){
   G.loot=[];
-  $('ults').hidden=true;G.mode='map';Sound.battle(false);Sound.tune=0;drop();$('ov').hidden=true;$('store').hidden=true;$('wiki').hidden=true;$('hud').hidden=true;$('map').hidden=false;pick=clamp(pick,1,S().lv);drawMap();LB.stale=1;Art.forget();
+  $('ults').hidden=true;G.mode='map';Sound.battle(false);Sound.tune=0;drop();$('ov').hidden=true;$('store').hidden=true;$('wiki').hidden=true;$('hud').hidden=true;$('map').hidden=false;$('lob').hidden=false;stockUp();pick=clamp(pick,1,S().lv);drawMap();LB.stale=1;LB.wear=null;Art.forget();
 }
 function drawMap(sure){
   const d=S(),pts=BULBS.slice(0,LEVELS.length);
@@ -1390,29 +1404,32 @@ function draw(){
 
 /* ---------- Лобби: живой двор вокруг ёлки ----------
    рисуется на том же холсте, что и бой; ёлка с уровнями лежит поверх */
-const LB={t:0,bg:null,w:0,h:0,gy:0,mine:[],foes:[],balls:[],bits:[],hats:[],next:1,fly:-4,kind:0,win:[]};
+const LB={t:0,bg:null,w:0,h:0,gy:0,mine:[],foes:[],balls:[],bits:[],hats:[],next:1,fly:-4,kind:0};
 const LTH={...THEMES.day,sh:'#b4b4e2',edge:'#fff'};
 Promise.all(['back','tree','gifts'].map(k=>{const i=new Image();i.src='img/lobby-'+k+'.webp';return i.decode().then(()=>[k,i])})).then(a=>{LB.img=Object.fromEntries(a);LB.stale=1},()=>{}); // не загрузились: двор останется без фона, но играть можно
 function lobbyLayout(){
-  const w=innerWidth,h=innerHeight,y=$('yard').getBoundingClientRect(),d=cv.width/w;
+  const w=innerWidth,h=innerHeight,y=$('yard').getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);
   if(!y.height)return;Object.assign(LB,{w,h,d,gy:y.top,yh:y.height});
-  LB.stale=0;LB.dirty=1;const b=LB.bg=LB.bg||document.createElement('canvas');
+  LB.stale=0;LB.dirty=1;const b=LB.bg=$('sky'),W1=w*d|0,H1=h*d|0;
   const c=b.getContext('2d');let s=5;const r=()=>(s=(s*16807)%2147483647)/2147483647,hz=LB.gy-34;
   const F=$('field').getBoundingClientRect();$('nodes').style.setProperty('--b',clamp(Math.min(F.width*.178,F.height*.185),50,72).toFixed(1)+'px');
   // фон с ёлкой дорогой, поэтому рисуем его заново, только если что-то сдвинулось
-  const key=[cv.width,cv.height,F.left,F.top,F.width,F.height,LB.gy,LB.yh].map(Math.round).join();
-  if(key!=LB.key&&LB.img){LB.key=key;b.width=cv.width;b.height=cv.height;c.setTransform(d,0,0,d,0,0);Art.scene.place(c,LB.img,w,h,d,F,hz,LB.gy+34,LB.gy+LB.yh);
+  const key=[W1,H1,F.left,F.top,F.width,F.height,LB.gy,LB.yh].map(Math.round).join();
+  if(key!=LB.key&&LB.img){LB.key=key;b.width=W1;b.height=H1;c.setTransform(d,0,0,d,0,0);Art.scene.place(c,LB.img,w,h,d,F,hz,LB.gy+34,LB.gy+LB.yh);
     c.setTransform(d,0,0,d,0,0);c.fillStyle='#fff';for(let i=0;i<46;i++){c.globalAlpha=.4+r()*.6;c.beginPath();c.arc(r()*w,r()*hz*.7,.7+r()*1.6,0,TAU);c.fill()}c.globalAlpha=1}
-  LB.win=[];
-  LB.snow=Array.from({length:Math.min(40,w*h/8000|0)},()=>({x:r()*w,y:r()*h,q:1+r()*2.600,v:16+r()*34,p:r()*9}));
+  // двор: полоска под ёлкой и немного выше, чтобы хватило места броскам
+  LB.y0=LB.gy-150;const v=$('live');v.style.top=LB.y0+'px';v.style.height=LB.yh+165+'px';if(v.width!=W1||v.height!=((LB.yh+165)*d|0)){v.width=W1;v.height=(LB.yh+165)*d|0}
+  const f=$('fly');if(f.width!=360*d){f.width=360*d;f.height=180*d}
   crew();
 }
 function crew(){ // справа твой отряд, слева соперники в шапках из твоей коллекции
   const a=ready().map(kind),y=LB.gy+LB.yh*.62,w=LB.w,mid=w/2,sp=Math.min(46,w*.105),S0={npc:1,wait:0,duck:0,born:0,charge:0};
   LB.mine=a.map((k,i)=>({...hero(i,k),...S0,bald:0,size:1.05,x:mid+Math.min(w*.4,170)-i*sp,y:y+[0,16,-3][i],cd:R(.5,3)}));
   const have=S().hf.filter(h=>HATS[h]),near=kinds(LEVELS[pick-1]).filter(k=>!BOSS[k]),ks=[0,1,2].map(i=>near[i%near.length]||'kid');
-  LB.foes=[0,1,2].map(i=>{const f=foe(ks[i]);if(have.length)f.look.hat=any(have);else f.look.hat=['pom','ushanka','rooster'][i];return{...f,...S0,npc:1,size:f.size*1.05,x:mid-Math.min(w*.4,170)+i*sp,y:y+[2,18,-2][i],cd:R(.5,3)}});
+  const wear=LB.wear=LB.wear||[0,1,2].map(i=>have.length?any(have):['pom','ushanka','rooster'][i]); // шапки на один заход в лобби: новые облики рисовать дорого
+  LB.foes=[0,1,2].map(i=>{const f=foe(ks[i]);f.look.hat=wear[i];return{...f,...S0,npc:1,size:f.size*1.05,x:mid-Math.min(w*.4,170)+i*sp,y:y+[2,18,-2][i],cd:R(.5,3)}});
   LB.balls=[];LB.hats=[];LB.bits=[];LB.dirty=1;
+  warm.q=[...LB.mine,...LB.foes].filter(artKey).flatMap(o=>[[o,'angry'],[{...o,bald:1},'ouch'],[{...o,bald:1},'dizzy'],[{...o,bald:1},'idle'],...(o.team?[[o,'laugh']]:[])]); // готовим по одному, пока все стоят
 }
 function lobbyStep(dt){
   if(!LB.bg)lobbyLayout();if(!LB.bg)return;
@@ -1429,7 +1446,6 @@ function lobbyStep(dt){
   LB.balls=LB.balls.filter(b=>b.p<1);
   for(const h of LB.hats){h.l-=dt;h.vz-=300*dt;h.z=Math.max(0,h.z+h.vz*dt);if(h.z>0){h.x+=h.vx*dt;h.rot+=h.vr*dt}}LB.hats=LB.hats.filter(h=>h.l>0);
   for(const b of LB.bits){b.l-=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.vy+=260*dt}LB.bits=LB.bits.filter(b=>b.l>0);
-  for(const f of LB.snow){f.y+=f.v*dt;if(f.y>LB.h){f.y=-6;f.x=Math.random()*LB.w}}
   if((LB.fly+=dt)>15){LB.fly=0;LB.kind=(LB.kind+1)%3}
 }
 function box3(x,y,q,col,face,end,rib){ // объёмный подарок с лентой и бантом
@@ -1439,7 +1455,8 @@ function box3(x,y,q,col,face,end,rib){ // объёмный подарок с л�
   poly('#fff',A0(-.18,-1,h),A0(.18,-1,h),A0(.18,1,h),A0(-.18,1,h));poly('#fff',A0(-1,-.18,h),A0(-1,.18,h),A0(1,.18,h),A0(1,-.18,h));
   const c=A0(0,0,h);for(const d of[-1,1]){g.save();g.translate(c[0],c[1]-2);g.rotate(d*.55);g.fillStyle=rib;g.beginPath();g.ellipse(d*q*.2,-q*.08,q*.23,q*.13,0,0,TAU);g.fill();g.restore()}el(c[0],c[1]-3,q*.09,q*.08,'#fff')}
 function flyby(){ // по небу: сани с гусями, тарелка или падающая звезда
-  const k=LB.fly/8.500;if(k<0||k>1)return;const x=-150+k*(LB.w+300),y=LB.h*.12+Math.sin(k*9)*8+30;g.save();g.translate(x,y);
+  const k=LB.fly/8.500;const on=k>=0&&k<=1,c=$('fly');if(c.hidden==on)c.hidden=!on;if(!on)return;const x=-150+k*(LB.w+300),y=LB.h*.12+Math.sin(k*9)*8+30,was=g;
+  c.style.transform='translate3d('+(x-150)+'px,'+(y-90)+'px,0)';g=c.getContext('2d');g.setTransform(LB.d,0,0,LB.d,0,0);g.clearRect(0,0,360,180);g.save();g.translate(150,90);
   if(LB.kind==0){for(let i=0;i<3;i++){const X=66+i*30,Y=2-i*5+Math.sin(LB.t*9+i)*2;line(1.400,'#ffe27a',[28,4],[X,Y]);const f=Math.sin(LB.t*13+i)*8;el(X,Y,10,5,'#fff');line(3,'#fff',[X+8,Y-1],[X+17,Y-6]);el(X+18,Y-7,3,2.600,'#fff');poly('#ff8a3c',[X+20,Y-8],[X+25,Y-6],[X+20,Y-5]);poly('#d5dcf2',[X-5,Y-2],[X+4,Y-2],[X-4,Y-6-f])}
     // капибара: большая морда, мандарин на голове, красный шарф
     g.save();g.translate(-10,30);stamp('capy','laugh',{},.5);g.restore();
@@ -1447,22 +1464,21 @@ function flyby(){ // по небу: сани с гусями, тарелка и�
     for(let i=1;i<7;i++){g.globalAlpha=1-i/7;el(-42-i*12,14+Math.sin(LB.t*6+i)*4,2.4,2.4,'#ffe27a')}}
   else if(LB.kind==1){g.scale(1.500,1.500);g.translate(0,18);HATS.ufo.d()}
   else{g.globalAlpha=1;const X=k*160;for(let i=0;i<9;i++){g.globalAlpha=1-i/9;el(X-i*9,i*-3.500+X*.33,3.600-i*.34,3.600-i*.34,'#fff3c9')}}
-  g.restore();g.globalAlpha=1}
-/* Кадр лобби: 30 раз в секунду хватает. Если телефон не успевает и так, двор замирает картинкой */
+  g.globalAlpha=1;g.restore();g=was}
+/* Кадр лобби. Если телефон не успевает, двор замирает картинкой */
 // Метка «сейчас в лобби» держится первые 5 секунд. Если она осталась с прошлого раза, значит, там вылетело: двор будет стоять картинкой
 const risk=on=>{try{on?localStorage.setItem('snow_lobby','1'):localStorage.removeItem('snow_lobby')}catch(e){}};
 try{if(localStorage.getItem('snow_lobby'))LB.still=1}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)risk(0)});addEventListener('pagehide',()=>risk(0));
 function lobbyFrame(ms){
   if(!LB.seen){LB.seen=1;risk(1);setTimeout(()=>risk(0),5000)}
-  LB.wait=(LB.wait||0)+ms;if(ms<1000){LB.slow=(LB.slow||16)*.96+ms*.04;if(LB.t>2&&LB.slow>55)LB.still=1}
+  LB.wait=(LB.wait||0)+ms;if(ms<1000){LB.slow=(LB.slow||16)*.96+ms*.04;if(LB.t>4&&LB.slow>55)LB.still=1}
   if(LB.still){if(LB.dirty||LB.stale)lobbyDraw();return}
-  if(LB.wait<30)return;lobbyStep(calm?0:Math.min(.05,LB.wait/1000));LB.wait=0;lobbyDraw();
+  if(LB.wait<12)return;lobbyStep(calm?0:Math.min(.05,LB.wait/1000));LB.wait=0;lobbyDraw();
 }
 function lobbyDraw(){
   if(!LB.bg||LB.stale&&performance.now()>LB.stale)lobbyLayout();if(!LB.bg)return;const keep=TH;LB.dirty=0;TH=LTH;
-  g.setTransform(1,0,0,1,0,0);if(LB.key)g.drawImage(LB.bg,0,0,cv.width,cv.height);else{g.fillStyle='#35307a';g.fillRect(0,0,cv.width,cv.height)}g.setTransform(LB.d,0,0,LB.d,0,0);const t=LB.t;
-  for(const w of LB.win){if(w.smoke){steam(w.x,w.y,t*.5+Math.abs(w.x),3,'#d8d2f2');continue}const on=Math.sin(t*.13+w.p)>(w.on?-.75:.86);rr(w.x,w.y,w.w,w.h,.6,on?'#ffd76a':'#2b2158')}
+  const v=$('live'),was=g,t=LB.t;g=v.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,v.width,v.height);g.setTransform(LB.d,0,0,LB.d,0,-LB.y0*LB.d);
   flyby();
   const y=LB.gy,w=LB.w,mid=w/2,T=Math.min(w,520)*.5,tight=LB.h<=720;
   const list=[
@@ -1472,8 +1488,8 @@ function lobbyDraw(){
     ...LB.balls.map(b=>[1e4,()=>{el(b.x,b.y,6,6,'#8f83c9');el(b.x-.4,b.y-.5,5,5,'#fff')}])]).sort((a,b)=>a[0]-b[0]);
   for(const[,f]of list)f();
   for(const b of LB.bits)el(b.x,b.y,b.r,b.r,'#fff');
-  if(!calm){g.fillStyle='#fff';for(const f of LB.snow){g.globalAlpha=.35+f.q*.18;g.beginPath();g.arc(f.x+Math.sin(t*.7+f.p)*14,f.y,f.q,0,TAU);g.fill()}g.globalAlpha=1}
-  TH=keep;
+  if(!LB.still&&(LB.n=(LB.n||0)+1)%4==0)warm.step();
+  g=was;TH=keep;
 }
 /* переход: ныряем в лампочку, снежный вихрь закрывает экран, из него раскрывается двор */
 let busy=false;
@@ -1528,7 +1544,8 @@ Object.assign(G.api,{WIKI,NPC,CFG,icon});
 let last=0;
 function loop(t){const ms=t-last||0,dt=Math.min(.033,ms/1000);last=t;requestAnimationFrame(loop); // сначала заказываем следующий кадр: ошибка в одном не остановит игру
   if(G.mode=='play')step(dt);else if(G.mode=='shop'&&$('store').hidden)linger(dt);
-  if(G.mode!='map')draw();else if($('store').hidden&&$('wiki').hidden)lobbyFrame(ms)}
+  const open=G.mode=='map'&&$('store').hidden&&$('wiki').hidden,rest=!open||!!LB.still;if(LB.rest!=rest){LB.rest=rest;$('lob').classList.toggle('still',rest)} // под магазином снег не гоняем
+  if(G.mode!='map')draw();else if(open)lobbyFrame(ms)}
 function boot(d){
   layout();pick=S().lv;hud();
   if(d?.lvl&&d.lvl<=S().lv){startLevel(d.lvl);pause()}else openMap();

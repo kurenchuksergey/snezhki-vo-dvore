@@ -234,3 +234,12 @@ figure{border-top:4px solid #b4bfd3}figure.t2{border-color:#3aa0ff}figure.t3{bor
 #author{background:linear-gradient(#eef0ff 62%,#b9b4e6);padding-top:0;justify-content:flex-start}#author canvas{position:static;display:block;width:100%;flex:1 1 240px;min-height:220px;max-height:58vh}#author .paper{margin-top:-14px}#author .sign{margin-top:12px;font-weight:700;text-align:right}
 #total .see{margin-top:8px}
 #author .row button{background:#fff;box-shadow:0 4px 0 #8f86cc}
+
+/* лобби слоями: небо с ёлкой неподвижно, перерисовывается только полоска двора, снег двигает сам браузер */
+#lob{position:fixed;inset:0;overflow:hidden;background:#35307a}
+#live{inset:auto 0 auto 0}#fly{inset:0 auto auto 0;width:360px;height:180px;will-change:transform}
+#lob i{position:absolute;inset:-300px 0 0;will-change:transform;animation:snow 9s linear infinite;background:0 0/220px 300px radial-gradient(circle at 30px 40px,#fffc 1.6px,#fff0 2.4px),0 0/220px 300px radial-gradient(circle at 150px 120px,#fffb 2.2px,#fff0 3px),0 0/220px 300px radial-gradient(circle at 80px 220px,#fff9 1.4px,#fff0 2.2px)}
+#lob i+i{animation-duration:14s;opacity:.7;background-size:170px 300px;background-position:60px 0}
+#lob.still i{animation-play-state:paused}@keyframes snow{to{transform:translate3d(0,300px,0)}}
+#wlist .caste{content-visibility:auto;contain-intrinsic-size:auto 700px}
+#wlist .foe{content-visibility:auto;contain-intrinsic-size:auto 150px}
