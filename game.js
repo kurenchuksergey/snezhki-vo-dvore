@@ -187,12 +187,11 @@ function newWall(x,y,heights,team,hp=CFG.blockHp,bh=CFG.blockH){const col=[...he
   return{x,y,w:n*COLW,team,n,hp,bh,col,dmg:Array(n).fill(0),low:col.map(h=>Array(h).fill(0)),hit:Array(n).fill(0)}} // dmg: трещины верхнего блока в столбике, low: трещины тех, что под ним
 // свои стенки по уровням прокачки: силуэт первой, силуэт второй, прочность блока
 const MINE=[['111','',2],['222','',2],['222','222',3]],WALLS=[['Стенка','1 этаж: прячься'],['Стенка Pro','2 этажа: стой и кидай'],['Вторая Pro','ещё одна в 2 этажа']];
-/* Снежок попал в столбик i. Рушится только верхний блок. Попали ниже: нижний трескается, но держится, пока на нём стоят.
-   Треснул до предела: дальше удар уходит наверх, поэтому ни один снежок не пропадает */
+/* Снежок попал в столбик i. Рушится только верхний блок. Попали ниже: нижний трескается, но держится, пока на нём стоят. Сломали верхний: добивай нижний */
 function smash(w,i,b){
-  let hurt=b.boot||b.big?w.hp:b.r>7?2:1;const row=Math.max(0,Math.floor(b.z/w.bh)),low=w.low[i];
-  if(hurt<w.hp&&row<w.col[i]-1){const take=Math.min(hurt,w.hp-1-low[row]);low[row]+=take;hurt-=take}
-  w.dmg[i]+=hurt;
+  const hurt=b.boot||b.big?w.hp:b.r>7?2:1,row=Math.max(0,Math.floor(b.z/w.bh)),low=w.low[i];
+  if(hurt<w.hp&&row<w.col[i]-1)low[row]=Math.min(w.hp-1,low[row]+hurt);
+  else w.dmg[i]+=hurt;
   w.hit[i]=.16;puff(b.x,b.y,b.z,8);sfx.wall();
   if(w.dmg[i]<w.hp)return;
   w.col[i]--;w.dmg[i]=w.col[i]?low[w.col[i]-1]:0;if(w.team&&!b.boot)count('walls');
