@@ -407,7 +407,7 @@ const WIKI={ // имя и описание для коллекции: что д�
   six:['Сикс-севен','Двое в одной куртке. Кидают сразу по два снежка и рывком меняют место'],
   cat:['Котость','Крадётся к ёлке и роняет её на твоих бойцов. Тень покажет, куда она упадёт: отбегай'],
   kolb:['Батон Колбаскин','Спросили ID, а он орёт своё имя. Второй раз ещё громче: успей спрятаться за стенку'],
-  babun:['Озадаченный павиан','Пока улыбается, терпит и копит снежки, потом вернёт все разом. Не кидай в улыбку. Ещё прыгает к бойцу и срывает шапку'],
+  babun:['Озадаченный павиан','Он в ахере. Пока завис, снежки не ранят, а копятся, потом вернёт все разом. Не кидай в зависшего. Ещё прыгает к бойцу и срывает шапку'],
   granny:['Бабушка с лавочки','Для неё все вокруг проститутки и наркоманы. Кидает валенки, один валенок сносит целый блок твоей стенки'],
   son:['Сын маминой подруги','Всё у него лучше: пальто, укладка и личный вертолёт. Летает над вами и сыплет снежки. В полёте не достать, жди посадки'],
   wolf:['Волк с цитатами','Скажет что-то мудрое и завоет: метель понесёт твои снежки мимо, а его летят ровно. Сбей, пока набирает воздух'],
@@ -786,7 +786,7 @@ const HATS={
   shawl:{n:'Пуховый платок',p:37,t:3,wrap:1,d(){g.fillStyle='#cbbce8';g.beginPath();g.moveTo(-14,8);g.quadraticCurveTo(-16,-18,0,-18);g.quadraticCurveTo(16,-18,14,8);g.lineTo(9.500,8);g.quadraticCurveTo(11,-9,1,-9.500);g.quadraticCurveTo(-9,-9,-8,8);g.fill();for(const[x,y]of[[-11,0],[-9,-10],[0,-14],[9,-10],[12,0]]){el(x,y,2.300,2.300,'#e0506a');el(x,y,.9,.9,'#ffc21f')}el(-1,11,4,3,'#cfc3e0')}},
   hairdo:{n:'Идеальная укладка',p:44,t:4,d(){g.fillStyle='#4a2d1c';g.beginPath();g.moveTo(-13,2);g.quadraticCurveTo(-16,-10,-10,-14);g.quadraticCurveTo(-2,-28,13,-20);g.quadraticCurveTo(18,-13,13,2);g.quadraticCurveTo(12,-6,8,-8);g.quadraticCurveTo(-3,-6,-9,-9);g.quadraticCurveTo(-12,-5,-13,2);g.fill();line(2,'#8a5a3c',[-7,-14],[2,-20],[10,-17]);line(1.600,'#8a5a3c',[-5,-11],[3,-15],[11,-12.500]);poly('#fff',[10,-27],[11.200,-23.200],[15,-22],[11.200,-20.800],[10,-17],[8.800,-20.800],[5,-22],[8.800,-23.200])}},
   alpha:{n:'Кепка волка',p:46,t:4,d(){g.fillStyle='#2a2733';g.beginPath();g.ellipse(-1,-9,15,8,-.06,0,TAU);g.fill();for(const x of[-7,0,7])line(1,'#45404f',[0,-17],[x*1.600,-4]);g.fillStyle='#45404f';g.beginPath();g.ellipse(8,-3,11,3.500,.12,0,TAU);g.fill();for(const d of[-1,1])poly('#8d93ad',[d*4,-14],[d*9,-27],[d*13,-10]);rr(-11,-5,14,2.500,1,'#c9cfe0')}},
-  banana:{n:'Банан терпения',p:40,t:4,open:1,d(){g.save();g.translate(1,-13);g.rotate(-.12);const b=(c,d)=>{g.fillStyle=c;g.beginPath();g.moveTo(-17,-6);g.quadraticCurveTo(-2,16-d,17,-5);g.quadraticCurveTo(20,-9,17,-11);g.quadraticCurveTo(1,2-d*.3,-13,-10);g.quadraticCurveTo(-18,-10,-17,-6);g.fill()};b('#e0a21e',0);b('#ffd23f',4);g.strokeStyle='#fff0a8';g.lineWidth=1.800;g.beginPath();g.moveTo(-12,-6);g.quadraticCurveTo(1,4,14,-7);g.stroke();rr(15,-14,5,5,1.500,'#7a5a24');el(-15.500,-8,2,2,'#5a4020');g.restore()}},
+  banana:{n:'Внезапный банан',p:40,t:4,open:1,d(){g.save();g.translate(1,-13);g.rotate(-.12);const b=(c,d)=>{g.fillStyle=c;g.beginPath();g.moveTo(-17,-6);g.quadraticCurveTo(-2,16-d,17,-5);g.quadraticCurveTo(20,-9,17,-11);g.quadraticCurveTo(1,2-d*.3,-13,-10);g.quadraticCurveTo(-18,-10,-17,-6);g.fill()};b('#e0a21e',0);b('#ffd23f',4);g.strokeStyle='#fff0a8';g.lineWidth=1.800;g.beginPath();g.moveTo(-12,-6);g.quadraticCurveTo(1,4,14,-7);g.stroke();rr(15,-14,5,5,1.500,'#7a5a24');el(-15.500,-8,2,2,'#5a4020');g.restore()}},
   toque:{n:'Колпак повара',p:37,t:3,d(){for(const[x,y,q]of[[-8,-19,7],[8,-19,7],[0,-24,8.500]]){el(x,y,q,q,'#cfd6e8');el(x-.8,y-.8,q-1,q-1,'#fff')}rr(-10,-18,20,16,2,'#fff');for(const x of[-5,0,5])line(1.200,'#cfd6e8',[x,-15],[x,-7]);rr(-11,-6,22,5,2,'#e0313c')}},
   marshal:{n:'Фуражка',p:44,t:3,d(){g.fillStyle='#2f6b4f';g.beginPath();g.ellipse(0,-13,17,7.500,0,0,TAU);g.fill();rr(-11.500,-11,23,8,2,'#e0313c');g.fillStyle=INK;g.beginPath();g.ellipse(6,-2.500,11,3.500,.1,0,TAU);g.fill();poly('#ffc21f',[0,-19],[1.700,-14.500],[6,-14.500],[2.500,-11.500],[4,-7],[0,-9.500],[-4,-7],[-2.500,-11.500],[-6,-14.500],[-1.700,-14.500])}},
   gold:{n:'Золотое ведро',p:55,t:4,d(){poly('#ffc21f',[-14,-2],[-9.500,-24],[9.500,-24],[14,-2]);poly('#e09a00',[5,-2],[4,-24],[9.500,-24],[14,-2]);poly('#fff0b0',[-10,-4],[-7,-22],[-5,-22],[-7.500,-4]);el(0,-24,9.500,2.600,'#ffe27a');rr(-15.500,-5,31,5,2.500,'#e09a00');arc(0,-6,13,-2.600,-.55,1.800,'#b87a00');poly('#fff',[0,-19],[1.900,-14.500],[6.500,-14],[3,-11],[4.200,-6.500],[0,-9],[-4.200,-6.500],[-3,-11],[-6.500,-14],[-1.900,-14.500])}},
@@ -1026,7 +1026,7 @@ function stamp(k,m,opt,s,cap){ // копия готовой картинки в 
   const t=g.getTransform(),q=clamp(Math.ceil(Math.hypot(t.a,t.b)*s*2)/2,.5,4),P=Art.SPR;g.drawImage(Art.sprite(k,m,opt,q,cap),-P.x*s,-P.y*s,P.w*s,P.h*s)}
 function artMan(o,key){
   const A=ART_LOOK[key],k=A.of||key,back=!o.team&&!o.npc,pull=o.held&&o.charge>0,human=k=='kid';
-  let m=o.mood||(o.grin>0?'grin':o.act>0||o.strike?'act':o.cheer?'laugh':mood(o)=='idle'&&pull?'angry':mood(o));
+  let m=o.mood||(o.shock>0?'shock':o.act>0||o.strike?'act':o.cheer?'laugh':mood(o)=='idle'&&pull?'angry':mood(o));
   if(m=='act'&&k!='wolf'&&k!='granny')m='angry';
   const opt={},hat=human&&!o.bald&&!o.hatless?o.look.hat:null;if(back)opt.back=1;if(o.bald||o.hatless)opt.bald=1;
   if(k=='red')opt.hair=o.look.hair;
@@ -1039,7 +1039,7 @@ function artMan(o,key){
 }
 // Чтобы бой не дёргался, облики готовим заранее: по одному за кадр, пока все только выходят
 const warm={q:[],c:null,
-  add(o){if(artKey(o))for(const m of['idle','angry','ouch','dizzy','laugh','ko','sad',...(o.k=='babun'?['grin']:[])])this.q.push([o,m])},
+  add(o){if(artKey(o))for(const m of['idle','angry','ouch','dizzy','laugh','ko','sad',...(o.k=='babun'?['shock']:[])])this.q.push([o,m])},
   step(){const e=this.q.shift();if(!e)return;const o=e[0],was=g,s=o.size*depth(o.y),t=g.getTransform(),q=Math.hypot(t.a,t.b)*s;this.c=this.c||document.createElement('canvas').getContext('2d');g=this.c;g.setTransform(q,0,0,q,0,0);try{artMan({...o,mood:e[1],stack:null},artKey(o))}finally{g=was}}};
 function man(o){
   const K=o.base||o.k;

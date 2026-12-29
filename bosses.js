@@ -8,7 +8,7 @@
      exit()   один раз при выходе
 
    Пока босс оглушён, время его состояния стоит. Ходит и кидает снежки босс как обычный враг, это общий код в ai.js.
-   Поля this.body (blow, yell, paw, act, full, swat, strike, mark, flex, grin) читает рисовалка в game.js: по ним видно, что босс сейчас делает. */
+   Поля this.body (blow, yell, paw, act, full, swat, strike, mark, flex, shock) читает рисовалка в game.js: по ним видно, что босс сейчас делает. */
 
 class Boss {
   state = 'walk';
@@ -251,18 +251,18 @@ class Sausage extends Boss {
   }
 }
 
-/* Уровень 7. Терпит и вежливо улыбается: снежки копятся внутри. Кончилось терпение: возвращает всё разом.
-   Не кидал в улыбку, вернёт всего два. Потом прыгает к бойцу и срывает шапку. Попал на замахе: не сорвёт.
+/* Уровень 7. Он в ахере. Зависает с одним и тем же лицом: снежки не ранят, а копятся. Отвис: возвращает всё разом.
+   Не кидал, пока завис, вернёт всего два. Потом прыгает к бойцу и срывает шапку. Попал на замахе: не сорвёт.
    Боец за стенкой: достанется стенке */
 class Baboon extends Boss {
   static LEAP = .7; static MOST = 7;
   states = {
-    walk: { seconds: 3.4, next: 'smile' },
-    smile: { // руки в боки, улыбка до ушей
+    walk: { seconds: 3.4, next: 'freeze' },
+    freeze: { // завис: не верит, что это происходит
       seconds: 2.4, next: 'burst',
-      enter: () => { this.kept = 0; this.say('smile') },
-      tick: () => { this.busy(); this.body.grin = this.left },
-      exit: () => { this.body.grin = 0 }
+      enter: () => { this.kept = 0; this.say('freeze') },
+      tick: () => { this.busy(); this.body.shock = this.left },
+      exit: () => { this.body.shock = 0 }
     },
     burst: {
       seconds: 1.4, next: 'prowl',
@@ -321,9 +321,9 @@ class Baboon extends Boss {
   land() { this.body.fly = this.body.inv = 0 }
 
   onSnowballHit(ball) {
-    if (this.state != 'smile') return false;
+    if (this.state != 'freeze') return false;
     this.kept += ball.gun ? .25 : 1; this.body.ouch = 0;
-    this.say('smile'); this.sound('land');
+    this.say('freeze'); this.sound('land');
     return true;
   }
   onStun() { if (this.state == 'raise') this.go('back') }

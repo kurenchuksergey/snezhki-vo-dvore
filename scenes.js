@@ -46,19 +46,19 @@ const SCENES = (() => {
     // пингвин и гора: рисунок и звук старые, живут в game.js и sound.js
     penguin: { sec: 12.9, alt: 'Пингвин идёт к горе', film: (a, w, h, t) => a.trek(w, h, t) },
 
-    // озадаченный павиан: хочется сказать всё, а приходится улыбаться
+    // озадаченный павиан: новости всё хуже, а лицо одно
     babun: {
-      sec: 10, alt: 'Павиан слушает начальство и всё шире улыбается',
+      sec: 10, alt: 'Павиану сообщают плохие новости, одну хуже другой, а он застыл с одним лицом',
       tune: { bpm: 84, beat: 4, tap: '', volume: 1, notes: 'E4:.5 R:1.5 E4:.5 R:1.5 E4:.5 R:1.5 F4:.5 R:1.5 E4:.5 R:.5 E4:.5 R:.5 F4:.5 R:.5 F#4:.5 R:.5 G4:3 R', chords: 'Am Am Am' },
       film(a, w, h, t) {
-        const { g, el, rr, line } = a, u = Math.min(w, h * .62), k = from(t, 2.6, 8); a.shade('#4d5e8066'); fill(a, w, h, '#8fa7c9', '#c9d5ea');
+        const { g, el, rr, line } = a, u = Math.min(w, h * .62), k = from(t, 3.4, 9); a.shade('#4d5e8066'); fill(a, w, h, '#8fa7c9', '#c9d5ea');
         const z = 1 + k * 1.25, cx = w / 2, cy = h * .5; g.save(); g.translate(cx, cy); g.scale(z, z); g.translate(-cx + k * u * .05, -cy + k * u * .12); // наезд на морду
         for (let i = 0; i < 3; i++) { const x = w * (.03 + i * .33), W = w * .28; rr(x, h * .14, W, h * .26, 3, '#6d84a8'); rr(x + 4, h * .14 + 4, W - 8, h * .26 - 8, 2, '#dfeaff'); for (let j = 0; j < 6; j++) line(1.4, '#a9bddb', [x + 5, h * (.17 + j * .037)], [x + W - 5, h * (.17 + j * .037)]) }
-        rr(-w, h * .7, w * 3, h, 0, '#7486a6'); who(a, 'babun', cx, h * .5 + u * .43, u / 82, t < 1.2 ? { mood: 'idle' } : t < 2.4 ? { mood: 'sad' } : { grin: 1 });
+        rr(-w, h * .7, w * 3, h, 0, '#7486a6'); who(a, 'babun', cx, h * .5 + u * .43, u / 82, t < 3.6 ? { mood: 'idle' } : { shock: 1 });
         rr(cx - u * .75, h * .5 + u * .3, u * 1.5, u * .12, 6, '#a56a35'); rr(cx - u * .75, h * .5 + u * .3, u * 1.5, u * .03, 4, '#cf925a'); rr(cx + u * .2, h * .5 + u * .2, u * .26, u * .16, 5, '#39415f'); el(cx + u * .33, h * .5 + u * .28, u * .018, u * .018, '#aab4d6'); g.restore();
         const q = g.createRadialGradient(cx, cy, u * .25, cx, cy, Math.max(w, h) * .62); q.addColorStop(0, '#1c174000'); q.addColorStop(1, '#1c1740'); g.globalAlpha = k * .75; g.fillStyle = q; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
-        word(a, '— Отличная идея!', w / 2, h * .1, u * .075, seen(t, .3, 2), { max: w * .9 }); word(a, '— Вот сам и сделай. К завтра', w / 2, h * .1, u * .075, seen(t, 2.1, 5.4), { max: w * .9 });
-        word(a, 'Всё нормально', w / 2, h * .91, u * .1, seen(t, 7.2, 10), { max: w * .9 });
+        const bad = (s, from, to) => word(a, s, w / 2, h * .1, u * .075, seen(t, from, to), { max: w * .92 });
+        bad('— Ты дал сыну телефон на пять минут', .3, 2.9); bad('— Он взял ипотеку', 3.1, 6); bad('— На тридцать лет', 6.6, 10);
       }
     },
 
@@ -72,7 +72,7 @@ const SCENES = (() => {
         const mx = w * .5, my = h * .42, r = u * .36; g.globalAlpha = .18; el(mx, my, r * 1.25, r * 1.25, '#fff3c4'); g.globalAlpha = 1; el(mx, my, r, r, '#fff0bf'); for (const [x, y, q] of [[-.4, -.35, .15], [.45, -.1, .2], [-.1, .5, .12], [.25, -.6, .1]]) el(mx + x * r, my + y * r, q * r, q * r, '#ecd693');
         poly('#1b1a45', [-9, h], [-9, h * .8], [w * .16, h * .74], [w * .3, h * .66], [w * .7, h * .655], [w * .82, h * .75], [w + 9, h * .82], [w + 9, h]); poly('#2d2b66', [w * .3, h * .66], [w * .7, h * .655], [w * .62, h * .7], [w * .4, h * .71]);
         who(a, 'wolf', w / 2, h * .675, u / 105 * (1 + from(t, 0, 7) * .12), hit ? { mood: 'ouch', bald: 1 } : t > 1 && t < 3 ? { act: 1 } : { mood: 'idle' });
-        const text = { max: w * .9, font: 'Rubik,sans-serif' }; word(a, '«Не каждый, кто упал в сугроб, упал.', w / 2, h * .81, u * .062, seen(t, 3, 11, .6), text); word(a, 'Но каждый, кто в сугробе, лежит»', w / 2, h * .81 + u * .09, u * .062, seen(t, 4.2, 11, .6), text); word(a, '— волк', w * .74, h * .81 + u * .19, u * .055, seen(t, 5.6, 11, .5), { ...text, c: '#ffd23f' });
+        const text = { max: w * .9, font: 'Rubik,sans-serif' }; word(a, '«Работа не волк.', w / 2, h * .8, u * .075, seen(t, 2.6, 11, .5), text); word(a, 'Никто не волк.', w / 2, h * .8 + u * .105, u * .075, seen(t, 3.8, 11, .5), text); word(a, 'Только волк — волк»', w / 2, h * .8 + u * .21, u * .08, seen(t, 5.2, 11, .5), { ...text, c: '#ffd23f' });
         if (t > 7.1 && !hit) { const q = (t - 7.1) / .5; el(w * (1.05 - .5 * q), h * (.3 + .13 * q) - Math.sin(q * 3) * u * .1, u * .03, u * .03, '#fff') }
         if (hit) { const q = t - 7.6; for (let i = 0; i < 12; i++) { const b = i * .52; g.globalAlpha = clamp(1 - q); el(w / 2 + Math.cos(b) * q * u * .45, h * .43 + Math.sin(b) * q * u * .4 + q * q * u * .3, u * .02, u * .02, '#fff') } g.globalAlpha = 1; word(a, 'АУФ', w / 2, h * .14, u * .17 * (1 + Math.max(0, .3 - q)), seen(t, 7.9, 11), { c: '#ffd23f' }) }
         flakes(a, w, h, t, 30, '#ffffffaa');
@@ -118,7 +118,7 @@ const SCENES = (() => {
         for (let i = 0; i < 5; i++) { const at = i * 1.1 % 3.3 + .2, p = (q + 3.3 - at) % 3.3 / 1.5; if (q < at || p > 1) continue; const X = w * [.18, .8, .5, .3, .7][i], Y = h * [.18, .14, .1, .3, .27][i], c = ['#ffd23f', '#ff5f7a', '#7dffb0', '#7fd0ff', '#ff9ae0'][i]; g.globalAlpha = 1 - p; for (let j = 0; j < 18; j++) { const b = j * .349, r = ease(Math.min(1, p * 1.4)) * u * .24; el(X + Math.cos(b) * r, Y + Math.sin(b) * r + p * p * u * .08, u * .011, u * .011, c); line(1.6, c, [X + Math.cos(b) * r * .7, Y + Math.sin(b) * r * .7], [X + Math.cos(b) * r, Y + Math.sin(b) * r]) } } g.globalAlpha = 1;
         const gy = h * .6; el(w / 2, gy + h * .32, w * 1.1, h * .42, '#eef0ff'); const tx = w / 2, th = u * .62; rr(tx - u * .03, gy - u * .06, u * .06, u * .1, 2, '#7a4326');
         for (const [y, r] of [[0, .3], [.17, .24], [.33, .17]]) poly('#1f7a5c', [tx - u * r, gy - u * (y + .02)], [tx + u * r, gy - u * (y + .02)], [tx, gy - u * (y + .3)]); for (let i = 0; i < 14; i++) { const y = .03 + i * .04, r = .25 * (1 - y / .66); el(tx + Math.sin(i * 2.4) * u * r, gy - u * y - u * .02, u * .013, u * .013, Math.sin(t * 5 + i) > 0 ? ['#ffd23f', '#ff5f7a', '#7fd0ff'][i % 3] : '#ffffff88') } word(a, '★', tx, gy - th + u * .04, u * .13, 1, { c: '#ffd23f', edge: '#8a5a10', font: 'system-ui,sans-serif' });
-        const row = (list, y, s, d) => list.forEach((k, i) => who(a, k, w * (.5 + (i - (list.length - 1) / 2) * d), h * y - Math.abs(Math.sin(t * 6 + i * 1.7)) * u * .025, s, { mood: k == 'babun' && q < 5 ? 'grin' : 'laugh', i }));
+        const row = (list, y, s, d) => list.forEach((k, i) => who(a, k, w * (.5 + (i - (list.length - 1) / 2) * d), h * y - Math.abs(Math.sin(t * 6 + i * 1.7)) * u * .025, s, { mood: 'laugh', i }));
         const s = u / 260; row(['skuf', 'wolf', 'chad', 'granny'], .7, s, .25); row(['cat', 'penguin', 'babun', 'kolb', 'son'], .8, s, .2); row(['six', 'sucker', 'bigfan'], .985, s, .37);
         [-1, 0, 1].forEach((i, n) => { g.save(); const x = w * (.5 + i * .17), y = h * .885 - Math.abs(Math.sin(t * 7 + n)) * u * .04; g.translate(x, y); g.scale(s * 1.1 / a.depth(0), s * 1.1 / a.depth(0)); a.man({ ...a.hero(n), x: 0, y: 0, npc: 1, size: 1, mood: 'laugh' }); g.restore() });
         flakes(a, w, h, t, 60); const p = from(q, .3, .9); word(a, 'С Новым годом!', w / 2, h * .11, u * .14 * (.6 + .4 * p), Math.min(p, seen(t, CUT, 17.2)), { max: w * .92, c: '#ffd23f', edge: '#7a1f3a' });
