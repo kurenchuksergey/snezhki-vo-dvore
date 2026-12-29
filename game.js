@@ -1423,7 +1423,7 @@ function draw(){
   all.sort((a,b)=>b[0]-a[0]);
   for(const[,f,o]of all)f(o);
   gunMark(G.gun);
-  for(const f of G.foes)if(f.mark&&f.hp>0)mark(f.mark.x,f.mark.y,17+Math.sin(G.t*16)*2,'#e0313c',.9); // куда сейчас прыгнет или наедет босс
+  for(const f of G.foes)if(f.mark&&f.hp>0)mark(f.mark.x,f.mark.y,17+Math.sin(G.t*16)*2,'#e0313c',.9); // куда сейчас наедет босс или упадёт ёлка
   for(const[x,y]of marks){mark(x,y,13,'#e0313c',1);el(x,y,3,1.8,'#e0313c')} // поверх толпы, чтобы метка не терялась
   {const e=G.xmas;if(e&&e.t!=null&&e.t<1.65)for(const k of[.6,.95])mark(e.x+e.vx*k,e.y+e.vy*k,17+Math.sin(e.t*16)*2,'#e0313c',.9)} // куда упадёт ёлка, видно и за стенкой
   for(const b of G.bits){g.globalAlpha=clamp(b.l*3,0,1);el(b.x,b.y-b.z,b.r+.8,b.r+.8,'#c0b6ea');el(b.x,b.y-b.z,b.r,b.r,b.col)}g.globalAlpha=1;

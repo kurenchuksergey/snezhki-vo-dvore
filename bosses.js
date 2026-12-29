@@ -251,82 +251,38 @@ class Sausage extends Boss {
   }
 }
 
-/* Уровень 7. Он в ахере. Зависает с одним и тем же лицом: снежки не ранят, а копятся. Отвис: возвращает всё разом.
-   Не кидал, пока завис, вернёт всего два. Потом прыгает к бойцу и срывает шапку. Попал на замахе: не сорвёт.
-   Боец за стенкой: достанется стенке */
+/* Уровень 7. Паника: носится туда-сюда и швыряет всё подряд. Потом до него доходит, и он застывает: вот тут его и бей.
+   Чем меньше жизней, тем громче паника */
 class Baboon extends Boss {
-  static LEAP = .7; static MOST = 7;
+  static DASH = .5; // секунд на одну перебежку
   states = {
-    walk: { seconds: 3.4, next: 'freeze' },
-    freeze: { // завис: не верит, что это происходит
-      seconds: 2.4, next: 'burst',
-      enter: () => { this.kept = 0; this.say('freeze') },
-      tick: () => { this.busy(); this.body.shock = this.left },
-      exit: () => { this.body.shock = 0 }
-    },
-    burst: {
-      seconds: 1.4, next: 'prowl',
-      enter: () => { this.say('burst'); this.shots = Math.min(Baboon.MOST, 2 + Math.floor(this.kept)); this.game.shake(.2); this.game.buzz('medium') },
+    walk: { seconds: 3, next: 'panic' },
+    panic: {
+      seconds: 2.8, next: 'freeze',
+      enter: () => { this.say('burst'); this.game.buzz('medium'); this.run = 0; this.shots = this.left; this.pace = 2.8 / (5 + this.body.max - this.body.hp) },
       tick: () => {
         this.busy(); this.body.act = this.left;
-        const due = Math.ceil(Math.max(0, this.left - .2) / 1.2 * this.shots);
-        while (this.shots > due) { this.shots--; this.throwAt(this.randomHero(), this.spread(44), this.spread(30)) }
+        if (this.run <= 0) { // новая перебежка
+          const { A, B, EB } = this.game.field(), me = this.body;
+          this.from = { x: me.x, y: me.y }; this.side = -(this.side || (Math.random() < .5 ? -1 : 1));
+          this.to = this.game.at(this.side * A * this.game.R(.35, .9), this.game.R(EB + 14, B - 24)); this.run = 1;
+        }
+        this.run = Math.max(0, this.run - this.dt / Baboon.DASH);
+        this.slide(this.from, this.to, 1 - this.run); this.body.fly = Math.abs(Math.sin(this.run * Math.PI * 2)) * 7;
+        if (this.left <= this.shots) { this.shots -= this.pace; this.throwAt(this.randomHero(), this.spread(56), this.spread(38)) }
       },
-      exit: () => { this.body.act = 0 }
+      exit: () => { this.body.act = this.body.fly = 0 }
     },
-    prowl: { seconds: 3, next: 'leap' },
-    leap: {
-      seconds: Baboon.LEAP, next: 'raise',
-      enter: () => {
-        const { inv, at } = this.game, me = this.body;
-        this.prey = this.randomHero();
-        if (!this.prey) { this.go('walk'); return }
-        const p = inv(this.prey.x, this.prey.y), cover = this.wallBefore(this.prey);
-        this.home = { x: me.x, y: me.y };
-        this.spot = at(p.a, (cover ? cover.b : p.b) + 24);
-        me.mark = this.spot; this.sound('toss');
-      },
-      tick: () => this.jump(this.home, this.spot)
-    },
-    raise: { // лапа над головой: последний шанс его сбить
-      seconds: 1, next: 'grab',
-      enter: () => { this.land(); this.say('act') },
-      tick: () => { this.busy(); this.body.act = this.left },
-      exit: () => { this.body.act = 0; this.body.mark = null }
-    },
-    grab: {
-      seconds: .45, next: 'back',
-      enter: () => {
-        const { game, prey } = this, cover = this.wallBefore(prey);
-        this.body.strike = 1; game.shake(.2); game.buzz('medium');
-        game.pop(this.body.x, this.body.y - 78, 'ХВАТЬ!');
-        if (cover) game.crush(cover.wall, cover.i); else { this.sound('crash'); this.daze(prey) }
-      },
-      tick: () => this.busy(),
-      exit: () => { this.body.strike = 0 }
-    },
-    back: {
-      seconds: Baboon.LEAP, next: 'walk',
-      enter: () => { this.from = { x: this.body.x, y: this.body.y } },
-      tick: () => this.jump(this.from, this.home),
-      exit: () => this.land()
+    freeze: { // дошло: стоит столбом
+      seconds: 2.8, next: 'walk',
+      enter: () => this.say('freeze'),
+      tick: () => { this.busy(); this.body.shock = this.left },
+      exit: () => { this.body.shock = 0 }
     }
   };
 
-  jump(from, to) { // в полёте не достать
-    const k = 1 - Math.max(0, this.left) / Baboon.LEAP;
-    this.slide(from, to, k); this.busy();
-    this.body.fly = Math.sin(k * Math.PI) * 46; this.body.inv = 1;
-  }
-  land() { this.body.fly = this.body.inv = 0 }
-
-  onSnowballHit(ball) {
-    if (this.state != 'freeze') return false;
-    this.kept += ball.gun ? .25 : 1; this.body.ouch = 0;
-    this.say('freeze'); this.sound('land');
-    return true;
-  }
-  onStun() { if (this.state == 'raise') this.go('back') }
+  update(dt) { this.dt = dt; super.update(dt) }
+  onStun() { this.body.fly = 0; if (this.state == 'panic') this.run = 0 }
 }
 
 /* Уровень 8. Кидает валенки: один валенок сносит блок стенки с одного раза */
@@ -461,10 +417,10 @@ class Skuf extends Boss {
   }
 }
 
-/* Уровень 12, финал. Гора мышц: снежок в грудь ему только в рост, он отвечает «Да».
+/* Уровень 12, финал. Осадная башня: сам не прыгает, стоит и швыряет глыбы залпом и ещё одну вдогонку. Гора мышц: снежок в грудь ему только в рост, он отвечает «Да».
    Больно в голову (бросай чуть дальше него), а когда позирует с закрытыми глазами, то куда угодно */
 class GigaSnowman extends Boss {
-  static SMALL = 1.25; static HUGE = 1.9; static LEAP = .8;
+  static SMALL = 1.25; static HUGE = 1.9;
   states = {
     walk: { seconds: 2.6, next: 'flex' },
     flex: {
@@ -475,60 +431,29 @@ class GigaSnowman extends Boss {
     },
     prowl: { seconds: 2, next: 'lift' },
     lift: { // поднял глыбу над головой. Попал в голову: выронил
-      seconds: 1.1, next: 'stalk',
+      seconds: 1.1, next: 'rest',
       enter: () => this.say('throw'),
       tick: () => { this.busy(); this.body.act = this.left; if (this.left <= 0) this.hurl() },
       exit: () => { this.body.act = 0 }
     },
-    stalk: { seconds: 2, next: 'aim' },
-    aim: { // присмотрел место: видно, куда прыгнет
-      seconds: .9, next: 'leap',
-      enter: () => {
-        const prey = this.randomHero(), { inv, at } = this.game;
-        if (!prey) { this.go('walk'); return }
-        const p = inv(prey.x, prey.y), cover = this.wallBefore(prey);
-        this.home = { x: this.body.x, y: this.body.y };
-        this.spot = this.body.mark = at(p.a, (cover ? cover.b : p.b) + 30);
-      },
-      tick: () => { this.busy(); this.body.act = this.left }
+    rest: { seconds: 1.3, next: 'again' },
+    again: { // и ещё одну вдогонку
+      seconds: 1.1, next: 'stalk',
+      tick: () => { this.busy(); this.body.act = this.left; if (this.left <= 0) this.hurl(1) },
+      exit: () => { this.body.act = 0 }
     },
-    leap: { seconds: GigaSnowman.LEAP, next: 'slam', enter: () => this.sound('toss'), tick: () => this.jump(this.home, this.spot) },
-    slam: { // бухнулся и застрял по пояс: бей куда угодно
-      seconds: 1.5, next: 'back',
-      enter: () => { this.land(); this.quake() },
-      tick: () => { this.busy(); this.body.flex = this.left },
-      exit: () => { this.body.flex = 0 }
-    },
-    back: { seconds: GigaSnowman.LEAP, next: 'walk', tick: () => this.jump(this.spot, this.home), exit: () => this.land() }
+    stalk: { seconds: 2.4, next: 'walk' }
   };
 
   // на половине жизней злится: всё делает быстрее
   go(name) {
     super.go(name);
-    if (this.state == name && this.body.hp <= this.body.max / 2 && !['leap', 'back'].includes(name)) this.left *= .7;
+    if (this.state == name && this.body.hp <= this.body.max / 2) this.left *= .7;
   }
-  jump(from, to) {
-    const k = 1 - Math.max(0, this.left) / GigaSnowman.LEAP;
-    this.slide(from, to, k); this.busy(); this.body.act = 0;
-    this.body.fly = Math.sin(k * Math.PI) * 70; this.body.inv = 1;
-  }
-  land() { this.body.fly = this.body.inv = 0; this.body.mark = null }
-  // волна от удара: кто рядом и не за стенкой, у того кружится голова, стенка теряет блок
-  quake() {
-    const { game, body } = this, hit = new Set();
-    game.shake(.4); game.buzz('heavy'); this.sound('crash');
-    for (let i = 0; i < 16; i++) game.chunk(body.x + this.spread(40), body.y + this.spread(12), 4 + i * 2);
-    for (const h of this.heroes()) {
-      if (Math.hypot(h.x - body.x, h.y - body.y) > 78) continue;
-      const cover = this.wallBefore(h);
-      if (!cover) this.daze(h); else if (!hit.has(cover.wall)) { hit.add(cover.wall); game.crush(cover.wall, cover.i) }
-    }
-  }
-
   // чем больше вырос, тем больше глыб
-  hurl() {
+  hurl(limit = 9) {
     if (!this.heroes().length) return; // все уже лежат
-    const count = 2 + Math.floor((this.body.size - GigaSnowman.SMALL) / .3);
+    const count = Math.min(limit, 2 + Math.floor((this.body.size - GigaSnowman.SMALL) / .3));
     for (let i = 0; i < count; i++) {
       this.throwAt(this.randomHero(), this.spread(i ? 60 : 14), this.spread(i ? 40 : 10));
       Object.assign(this.game.G.balls.at(-1), { r: 14, big: 1 }); // глыба сносит целый блок
@@ -545,8 +470,7 @@ class GigaSnowman extends Boss {
   }
   onDamage() { this.body.size = Math.max(GigaSnowman.SMALL, this.body.size - .22) }
   onStun() {
-    if (this.state == 'lift') this.go('stalk');
-    if (this.state == 'aim') { this.body.act = 0; this.body.mark = null; this.go('walk') }
+    if (this.state == 'lift' || this.state == 'again') this.go('stalk');
   }
 }
 
