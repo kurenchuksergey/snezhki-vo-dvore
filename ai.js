@@ -127,6 +127,8 @@ function makeAI(game) {
 
   /* ---------- Бросок ---------- */
 
+  const pace = () => LEVELS[G.wave - 1].pace || 1; // на трудных уровнях бросают чаще
+
   function shoot(o, targets) {
     const { L, F, H } = field(), t = any(targets);
     if (t) {
@@ -137,7 +139,7 @@ function makeAI(game) {
       }
       if (o.k == 'fan' || Math.random() < AI.talk) talk(o, 'throw');
     }
-    o.cd = R(...(o.boss ? AI.bossCooldown : AI.cooldown));
+    o.cd = R(...(o.boss ? AI.bossCooldown : AI.cooldown)) * pace();
     if (!shelter(o) || Math.random() < AI.moveAfterThrow) goal(o); else o.wait = R(...AI.after);
   }
 
@@ -165,7 +167,7 @@ function makeAI(game) {
     o.cd -= dt;
     if (o.cd <= 0 && (o.boss || G.fire <= 0) && targets.length && inv(o.x, o.y).b < field().B + 6) { // готов бросать, и толпа давно не кидала. Босс очереди не ждёт
       o.wind = shelter(o) ? AI.windup.cover : AI.windup.open;
-      G.fire = AI.teamPause(G.wave);
+      G.fire = AI.teamPause(G.wave) * pace();
       return;
     }
     if (o.wait > 0) { o.wait -= dt; o.go = 0; return }

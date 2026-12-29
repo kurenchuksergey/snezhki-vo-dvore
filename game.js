@@ -215,7 +215,7 @@ const face=k=>({skin:any(['#ffcfae','#f6bd95','#ffe0c8','#d99a6c','#a86f48']),ha
 // в одном бою у каждого типа врагов два лица, отличаются они шапками: каждое новое лицо это семь новых картинок
 const crowd=k=>{const a=G.looks[k]=G.looks[k]||[face(k),face(k)];return{...any(a),hat:hatFor(k)}};
 const bossFace=k=>dummy(k).look;
-function foe(k){const t=CFG.types[k];const o={team:1,k,...t,look:t.boss?bossFace(k):crowd(k),max:t.hp,...at(R(-A,A),B+R(34,60)),tx:0,ty:0,wait:0,step:0,stun:0,arm:0,wind:0,cd:R(1.4,4),down:0,flash:0,born:R(0,1.6)};if(BOSS_CLASS[k])o.brain=new BOSS_CLASS[k](o,world4ai);return o}
+function foe(k){const t={...CFG.types[k]};if(t.boss)t.hp+=level().boss||0;const o={team:1,k,...t,look:t.boss?bossFace(k):crowd(k),max:t.hp,...at(R(-A,A),B+R(34,60)),tx:0,ty:0,wait:0,step:0,stun:0,arm:0,wind:0,cd:R(1.4,4),down:0,flash:0,born:R(0,1.6)};if(BOSS_CLASS[k])o.brain=new BOSS_CLASS[k](o,world4ai);return o}
 // Отряд (SPEC, раздел 3). Бойцы не пропадают: раны остаются между боями, лечат в магазине.
 // id бойца: red0, red1, red2 или имя героя. S().wounds[id]: сколько сердечек не хватает
 const kind=id=>id.startsWith('red')?'red':id, full=id=>CFG.heroHp+(kind(id)=='red'?0:1), health=id=>full(id)-Math.min(full(id),S().wounds[id]||0);
@@ -259,7 +259,7 @@ function startLevel(n){
   layout();{const a=ready(),pos=[[],[0],[0,2],[0,1,2]][a.length];G.heroes=a.map((id,i)=>{const h=hero(pos[i],kind(id));h.id=id;h.hp=h.from=health(id);return h});G.beds=lying()}G.balls=[];G.foes=[];G.bits=[];G.pops=[];G.howl=0;G.hats=[];G.say=null;G.talk=1.5;G.banner=2;G.fx=null;G.volley=0;G.fire=1.6;G.next=0;held.clear();
   if(d.tea){for(const h of G.heroes){h.hp++;h.max++}d.tea=0;Save.put()}
   setWalls();
-  G.igloos=(lv.igloos||[]).map(([a,b,out],i)=>({...at(A*a,EB+(B-40-EB)*b),hp:CFG.iglooHp,max:CFG.iglooHp,out:[...out],cd:5+i*2.5,per:5+i*2.5,hit:0}));G.bossIn=null;
+  G.igloos=(lv.igloos||[]).map(([a,b,out],i)=>({...at(A*a,EB+(B-40-EB)*b),hp:lv.dome||CFG.iglooHp,max:lv.dome||CFG.iglooHp,out:[...out],cd:5+i*2.5,per:5+i*2.5,hit:0}));G.bossIn=null;
   G.xmas=kinds(lv).includes('cat')?{a:A*.4,b:4,...at(A*.4,4),t:null}:null;
   G.npcs=[{...makeNpc(lv.npc),t:0,egg:n-1}];
   for(const k in lv.start)for(let j=0;j<lv.start[k];j++){const o=foe(k);o.born=0;goal(o);o.x=o.tx;o.y=o.ty;o.cd=R(2.5,5.5);G.foes.push(o)} // сразу на местах
@@ -354,7 +354,7 @@ function win(){
   count('sec',Math.round(G.sec));
   const d=S(),n=rate(),i=G.wave-1,last=G.wave==LEVELS.length;
   d.st[i]=(d.st[i]||0)|n;d.lv=Math.max(d.lv,Math.min(LEVELS.length,G.wave+1));pick=Math.min(LEVELS.length,G.wave+1);Save.put();G.mode='shop';$('ults').hidden=true;drop();Sound.ready((pick-1)%TUNES.length);
-  card((G.newBoss?'<div class="reveal"><img src="'+icon(G.newBoss)+'" alt=""><h2>'+BOSS[G.newBoss]+'</h2></div>':'')+'<div class="sum">'+goals(n,['Победа','Никто не упал',mmss(G.took??G.sec)+' из '+mmss(level().time)])+report()+'</div><div id="care"></div>'+lootBox()+friendButton('friend'),last?['map','На карту']:['play','Следующий уровень'],last?()=>travel(0,openMap):()=>travel(0,()=>startLevel(G.wave+1)),last?null:['map','На карту'],()=>travel(0,openMap),1);
+  card((G.newBoss?'<div class="reveal"><img src="'+icon(G.newBoss)+'" alt=""><h2>'+BOSS[G.newBoss]+'</h2></div>':'')+'<div class="sum">'+goals(n,['Победа','Никто не слёг',mmss(G.took??G.sec)+' из '+mmss(level().time)])+report()+'</div><div id="care"></div>'+lootBox()+friendButton('friend'),last?['map','На карту']:['play','Следующий уровень'],last?()=>travel(0,openMap):()=>travel(0,()=>startLevel(G.wave+1)),last?null:['map','На карту'],()=>travel(0,openMap),1);
   $('friend').onclick=()=>invite('drug');careBar();{const k=kinds(level()).find(k=>SCENES[k]);if(k)showScene(k,last?openAct:null)} // каждый раз, и при повторной победе тоже
 }
 // проиграл: все на носилках, шапки остались на поле. Одного лечим бесплатно, остальных за монеты
@@ -499,8 +499,8 @@ function trek(w,h,t){
 }
 // заставка босса k: рисунки и мелодии в scenes.js. Закрывается нажатием
 function showScene(k,then){
-  const S=SCENES[k],c=document.createElement('canvas'),b=document.createElement('button');$('trek')?.remove();b.id='trek';b.dataset.scene=k;b.setAttribute('aria-label',S.alt+'. Нажми, чтобы закрыть');b.append(c);document.body.append(b);
-  const t0=performance.now(),hush=S.tune?Sound.film(S.tune,S.sec):Sound.trek(),end=()=>{hush();b.remove();then?.()};b.onclick=end;
+  const S=SCENES[k],c=document.createElement('canvas'),b=document.createElement('section');$('trek')?.remove();b.id='trek';b.dataset.scene=k;b.setAttribute('aria-label',S.alt);b.append(c);document.body.append(b);
+  const t0=performance.now(),hush=S.tune?Sound.film(S.tune,S.sec):Sound.trek(),end=()=>{hush();b.remove();then?.()};b.addEventListener('skip',end); // только для проверок: игрок досматривает до конца
   (function f(n){if(!b.isConnected)return hush();const d=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight,t=(n-t0)/1000;if(t>S.sec)return end();if(c.width!=(w*d|0)||c.height!=(h*d|0)){c.width=w*d;c.height=h*d}
     const was=G.t;G.t=Math.max(0,t);G.api.paint(c.getContext('2d'),a=>{a.g.setTransform(d,0,0,d,0,0);S.film(a,w,h,Math.max(0,t))});G.t=was;requestAnimationFrame(f)})(t0);
 }
@@ -561,8 +561,9 @@ function openAct(){
   $('actfriend').onclick=()=>invite('akt',INVITE.act.replace('{n}',n.out||0));sfx.crash();$('actgo').onclick=()=>{$('act').remove();openAuthor()};
 }
 function openAuthor(){
-  const b=sheetOver('author','Открытка от автора','<canvas aria-hidden="true"></canvas><div class="paper">'+Ending.card()+'</div><div class="row">'+(AUTHOR.link?'<button id="channel" class="big">Мой канал</button>':'')+'<button id="authok" class="'+(AUTHOR.link?'sq':'big')+'" aria-label="К ёлке">'+(AUTHOR.link?I.back:'К ёлке')+'</button></div>'),c=b.querySelector('canvas'),t0=performance.now();
-  Sound.win();$('authok').onclick=()=>b.remove();if(AUTHOR.link)$('channel').onclick=()=>{try{tg?.initData&&/t\.me\//.test(AUTHOR.link)?tg.openTelegramLink(AUTHOR.link):window.open(AUTHOR.link,'_blank','noopener')}catch(e){window.open(AUTHOR.link,'_blank','noopener')}};
+  const go=(id,url,label)=>url?'<button id="'+id+'" class="big">'+label+'</button>':'',open=url=>{try{if(tg?.initData&&/t\.me\//.test(url))return tg.openTelegramLink(url)}catch(e){}window.open(url,'_blank','noopener')},links=AUTHOR.link||AUTHOR.chat;
+  const b=sheetOver('author','Открытка от автора','<div class="photo"><img src="img/author.webp" alt="Сергей, автор игры, сидит на камне в горах"><canvas aria-hidden="true"></canvas></div><div class="paper">'+Ending.card()+'</div><div class="row"><button id="authok" class="'+(links?'sq':'big')+'" aria-label="К ёлке">'+(links?I.back:'К ёлке')+'</button>'+go('writeme',AUTHOR.chat,'Написать мне')+go('channel',AUTHOR.link,'Мой канал')+'</div>'),c=b.querySelector('canvas'),t0=performance.now();
+  Sound.win();$('authok').onclick=()=>b.remove();if(AUTHOR.link)$('channel').onclick=()=>open(AUTHOR.link);if(AUTHOR.chat)$('writeme').onclick=()=>open(AUTHOR.chat);
   (function f(now){if(!b.isConnected)return;const q=Math.min(devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight;if(c.width!=(w*q|0)||c.height!=(h*q|0)){c.width=w*q;c.height=h*q}if(w)G.api.paint(c.getContext('2d'),a=>{a.g.setTransform(q,0,0,q,0,0);Ending.film(a,w,h,Math.max(0,(now-t0)/1000))});requestAnimationFrame(f)})(t0);
 }
 function openWiki(){
@@ -649,8 +650,8 @@ const POWER={
   dino(){G.shake=calm?0:.6;for(const o of alive(G.foes))hurt(o,{dmg:1,x:o.x,y:o.y,z:34});for(const i of G.igloos)for(let j=0;j<3&&i.hp>0;j++)hitIgloo(i,{x:i.x+R(-15,15),y:i.y,z:R(15,35)});sfx.crash()},
   robot(h){G.volley=14;G.shooter=h},
   queen(){for(const o of alive(G.foes))if(!(o.born>0)){o.stun=Math.max(o.stun,4);o.ice=4;o.wind=0}},
-  dragon(){for(const w of G.walls)if(w.team)w.col.forEach((c,i)=>{if(c){const p=inv(w.x,w.y),q=at(p.a+(i+.5)*COLW-w.w/2,p.b);for(let j=0;j<2&&w.col[i];j++){w.dmg[i]=w.hp;smash(w,i,{x:q.x,y:q.y,z:c*w.bh,r:5})}}});
-    for(const i of G.igloos)for(let j=0;j<3&&i.hp>0;j++)hitIgloo(i,{x:i.x+R(-15,15),y:i.y,z:24});for(const o of alive(G.foes))o.stun=Math.max(o.stun,1.6)}
+  dragon(){for(const w of G.walls)if(w.team)w.col.forEach((c,i)=>{if(c){const p=inv(w.x,w.y),q=at(p.a+(i+.5)*COLW-w.w/2,p.b);if(w.col[i]){w.dmg[i]=w.hp;smash(w,i,{x:q.x,y:q.y,z:c*w.bh,r:5})}}});
+    for(const i of G.igloos)for(let j=0;j<2&&i.hp>0;j++)hitIgloo(i,{x:i.x+R(-15,15),y:i.y,z:24});for(const o of alive(G.foes))o.stun=Math.max(o.stun,1.6)}
 };
 function heroActs(dt){
   for(const o of G.foes)o.ice=o.stun?Math.max(0,(o.ice||0)-dt):0;
@@ -661,7 +662,7 @@ const stars3=()=>G.heroes.filter(h=>POWER[h.skin]);
 function ultBar(){const a=stars3(),u=$('ults');u.hidden=!a.length;u.innerHTML=a.map((h,i)=>'<button id="ult'+i+'" class="ult" aria-label="'+SKINS[h.skin].name+': '+SKINS[h.skin].pow+'">'+img('pow-'+h.skin)+'</button>').join('');a.forEach((h,i)=>$('ult'+i).onclick=()=>ult(h));ultUI()}
 function ultUI(){stars3().forEach((h,i)=>{const b=$('ult'+i);if(!b)return;b.style.setProperty('--k',(h.ult*360|0)+'deg');b.classList.toggle('ready',h.ult>=1&&h.hp>0);b.classList.toggle('dead',h.hp<=0)})}
 function world(dt){
-  if(!G.sweep&&stars3().length){for(const h of stars3())if(h.hp>0)h.ult=Math.min(1,h.ult+dt/CFG.ultTime);ultUI()}
+  if(!G.sweep&&stars3().length){for(const h of stars3())if(h.hp>0)h.ult=Math.min(1,h.ult+dt/(level().ult||CFG.ultTime));ultUI()}
   if(G.fx&&(G.fx.t+=dt)>1.1)G.fx=null;
   for(const h of G.heroes)h.guard=Math.max(0,(h.guard||0)-dt);
   if(G.volley>0&&(G.vcd=(G.vcd||0)-dt)<=0){G.vcd=.16;G.volley--;const a=alive(G.foes).filter(o=>!(o.born>0)),t=any(a.filter(o=>!safe(o)))||any(G.igloos.filter(i=>i.hp>0))||any(a),h=G.shooter?.hp>0?G.shooter:any(alive(G.heroes));if(t&&h)toss(h,t.x+R(-9,9)+F.x*8,t.y+R(-9,9)+F.y*8)}

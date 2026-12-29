@@ -27,21 +27,18 @@ const Ending = (() => {
       + '</ul><p class="verdict">' + verdict(n) + '</p><span class="stamp">Расстрелян</span>';
   }
 
-  /* Открытка: автор сидит на камне в горах, закрыв глаза. Снежки летят мимо, на каждый он приоткрывает один глаз */
+  /* Открытка: настоящее фото автора (img/author.webp), поверх идёт снег, иногда мимо пролетает снежок */
   const EVERY = 3.4, FLY = .9;
   function film(a, w, h, t) {
-    const { g, el, poly, shade } = a, u = Math.min(w, h * 1.1), y0 = h * .7, q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#161a4c'); q.addColorStop(1, '#7a66b8'); g.fillStyle = q; g.fillRect(0, 0, w, h); shade('#b9b4e6');
-    for (let i = 0; i < 34; i++) { g.globalAlpha = .4 + .5 * Math.abs(Math.sin(t + i)); el((i * 83) % w, (i * 47) % (h * .5), 1.2, 1.2, '#fff') } g.globalAlpha = 1; el(w * .86, h * .16, u * .06, u * .06, '#fff0bf');
-    for (const [x, r, k] of [[.06, .5, .42], [.3, .42, .34], [.95, .56, .46], [.7, .42, .36]]) { const X = w * x, R = u * r, H = u * k; poly('#4b478c', [X - R, y0 + 4], [X, y0 - H], [X + R, y0 + 4]); poly('#3d397a', [X, y0 - H], [X + R, y0 + 4], [X + R * .2, y0 + 4]); poly('#eef0ff', [X, y0 - H], [X + R * .3, y0 - H * .7], [X + R * .12, y0 - H * .74], [X, y0 - H * .62], [X - R * .13, y0 - H * .75], [X - R * .3, y0 - H * .7]) }
-    for (const [x, s] of [[.05, .3], [.17, .2], [.86, .22], [.97, .32]]) for (const [y, r] of [[0, .3], [.2, .23], [.38, .15]]) poly('#1f6d63', [w * x - u * r * s, y0 + 8 - u * y * s], [w * x + u * r * s, y0 + 8 - u * y * s], [w * x, y0 + 8 - u * (y + .3) * s]);
-    el(w / 2, h * 1.06, w * .95, h * .38, '#eef0ff');
-    const n = Math.floor(t / EVERY), p = (t % EVERY - (EVERY - FLY)) / FLY, near = t % EVERY > EVERY - FLY || n && t % EVERY < .5;
-    // снежок: чётные позади автора, нечётные перед ним, всегда мимо
-    const ball = front => { if (p < 0 || n % 2 != front) return; const X = -20 + (w + 40) * p, Y = h * (front ? .2 : .34) - Math.sin(p * Math.PI) * h * .1; for (let i = 3; i; i--) { g.globalAlpha = .16; el(X - i * u * .03, Y + i, u * .02, u * .02, '#fff') } g.globalAlpha = 1; el(X, Y, u * .03, u * .03, '#fff') };
-    ball(0); const s = h * .8 / 132; g.save(); g.translate(w / 2, h * .9); g.scale(s, s); g.scale(1 - Math.sin(t * 2.2) * .006, 1 + Math.sin(t * 2.2) * .008); const P = Art.SPR; g.drawImage(Art.sprite('author', near ? 'peek' : 'idle', {}, 4), -P.x, -P.y, P.w, P.h); g.restore(); ball(1);
+    const { g, el } = a, u = Math.min(w, h), n = Math.floor(t / EVERY), p = (t % EVERY - (EVERY - FLY)) / FLY;
+    g.clearRect(0, 0, w, h);
+    if (p > 0) { // выше головы, то слева направо, то обратно
+      const k = n % 2 ? 1 - p : p, back = n % 2 ? 1 : -1, x = -20 + (w + 40) * k, y = h * .1 - Math.sin(p * Math.PI) * h * .05;
+      for (let i = 3; i; i--) { g.globalAlpha = .25; el(x + back * i * u * .03, y + i, u * .02, u * .02, '#fff') } g.globalAlpha = 1; el(x, y, u * .03, u * .03, '#fff');
+    }
     g.fillStyle = '#fff'; for (let i = 0; i < 36; i++) { const v = 14 + i % 5 * 8; g.beginPath(); g.arc((i * 97 + t * v) % (w + 20) - 10, (i * 53 + t * v * 1.3) % h, 1 + i % 3 * .8, 0, 7); g.fill() }
   }
-  const card = () => '<h2>' + AUTHOR.title + '</h2>' + AUTHOR.text.map(p => '<p>' + p + '</p>').join('') + '<p class="sign">' + AUTHOR.sign + '</p>';
+  const card = () => '<h2>' + AUTHOR.title + '</h2>' + [...AUTHOR.text, ...(AUTHOR.link ? [AUTHOR.invite] : [])].map(p => '<p>' + p + '</p>').join('') + '<p class="sign">' + AUTHOR.sign + '</p>';
 
   return { act, card, film, verdict, ends };
 })();

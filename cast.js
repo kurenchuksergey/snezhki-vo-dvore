@@ -32,7 +32,7 @@ const CAST = {
       if (act) for (const d of [-1, 1]) { const q = (t * 2 + (d > 0 ? .5 : 0)) % 1; g.globalAlpha = 1 - q; el(d * (15 + q * 5), -60 - q * 9, 3 + q * 2, 3 + q * 2, '#fff') } g.globalAlpha = 1;
       g.restore();
     } },
-  dragon: { h: 74, name: 'Змей Горыныч', role: 'Герой. Три головы дышат огнём: плавят все стенки врагов и бьют по иглу', act: 'Огонь',
+  dragon: { h: 74, name: 'Змей Горыныч', role: 'Герой. Три головы дышат огнём: снимают по блоку со всех стенок врагов и бьют по иглу', act: 'Огонь',
     draw({ g, el, rr, line, poly, arc, eyes, mouth, INK }, m, t) {
       const C = '#5aa64a', D = '#3c7a35', Y = '#f4d47a', w = Math.sin(t * 2);
       g.strokeStyle = D; g.lineWidth = 8; g.lineCap = 'round'; g.beginPath(); g.moveTo(12, -6); g.quadraticCurveTo(30, 0, 33, -13 + w * 2); g.stroke(); poly('#e0503c', [29, -13 + w * 2], [40, -15 + w * 2], [33, -23 + w * 2]);
