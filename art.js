@@ -343,14 +343,16 @@ function paint(ctx, k, m = 'idle', t = 0) { const was = g; g = ctx; g.save(); tr
    Рисунок подробный, поэтому каждую пару «персонаж + настроение + облик» рисуем один раз и потом копируем.
    cap(ctx): шапка из старого набора, дорисовывается сверху и получает такой же контур */
 const SPR = { w: 180, h: 215, x: 90, y: 190 }, sprites = new Map();
+// память под холсты на телефоне маленькая: отдаём её сразу, а не ждём сборщика мусора
+function forget() { for (const c of sprites.values()) c.width = 0; sprites.clear() }
 function sprite(k, m, opt, q, cap) {
   const id = [k, m, q, JSON.stringify(opt)].join('|'); let c = sprites.get(id); if (c) return c;
-  if (sprites.size > 160) sprites.clear();
+  if (sprites.size > 120) forget();
   const blank = () => { const e = document.createElement('canvas'); e.width = SPR.w * q; e.height = SPR.h * q; const x = e.getContext('2d'); x.setTransform(q, 0, 0, q, SPR.x * q, SPR.y * q); return [e, x] };
   const [e, x] = blank(); OPT = opt; paint(x, k, m, .7);
   if (cap) {
     const [h, hx] = blank(); cap(hx); const [o, ox] = blank(); ox.setTransform(1, 0, 0, 1, 0, 0); ox.drawImage(h, 0, 0); ox.globalCompositeOperation = 'source-in'; ox.fillStyle = INK; ox.fillRect(0, 0, o.width, o.height);
-    x.setTransform(1, 0, 0, 1, 0, 0); for (let i = 0; i < 8; i++) x.drawImage(o, Math.cos(i * TAU / 8) * 2 * q, Math.sin(i * TAU / 8) * 2 * q); x.drawImage(h, 0, 0);
+    x.setTransform(1, 0, 0, 1, 0, 0); for (let i = 0; i < 8; i++) x.drawImage(o, Math.cos(i * TAU / 8) * 2 * q, Math.sin(i * TAU / 8) * 2 * q); x.drawImage(h, 0, 0); h.width = o.width = 0;
   }
   sprites.set(id, e); return e
 }
@@ -443,5 +445,5 @@ const scene = (() => {
   }
 })();
 
-return { ART, SPR, INK, sprite, scene, paint: (ctx, k, m, t, o = {}) => { OPT = o; paint(ctx, k, m, t) } };
+return { ART, SPR, INK, sprite, forget, scene, paint: (ctx, k, m, t, o = {}) => { OPT = o; paint(ctx, k, m, t) } };
 })();

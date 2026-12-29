@@ -135,8 +135,7 @@ figure.new::before{content:"";position:absolute;left:-3px;top:-3px;width:14px;he
 .hat.dark{background:#ffffffb0!important}
 .t1{background:#e6ebf7!important}.hat.dark{background:#ffffffb0!important}
 #yard{pointer-events:none}
-#trail .done{stroke-dasharray:14 9;animation:run 1.1s linear infinite}@keyframes run{to{stroke-dashoffset:-23}}
-#nodes .lit b{animation:glow 2.4s ease-in-out infinite alternate}#nodes button:nth-child(3n) b{animation-delay:-.8s}#nodes button:nth-child(3n+1) b{animation-delay:-1.6s}@keyframes glow{from{filter:brightness(.86)}to{filter:brightness(1.12)}}
+#trail .done{stroke-dasharray:14 9} /* в лобби ничего не анимируем фильтрами и обводкой: телефон перерисовывает весь экран */
 @media (max-height:660px){#nodes .stars svg{width:16px;height:16px}#nodes .stars{bottom:3px}}
 #wipe{position:fixed;inset:0;overflow:hidden;z-index:9}#wipe i{position:absolute;aspect-ratio:1;border-radius:50%;background:#fff;box-shadow:inset -8px -8px 0 #dcdaf4}
 .who .dark img{filter:brightness(0) opacity(.35)}
