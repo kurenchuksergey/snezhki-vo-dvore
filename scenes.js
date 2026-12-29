@@ -27,19 +27,6 @@ const SCENES = (() => {
     const W = wide + size * 1.4, H = size * 2, m = g.canvas.width / g.getTransform().a - W / 2 - 8; x = Math.max(W / 2 + 8, Math.min(m, x)); rr(x - W / 2 - 3, y - H - 3, W + 6, H + 6, H * .42, '#241b4a'); poly('#241b4a', [x - size * .6, y], [x + size * .6, y], [x, y + size * .9]); rr(x - W / 2, y - H, W, H, H * .36, '#fff'); poly('#fff', [x - size * .36, y - 3], [x + size * .36, y - 3], [x, y + size * .5]);
     g.textAlign = 'center'; g.fillStyle = '#241b4a'; g.fillText(text, x, y - H * .32); g.restore();
   }
-  // альтушка: взрослая девушка, ростом выше сидящего Скуфа. Волосы в два цвета, чёрное пальто, ботинки на платформе
-  function altGirl({ g, el, rr, line, poly, arc }, x, y, s, t, step) {
-    const K = '#2b2540', L = '#463d63', P = '#ff5fa8', S = '#f6d3c4', I = '#241b4a', w = Math.sin(t * 8) * 3 * step; g.save(); g.translate(x, y); g.scale(s, s); el(6, 1, 22, 5, '#2a1a2a66');
-    for (const d of [-1, 1]) { line(8.5, '#6b6488', [d * 6, -58], [d * 6 + d * w * .3, -16]); for (const q of [-46, -34, -24]) line(1.2, K, [d * 6 - 4, q], [d * 6 + 4, q + 2]); rr(d * 7 - 7, -20 - Math.max(0, d * w), 13, 16, 3, K); rr(d * 7 - 8, -6 - Math.max(0, d * w), 16, 6, 2, '#15122a'); line(1.4, '#cfc8ee', [d * 7 - 4, -14 - Math.max(0, d * w)], [d * 7 + 3, -14 - Math.max(0, d * w)]) }
-    // волосы сзади, пальто
-    poly(P, [-13, -122], [0, -132], [-1, -84], [-17, -82]); poly(I, [13, -122], [0, -132], [1, -84], [17, -82]);
-    poly(K, [-13, -102], [13, -102], [20, -40], [-20, -40]); poly(L, [-3, -102], [3, -102], [6, -40], [-6, -40]); rr(-15, -74, 30, 5, 2, '#15122a'); rr(-4, -75, 8, 7, 1.5, '#cfc8ee'); for (const d of [-1, 1]) poly('#15122a', [d * 2, -100], [d * 12, -102], [d * 8, -86]);
-    for (const d of [-1, 1]) { line(8, K, [d * 14, -98], [d * 21, -76]); line(8, K, [d * 21, -76], [d * 13, -62]) } // руки в карманах
-    // шея с чокером, лицо
-    line(6, S, [0, -104], [0, -112]); line(2.4, '#15122a', [-3.6, -107], [3.6, -107]); el(0, -108.5 + 3, 1.3, 1.3, '#ffc83a'); el(0, -120, 9.4, 11, S); poly(P, [-10.4, -118], [-9, -131], [0, -134], [1, -123], [-5, -122]); poly(I, [10.4, -118], [9, -131], [0, -134], [-1, -123], [5, -122]);
-    for (const d of [-1, 1]) { el(d * 4, -119, 1.5, 1.7, I); line(1.8, I, [d * 1.8, -120.8], [d * 6.8, -121.8]); line(1, I, [d * 6, -121.4], [d * 8, -123]) } line(1.5, '#b03a62', [-2.6, -113.4], [2.8, -113.8]); el(2.4, -115.6, .8, .8, '#cfc8ee'); // скучающий взгляд, пирсинг
-    g.restore();
-  }
   const flakes = ({ g }, w, h, t, n = 40, c = '#fff') => { g.fillStyle = c; for (let i = 0; i < n; i++) { const v = 14 + i % 5 * 8; g.beginPath(); g.arc((i * 97 + t * v) % (w + 20) - 10, (i * 53 + t * v * 1.3) % h, 1 + i % 3 * .8, 0, 7); g.fill() } };
 
   return {
@@ -79,21 +66,26 @@ const SCENES = (() => {
       }
     },
 
-    // альтушка для скуфа: заявка одобрена
+    // альтушка для скуфа: альтушки кончились, есть бабушка
     skuf: {
-      sec: 12, alt: 'Скуфу приходит уведомление: альтушка одобрена. Она приходит и просит пульт',
+      sec: 12, alt: 'Скуф подал заявление на альтушку. Кот в окне говорит, что альтушки кончились, и к Скуфу приходит бабушка',
       tune: { bpm: 112, beat: 3, tap: '', volume: 1, notes: 'E5 C5 A4 D5 B4 G4 C5 A4 F4 B4:3 E5 C5 A4 D5 E5 F5 E5 B4 G#4 A4:3 A5 E5 C5 G5 D5 B4 F5 E5 D5 E5:3', chords: 'Am G F E Am Dm E Am Am G Dm E' },
       film(a, w, h, t) {
-        const { g, el, rr, line, poly } = a, u = Math.min(w, h * .62), floor = h * .68, door = from(t, 4.6, 5.4), came = from(t, 5.4, 7.6), sat = t > 8.6; a.shade('#2a1a2a66'); fill(a, w, h, '#4a3b63', '#6b5176');
+        const { g, el, rr, line, poly } = a, u = Math.min(w, h * .62), floor = h * .68;
+        if (t > 2.8 && t < 6.4) { // окно № 1
+          fill(a, w, h, '#6fa08f', '#6fa08f', '#4f7d6e'); const H = h * .74, z = 1.12 + from(t, 4.6, 6.2) * .16; g.save(); g.translate(w / 2, H); g.scale(z, z); g.translate(-w / 2, -H); a.clerk(w, H, t); g.restore(); rr(0, H - 2, w, h, 0, '#8a5a3c'); rr(0, H - 2, w, 6, 0, '#a9713f');
+          say(a, 'Альтушки кончились', w / 2, h * .19, u * .078, seen(t, 3, 4.6, .12), w * .84); say(a, 'Есть бабушка', w / 2, h * .19, u * .09, seen(t, 4.7, 6.4, .12), w * .84); return;
+        }
+        const door = from(t, 6.7, 7.2), came = from(t, 7.2, 8.6); a.shade('#2a1a2a66'); fill(a, w, h, '#4a3b63', '#6b5176');
         for (let i = 0; i < 12; i++) for (let j = 0; j < 7; j++) el(w * (i + (j % 2) * .5) / 11, h * (.04 + j * .1), 2.4, 3.4, '#7d6189'); rr(-5, floor, w + 10, h, 0, '#5a3b35'); el(w * .42, h * .82, u * .55, u * .13, '#8a3f52'); el(w * .42, h * .82, u * .46, u * .1, '#b3566a');
         // дверь: за ней свет
         const dx = Math.min(w * .64, w / 2 + u * .5), dw = u * .3, dh = u * .84; rr(dx - 6, floor - dh - 6, dw + 12, dh + 8, 3, '#3a2430'); rr(dx, floor - dh, dw, dh, 1, door > 0 ? '#ffe9a8' : '#3a2430'); g.globalAlpha = door * .35; poly('#ffe9a8', [dx, floor], [dx + dw, floor], [dx + dw * .6, h], [dx - dw * 1.6, h]); g.globalAlpha = 1; rr(dx, floor - dh, dw * (1 - door * .82), dh, 2, '#96603f'); el(dx + dw * (1 - door * .82) - 8, floor - dh * .48, 3.4, 3.4, '#ffc83a');
-        const sx = w * .34, sy = floor + u * .17; who(a, 'skuf', sx, sy, u / 92, { mood: t < 3 ? 'idle' : t < 5.4 ? 'fear' : sat ? 'sad' : 'laugh' });
+        const sx = w / 2 - u * .19, sy = floor + u * .17; who(a, 'skuf', sx, sy, u / 92, { mood: t < 6.4 ? 'laugh' : t < 9 ? 'fear' : t < 10.6 ? 'ouch' : 'sad' });
         g.globalAlpha = .1 + .05 * Math.sin(t * 13); g.fillStyle = '#8fd4ff'; g.fillRect(0, 0, w, h); g.globalAlpha = 1; // мигает телевизор
-        const ax = dx + dw * .5 + (sx + u * .42 - dx - dw * .5) * came; if (came > 0) altGirl(a, ax, floor + 4 + (sy - floor) * came, u / 172, t, came < 1 ? 1 : 0);
+        const x1 = sx + u * .43, x0 = dx + dw * .5, gx = x0 + (x1 - x0) * came, walk = came > 0 && came < 1 ? Math.abs(Math.sin(t * 9)) * u * .02 : 0; if (came > 0) who(a, 'granny', gx, floor + 4 + (sy - floor) * came - walk, u / 104 * (.8 + .2 * came), { mood: t < 8.8 ? 'idle' : 'laugh' });
         // уведомление сверху
-        const n = seen(t, 1.2, 5, .35), W = Math.min(w * .88, u * 1.05), H = u * .24, X = (w - W) / 2, Y = h * .07 - (1 - n) * u * .4; if (n > 0) { rr(X, Y, W, H, 14, '#ffffff'); rr(X + H * .2, Y + H * .2, H * .6, H * .6, 10, '#2f6fd6'); line(H * .09, '#fff', [X + H * .36, Y + H * .5], [X + H * .47, Y + H * .62], [X + H * .66, Y + H * .37]); g.textAlign = 'left'; g.fillStyle = '#241b4a'; g.font = '700 ' + u * .056 + 'px Rubik,sans-serif'; g.fillText('Заявление одобрено', X + H, Y + H * .44); g.fillStyle = '#6b5f92'; g.font = u * .048 + 'px Rubik,sans-serif'; g.fillText('Ваша альтушка в пути', X + H, Y + H * .76); g.textAlign = 'center' }
-        say(a, t < 10.2 ? 'Пульт дай' : 'И подвинься', ax, sy - u * .86, u * .065, seen(t, 8.4, 10.2, .15) || seen(t, 10.2, 12, .15), w * .5);
+        const n = seen(t, .5, 2.9, .35), W = Math.min(w * .88, u * 1.05), H = u * .24, X = (w - W) / 2, Y = h * .07 - (1 - n) * u * .4; if (n > 0) { rr(X, Y, W, H, 14, '#ffffff'); rr(X + H * .2, Y + H * .2, H * .6, H * .6, 10, '#2f6fd6'); line(H * .09, '#fff', [X + H * .36, Y + H * .5], [X + H * .47, Y + H * .62], [X + H * .66, Y + H * .37]); g.textAlign = 'left'; g.fillStyle = '#241b4a'; g.font = '700 ' + u * .054 + 'px Rubik,sans-serif'; g.fillText('Заявка на альтушку', X + H, Y + H * .44); g.fillStyle = '#6b5f92'; g.font = u * .048 + 'px Rubik,sans-serif'; g.fillText('Пройдите к окну № 1', X + H, Y + H * .76); g.textAlign = 'center' }
+        say(a, 'Двигайся, наркоман', x1, sy - u * .66, u * .07, seen(t, 8.8, 10.5, .12), w * .7); say(a, 'И пульт дай', x1, sy - u * .66, u * .07, seen(t, 10.6, 12.2, .12), w * .7);
       }
     }
   };
