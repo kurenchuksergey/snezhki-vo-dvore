@@ -38,7 +38,7 @@ const Ending = (() => {
     }
     g.fillStyle = '#fff'; for (let i = 0; i < 36; i++) { const v = 14 + i % 5 * 8; g.beginPath(); g.arc((i * 97 + t * v) % (w + 20) - 10, (i * 53 + t * v * 1.3) % h, 1 + i % 3 * .8, 0, 7); g.fill() }
   }
-  const card = () => '<h2>' + AUTHOR.title + '</h2>' + [...AUTHOR.text, ...(AUTHOR.link ? [AUTHOR.invite] : [])].map(p => '<p>' + p + '</p>').join('') + '<p class="sign">' + AUTHOR.sign + '</p>';
+  const card = () => '<h2>' + AUTHOR.title + '</h2>' + AUTHOR.text.map(p => '<p>' + p + '</p>').join('') + '<p class="sign">' + AUTHOR.sign + '</p>';
 
   return { act, card, film, verdict, ends };
 })();

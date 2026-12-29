@@ -561,9 +561,9 @@ function openAct(){
   $('actfriend').onclick=()=>invite('akt',INVITE.act.replace('{n}',n.out||0));sfx.crash();$('actgo').onclick=()=>{$('act').remove();openAuthor()};
 }
 function openAuthor(){
-  const go=(id,url,label)=>url?'<button id="'+id+'" class="big">'+label+'</button>':'',open=url=>{try{if(tg?.initData&&/t\.me\//.test(url))return tg.openTelegramLink(url)}catch(e){}window.open(url,'_blank','noopener')},links=AUTHOR.link||AUTHOR.chat;
-  const b=sheetOver('author','Открытка от автора','<div class="photo"><img src="img/author.webp" alt="Сергей, автор игры, в костюме пса из мема, в руке табличка This is fine"><canvas aria-hidden="true"></canvas></div><div class="paper">'+Ending.card()+'</div><div class="row"><button id="authok" class="'+(links?'sq':'big')+'" aria-label="К ёлке">'+(links?I.back:'К ёлке')+'</button>'+go('writeme',AUTHOR.chat,'Написать мне')+go('channel',AUTHOR.link,'Мой канал')+'</div>'),c=b.querySelector('canvas'),t0=performance.now();
-  Sound.win();$('authok').onclick=()=>b.remove();if(AUTHOR.link)$('channel').onclick=()=>open(AUTHOR.link);if(AUTHOR.chat)$('writeme').onclick=()=>open(AUTHOR.chat);
+  const open=url=>{try{if(tg?.initData)return tg.openTelegramLink(url)}catch(e){}window.open(url,'_blank','noopener')};
+  const b=sheetOver('author','Открытка от автора','<div class="photo"><img src="img/author.webp" alt="Сергей, автор игры, в костюме пса из мема, в руке табличка This is fine"><canvas aria-hidden="true"></canvas></div><div class="paper">'+Ending.card()+'</div><div class="row"><button id="authok" class="sq" aria-label="К ёлке">'+I.back+'</button><button id="channel" class="big">Мой канал</button></div>'),c=b.querySelector('canvas'),t0=performance.now();
+  Sound.win();$('authok').onclick=()=>b.remove();$('channel').onclick=()=>open(AUTHOR.link);
   (function f(now){if(!b.isConnected)return;const q=Math.min(devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight;if(c.width!=(w*q|0)||c.height!=(h*q|0)){c.width=w*q;c.height=h*q}if(w)G.api.paint(c.getContext('2d'),a=>{a.g.setTransform(q,0,0,q,0,0);Ending.film(a,w,h,Math.max(0,(now-t0)/1000))});requestAnimationFrame(f)})(t0);
 }
 function openWiki(){
