@@ -60,4 +60,13 @@ docker compose up -d --build
 docker compose logs -f
 ```
 
-Список чатов: `docker compose exec bot cat data/chats.txt`. Запускай бота только в одном месте: два сразу мешают друг другу.
+**Где лежат чаты**
+
+- `DATABASE_URL` задан: в Postgres. Так надо в облаке (Northflank и похожие), где диск контейнера стирается при перезапуске. Таблицу бот создаст сам.
+- Не задан: в файле `data/chats.txt`, в томе Docker. Подходит для своей машины. Команда `docker compose down -v` этот том удалит вместе с чатами.
+
+Бот подтверждает сообщение Telegram только после записи. Упала база или сеть: сообщение придёт ещё раз, Telegram хранит их сутки.
+
+Копия на всякий случай: `docker compose exec bot cat data/chats.txt > chats-copy.txt` или `pg_dump "$DATABASE_URL" -t chats > chats.sql`. В репозиторий копию не клади.
+
+Запускай бота только в одном месте: два сразу мешают друг другу.

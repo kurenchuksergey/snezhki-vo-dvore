@@ -11,7 +11,8 @@ import java.util.List;
  * Бот игры «Новогодний расстрел»: отвечает на /start кнопкой «Играть» и запоминает чат.
  * Сам опрашивает Telegram, поэтому белый адрес, домен и открытые порты не нужны.
  *
- * Настройки приходят из окружения: BOT_TOKEN обязателен, GAME_URL, PHOTO_URL и CHATS_FILE по желанию.
+ * Настройки приходят из окружения. BOT_TOKEN обязателен. DATABASE_URL: хранить чаты в Postgres, без него они лежат в файле CHATS_FILE.
+ * GAME_URL и PHOTO_URL по желанию.
  */
 public final class Bot {
     private static final String GAME = env("GAME_URL", "https://kurenchuksergey.github.io/snezhki-vo-dvore/");
@@ -35,19 +36,24 @@ public final class Bot {
             System.err.println("Нет BOT_TOKEN. Положи токен от BotFather в файл .env");
             System.exit(1);
         }
-        new Bot(token, new Chats(Path.of(env("CHATS_FILE", "data/chats.txt")))).run();
+        String base = env("DATABASE_URL", "");
+        System.out.println(base.isEmpty() ? "Чаты храню в файле" : "Чаты храню в Postgres");
+        new Bot(token, base.isEmpty() ? new FileChats(Path.of(env("CHATS_FILE", "data/chats.txt"))) : new BaseChats(base)).run();
     }
 
-    private void run() throws InterruptedException {
+    private void run() throws IOException, InterruptedException {
         System.out.println("Бот запущен, чатов: " + chats.active());
         long next = 0;
         while (true) {
             try {
                 Object result = call("getUpdates", "{\"timeout\":50,\"offset\":" + next + ",\"allowed_updates\":[\"message\",\"my_chat_member\"]}");
                 for (Object update : (List<?>) result) {
-                    next = (Long) Json.get(update, "update_id") + 1; // даже если ответить не вышло, по кругу не ходим
+                    // Обычный сбой (сеть, база) вылетает отсюда, next не сдвигается, и Telegram пришлёт это же сообщение ещё раз: чат не потеряется.
+                    // А если отказал сам Telegram или сообщение непонятное, повторять нет смысла
                     try { handle(update); }
                     catch (Refused e) { System.err.println("Не ответил: " + e.getMessage()); }
+                    catch (RuntimeException e) { System.err.println("Не понял сообщение: " + e.getClass().getSimpleName()); }
+                    next = (Long) Json.get(update, "update_id") + 1;
                 }
             } catch (Refused e) {
                 System.err.println("Telegram отказал: " + e.getMessage());
