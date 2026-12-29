@@ -584,7 +584,7 @@ function drawMap(sure){
     $('no').onclick=()=>{drawMap();LB.stale=1};$('yes').onclick=()=>{Save.reset();pick=1;hud();drawMap()};return}
   const extra=[l.ice&&'ice',l.igloos&&'igloo',l.wind&&'wind'].filter(Boolean),NAME={kid:'пацаны',fast:'шустрые',big:'здоровяки',goose:'гуси',fan:'воздуханы',puff:'надувалы',capy:'капибары',ice:'лёд',igloo:'иглу',wind:'ветер'};
   sh.innerHTML='<div class="who" aria-label="'+l.name+'">'+crewIcons()+'<u></u>'+kinds(l).map(k=>'<span class="'+(BOSS[k]&&!d.boss.includes(k)?'dark':'')+'">'+img(k,BOSS[k]?'босс':NAME[k])+'</span>').join('')+extra.map(k=>'<span class="ex">'+img(k,NAME[k])+'</span>').join('')+'</div>'
-    +goals(d.st[pick-1]||0,['Победа','Никто не упал',mmss(l.time)])+'<div class="acts"><button id="toshop" class="stallbtn" aria-label="Магазин">'+I.stall+'</button><button id="towiki" class="stallbtn" aria-label="Коллекция: открыто '+progress().join(' из ')+'">'+I.cards+meter()+'</button><button id="play" class="main" aria-label="Играть уровень '+pick+'">'+I.play+'<span>'+pick+'</span></button></div>';
+    +'<div class="acts"><button id="toshop" class="stallbtn" aria-label="Магазин">'+I.stall+'</button><button id="towiki" class="stallbtn" aria-label="Коллекция: открыто '+progress().join(' из ')+'">'+I.cards+meter()+'</button><button id="play" class="main" aria-label="Играть уровень '+pick+'">'+I.play+'<span>'+pick+'</span></button></div>';
   $('play').onclick=()=>{const b=$('lv'+pick).getBoundingClientRect();travel([b.left+b.width/2,b.top+b.height/2],()=>startLevel(pick))};
   $('toshop').onclick=()=>openShop(()=>{drawMap();crew()});$('towiki').onclick=()=>tab('that');if(!ready().length)$('play').onclick=$('toshop').onclick;badge();$('towiki').classList.remove('dot');
 }
