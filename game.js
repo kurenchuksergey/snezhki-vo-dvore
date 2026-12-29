@@ -529,9 +529,9 @@ function clerk(w,h,t){ // стена, окошко, кот; печать пад�
 }
 function openTalon(){
   const d=S(),got=d.tal==today(),tk=ticket(new Date()),b=document.createElement('section'),need=[...NEED].sort(()=>Math.random()-.5).slice(0,2);b.id='talon';b.setAttribute('aria-label','Окно номер один');
-  b.innerHTML='<canvas aria-hidden="true"></canvas><div class="paper"><h2>Талон А-'+String(1000+Math.random()*9000|0)+'</h2><p class="what">на расстрел снежками</p><p><b>1 января '+tk.year+', 00:00</b></p><p>При себе иметь: '+need.join(', ')+'.</p><p class="'+(tk.late?'late':'small')+'">'+tk.note+'</p><span class="stamp">'+tk.stamp+'</span></div><div class="row"><button id="tclose" class="sq" aria-label="Закрыть">'+I.back+'</button><button id="tget" class="main"'+(got?' disabled':'')+'>'+(got?'Следующий талон завтра':'Взять талон <span>+20</span>'+I.coin)+'</button></div>';
+  b.innerHTML='<canvas aria-hidden="true"></canvas><div class="paper"><h2>Талон А-'+String(1000+Math.random()*9000|0)+'</h2><p class="what">на расстрел снежками</p><p><b>1 января '+tk.year+', 00:00</b></p><p>При себе иметь: '+need.join(', ')+'.</p><p class="'+(tk.late?'late':'small')+'">'+tk.note+'</p><span class="stamp">'+tk.stamp+'</span></div>'+friendButton('talfriend')+'<div class="row"><button id="tclose" class="sq" aria-label="Закрыть">'+I.back+'</button><button id="tget" class="main"'+(got?' disabled':'')+'>'+(got?'Следующий талон завтра':'Взять талон <span>+20</span>'+I.coin)+'</button></div>';
   document.body.append(b);const c=b.querySelector('canvas'),t0=performance.now();
-  $('tclose').onclick=()=>b.remove();$('tget').onclick=()=>{d.tal=today();d.coins+=20;Save.put();Sound.buy();b.remove();drawMap()};
+  $('tclose').onclick=()=>b.remove();$('talfriend').onclick=()=>invite('talon');$('tget').onclick=()=>{d.tal=today();d.coins+=20;Save.put();Sound.buy();b.remove();drawMap()};
   (function f(n){if(!b.isConnected)return;const q=Math.min(devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight;if(c.width!=(w*q|0)||c.height!=(h*q|0)){c.width=w*q;c.height=h*q}const keep=[g,TH];g=c.getContext('2d');g.setTransform(q,0,0,q,0,0);if(w)clerk(w,h,calm?1.200:Math.max(0,(n-t0)/1000));[g,TH]=keep;requestAnimationFrame(f)})(t0);
 }
 // «Расстрелять друга»: в Telegram открывает выбор чата, в браузере обычное «Поделиться»
