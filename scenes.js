@@ -33,22 +33,6 @@ const SCENES = (() => {
     // пингвин и гора: рисунок и звук старые, живут в game.js и sound.js
     penguin: { sec: 12.9, alt: 'Пингвин идёт к горе', film: (a, w, h, t) => a.trek(w, h, t) },
 
-    // озадаченный павиан: новости всё хуже, а лицо одно
-    babun: {
-      sec: 10, alt: 'Павиану сообщают плохие новости, одну хуже другой, а он застыл с одним лицом',
-      tune: { bpm: 84, beat: 4, tap: '', volume: 1, notes: 'E4:.5 R:1.5 E4:.5 R:1.5 E4:.5 R:1.5 F4:.5 R:1.5 E4:.5 R:.5 E4:.5 R:.5 F4:.5 R:.5 F#4:.5 R:.5 G4:3 R', chords: 'Am Am Am' },
-      film(a, w, h, t) {
-        const { g, el, rr, line } = a, u = Math.min(w, h * .62), k = from(t, 3.4, 9); a.shade('#4d5e8066'); fill(a, w, h, '#8fa7c9', '#c9d5ea');
-        const z = 1 + k * 1.25, cx = w / 2, cy = h * .5; g.save(); g.translate(cx, cy); g.scale(z, z); g.translate(-cx + k * u * .05, -cy + k * u * .12); // наезд на морду
-        for (let i = 0; i < 3; i++) { const x = w * (.03 + i * .33), W = w * .28; rr(x, h * .14, W, h * .26, 3, '#6d84a8'); rr(x + 4, h * .14 + 4, W - 8, h * .26 - 8, 2, '#dfeaff'); for (let j = 0; j < 6; j++) line(1.4, '#a9bddb', [x + 5, h * (.17 + j * .037)], [x + W - 5, h * (.17 + j * .037)]) }
-        rr(-w, h * .7, w * 3, h, 0, '#7486a6'); who(a, 'babun', cx, h * .5 + u * .43, u / 82, t < 3.6 ? { mood: 'idle' } : { shock: 1 });
-        rr(cx - u * .75, h * .5 + u * .3, u * 1.5, u * .12, 6, '#a56a35'); rr(cx - u * .75, h * .5 + u * .3, u * 1.5, u * .03, 4, '#cf925a'); rr(cx + u * .2, h * .5 + u * .2, u * .26, u * .16, 5, '#39415f'); el(cx + u * .33, h * .5 + u * .28, u * .018, u * .018, '#aab4d6'); g.restore();
-        const q = g.createRadialGradient(cx, cy, u * .25, cx, cy, Math.max(w, h) * .62); q.addColorStop(0, '#1c174000'); q.addColorStop(1, '#1c1740'); g.globalAlpha = k * .75; g.fillStyle = q; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
-        const bad = (s, from, to) => word(a, s, w / 2, h * .1, u * .075, seen(t, from, to), { max: w * .92 });
-        bad('— Ты дал сыну телефон на пять минут', .3, 2.9); bad('— Он взял ипотеку', 3.1, 6); bad('— На тридцать лет', 6.6, 10);
-      }
-    },
-
     // волк с цитатой: луна, скала, мудрость ни о чём
     wolf: {
       sec: 11, alt: 'Волк на скале под луной, рядом мудрая цитата, потом в него прилетает снежок',
