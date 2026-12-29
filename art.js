@@ -343,22 +343,21 @@ function paint(ctx, k, m = 'idle', t = 0) { const was = g; g = ctx; g.save(); tr
    Рисунок подробный, поэтому каждую пару «персонаж + настроение + облик» рисуем один раз и потом копируем.
    cap(ctx): шапка из старого набора, дорисовывается сверху и получает такой же контур */
 const SPR = { w: 180, h: 215, x: 90, y: 190 }, sprites = new Map();
-// память под холсты на телефоне маленькая: отдаём её сразу, а не ждём сборщика мусора
-function forget() { for (const c of sprites.values()) c.width = 0; sprites.clear() }
-function sprite(k, m, opt, q, cap) {
-  const id = [k, m, q, JSON.stringify(opt)].join('|'); let c = sprites.get(id); if (c) return c;
-  if (sprites.size > 120) forget();
-  // willReadFrequently: рисует процессор, а не видеочип. Сотни мелких штрихов видеочип телефона не переносит
-  const blank = () => { const e = document.createElement('canvas'); e.width = SPR.w * q; e.height = SPR.h * q; const x = e.getContext('2d', { willReadFrequently: true }); x.setTransform(q, 0, 0, q, SPR.x * q, SPR.y * q); return [e, x] };
-  const [e, x] = blank(); OPT = opt; paint(x, k, m, .7);
-  if (cap) {
-    const [h, hx] = blank(); cap(hx); const [o, ox] = blank(); ox.setTransform(1, 0, 0, 1, 0, 0); ox.drawImage(h, 0, 0); ox.globalCompositeOperation = 'source-in'; ox.fillStyle = INK; ox.fillRect(0, 0, o.width, o.height);
-    x.setTransform(1, 0, 0, 1, 0, 0); for (let i = 0; i < 8; i++) x.drawImage(o, Math.cos(i * TAU / 8) * 2 * q, Math.sin(i * TAU / 8) * 2 * q); x.drawImage(h, 0, 0); h.width = o.width = 0;
-  }
-// готовую картинку перекладываем на обычный холст: её видеочип копирует быстро
-  const ready = document.createElement('canvas'); ready.width = e.width; ready.height = e.height; ready.getContext('2d').drawImage(e, 0, 0); e.width = 0;
-  sprites.set(id, ready); return ready
+// Память под холсты на телефоне маленькая: храним не больше LIMIT, выкидываем то, что давно не рисовали
+const LIMIT = 110; let made = 0; // made: сколько всего нарисовали
+function kept(id, make) {
+  let c = sprites.get(id); if (c) { sprites.delete(id); sprites.set(id, c); return c }
+  if (sprites.size >= LIMIT) { const [old, e] = sprites.entries().next().value; e.width = 0; sprites.delete(old) }
+  // рисует процессор (willReadFrequently): сотни мелких штрихов видеочип телефона не переносит. Готовое кладём на обычный холст, его видеочип копирует быстро
+  made++; const e = make(); c = document.createElement('canvas'); c.width = e.width; c.height = e.height; c.getContext('2d').drawImage(e, 0, 0); e.width = 0; sprites.set(id, c); return c;
 }
+const blank = q => { const e = document.createElement('canvas'); e.width = SPR.w * q; e.height = SPR.h * q; const x = e.getContext('2d', { willReadFrequently: true }); x.setTransform(q, 0, 0, q, SPR.x * q, SPR.y * q); return [e, x] };
+const sprite = (k, m, opt, q) => kept([k, m, q, JSON.stringify(opt)].join('|'), () => { const [e, x] = blank(q); OPT = opt; paint(x, k, m, .7); return e });
+// шапка отдельно от головы: одна картинка на все выражения лица. draw(ctx) рисует её, контур добавляем здесь
+const cap = (name, q, draw) => kept(['cap', name, q].join('|'), () => {
+  const [h, hx] = blank(q); draw(hx); const [o, ox] = blank(q); ox.setTransform(1, 0, 0, 1, 0, 0); ox.drawImage(h, 0, 0); ox.globalCompositeOperation = 'source-in'; ox.fillStyle = INK; ox.fillRect(0, 0, o.width, o.height);
+  const [e, x] = blank(q); x.setTransform(1, 0, 0, 1, 0, 0); for (let i = 0; i < 8; i++) x.drawImage(o, Math.cos(i * TAU / 8) * 2 * q, Math.sin(i * TAU / 8) * 2 * q); x.drawImage(h, 0, 0); h.width = o.width = 0; return e;
+});
 
 /* Лобби: неподвижное рисуется один раз на отдельный холст, живое (лампочки, снег, персонажи) каждый кадр */
 const scene = (() => {
@@ -459,5 +458,5 @@ const scene = (() => {
   return { layer, place };
 })();
 
-return { ART, SPR, INK, sprite, forget, scene, paint: (ctx, k, m, t, o = {}) => { OPT = o; paint(ctx, k, m, t) } };
+return { ART, SPR, INK, sprite, cap, made: () => made, scene, paint: (ctx, k, m, t, o = {}) => { OPT = o; paint(ctx, k, m, t) } };
 })();

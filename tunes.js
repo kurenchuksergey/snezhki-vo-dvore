@@ -189,6 +189,7 @@ const MusicBox = (() => {
       const lead = .05, ctx = new OfflineAudioContext(1, Math.ceil((lead + step + tail) * RATE), RATE), shift = lead - from; // shift: на сколько сдвинут этот кусок
       part = [lead - .001, lead + Math.min(step, len - from) - .001];
       try { phrase(ctx, ctx.destination, tune, shift) } finally { part = null }
+      await new Promise(r => setTimeout(r, 40)); // передышка, чтобы не мешать игре
       const raw = (await ctx.startRendering()).getChannelData(0), first = Math.round((from - lead) * RATE);
       for (let i = 0, k = ((first % n) + n) % n; i < raw.length; i++, k = k + 1 == n ? 0 : k + 1) sound[k] += raw[i];
     }

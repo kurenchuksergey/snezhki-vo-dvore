@@ -67,7 +67,7 @@ const level=()=>LEVELS[G.wave-1];
 let C={x:200,y:380},L={x:.93,y:-.37},F={x:-.38,y:-.925},A=118,B=200,EB=30,HB=-72,det=1;
 const at=(a,b)=>({x:C.x+a*L.x+b*F.x,y:C.y+a*L.y+b*F.y});
 const inv=(x,y)=>{x-=C.x;y-=C.y;return{a:(x*F.y-y*F.x)/det,b:(L.x*y-L.y*x)/det}};
-const G={mode:'map',wave:1,gun:null,heroes:[],foes:[],balls:[],walls:[],igloos:[],hats:[],loot:[],fresh:[],picked:0,sweep:null,npcs:[],beds:[],bits:[],pops:[],t:0,fire:0,shake:0,banner:0,next:0};
+const G={mode:'map',looks:{},wave:1,gun:null,heroes:[],foes:[],balls:[],walls:[],igloos:[],hats:[],loot:[],fresh:[],picked:0,sweep:null,npcs:[],beds:[],bits:[],pops:[],t:0,fire:0,shake:0,banner:0,next:0};
 window.snowGame=G; // для отладки в консоли
 
 function layout(){
@@ -209,8 +209,10 @@ function setWalls(){
 function hero(i,k='red'){const own=k!='red',hp=CFG.heroHp+(own?1:0);return{team:0,i,...at(A*(level().slots[i>1?1:0]?.[0]??[-.6,0,.6][i])*(i==1?0:1)+(i==1?-level().slots.reduce((s,q)=>s+q[0],0)*A*.4:0),i==1?HB-78:HB-26-(level().slots[i>1?1:0]?.[1]||0)),inv:0,hp,max:hp,ult:.5,look:{hair:['#8a4b22','#3b2a24','#e3a548'][i],hat:0},size:1.08,skin:k,coat:SKINS[k].coat,dark:SKINS[k].dark,hat:SKINS[k].hat,idle:R(1,3),step:0,stun:0,reload:0,charge:0,held:false,arm:0,down:0,flash:0}}
 // у каждого своё лицо
 const face=k=>({skin:any(['#ffcfae','#f6bd95','#ffe0c8','#d99a6c','#a86f48']),hair:any(['#3b2a24','#8a4b22','#e3a548','#c2452d','#6b6f86']),cut:R(0,3)|0,eyes:R(0,4)|0,brow:R(0,3)|0,nose:R(0,3)|0,extra:k=='big'?any(['beard','stache','beard']):any(['','','freckles','plaster','tooth','braces']),hat:hatFor(k)});
+// в одном бою у каждого типа врагов два лица, отличаются они шапками: каждое новое лицо это семь новых картинок
+const crowd=k=>{const a=G.looks[k]=G.looks[k]||[face(k),face(k)];return{...any(a),hat:hatFor(k)}};
 const bossFace=k=>dummy(k).look;
-function foe(k){const t=CFG.types[k];const o={team:1,k,...t,look:t.boss?bossFace(k):face(k),max:t.hp,...at(R(-A,A),B+R(34,60)),tx:0,ty:0,wait:0,step:0,stun:0,arm:0,wind:0,cd:R(1.4,4),down:0,flash:0,born:R(0,1.6)};if(BOSS_CLASS[k])o.brain=new BOSS_CLASS[k](o,world4ai);return o}
+function foe(k){const t=CFG.types[k];const o={team:1,k,...t,look:t.boss?bossFace(k):crowd(k),max:t.hp,...at(R(-A,A),B+R(34,60)),tx:0,ty:0,wait:0,step:0,stun:0,arm:0,wind:0,cd:R(1.4,4),down:0,flash:0,born:R(0,1.6)};if(BOSS_CLASS[k])o.brain=new BOSS_CLASS[k](o,world4ai);return o}
 // Отряд (SPEC, раздел 3). Бойцы не пропадают: раны остаются между боями, лечат в магазине.
 // id бойца: red0, red1, red2 или имя героя. S().wounds[id]: сколько сердечек не хватает
 const kind=id=>id.startsWith('red')?'red':id, full=id=>CFG.heroHp+(kind(id)=='red'?0:1), health=id=>full(id)-Math.min(full(id),S().wounds[id]||0);
@@ -249,7 +251,7 @@ function leave(i){ // следующий в очереди выходит из �
 }
 function startLevel(n){
   if(!ready().length)return openShop(()=>{openMap()}); // некому идти: сначала в лазарет
-  G.wave=pick=n;G.sec=0;G.mode='play';Sound.battle(true);Sound.tune=(n-1)%TUNES.length;G.calm=0;const lv=level(),d=S();G.loot=[];G.fresh=[];G.picked=0;G.sweep=null;G.newBoss=G.gone=null;
+  G.wave=pick=n;G.looks={};G.sec=0;G.mode='play';Sound.battle(true);Sound.tune=(n-1)%TUNES.length;G.calm=0;const lv=level(),d=S();G.loot=[];G.fresh=[];G.picked=0;G.sweep=null;G.newBoss=G.gone=null;
   layout();{const a=ready(),pos=[[],[0],[0,2],[0,1,2]][a.length];G.heroes=a.map((id,i)=>{const h=hero(pos[i],kind(id));h.id=id;h.hp=h.from=health(id);return h});G.beds=lying()}G.balls=[];G.foes=[];G.bits=[];G.pops=[];G.howl=0;G.hats=[];G.say=null;G.talk=1.5;G.banner=2;G.fx=null;G.volley=0;G.fire=1.6;G.next=0;held.clear();
   if(d.tea){for(const h of G.heroes){h.hp++;h.max++}d.tea=0;Save.put()}
   setWalls();
@@ -280,7 +282,7 @@ function fillPics(){
 }
 const stockUp=()=>{ // заготовка впрок: по одной картинке, только пока открыто лобби
   const all=[...Object.keys(SKINS).filter(k=>k!='red').flatMap(k=>[['scene',k],['icon','pow-'+k]]),...['crew'+roster().length,'wall'+Math.min(MINE.length,S().up.wall+1),'gun','tea','hats'].map(k=>['scene',k]),...Object.keys(HATS).map(k=>['hat',k]),...Object.keys(WIKI).map(k=>['icon',k])];
-  const next=()=>{if(G.mode!='map')return stockUp.on=0;const q=all.find(([a,k])=>!DRAWN[a][1](k));if(!q)return stockUp.on=0;if($('store').hidden&&$('wiki').hidden)DRAWN[q[0]][0](q[1]);setTimeout(next,90)};
+  const next=()=>{if(G.mode!='map')return stockUp.on=0;const q=all.find(([a,k])=>!DRAWN[a][1](k));if(!q){Sound.ready((pick-1)%TUNES.length);return stockUp.on=0}if($('store').hidden&&$('wiki').hidden)DRAWN[q[0]][0](q[1]);setTimeout(next,90)};
   if(!stockUp.on){stockUp.on=1;setTimeout(next,1500)}
 };
 function icon(k){
@@ -341,7 +343,7 @@ function win(){
   for(const id of G.loot)own(id);
   count('sec',Math.round(G.sec));
   const d=S(),n=rate(),i=G.wave-1,last=G.wave==LEVELS.length;
-  d.st[i]=Math.max(d.st[i]||0,n);d.lv=Math.max(d.lv,Math.min(LEVELS.length,G.wave+1));pick=Math.min(LEVELS.length,G.wave+1);Save.put();G.mode='shop';$('ults').hidden=true;drop();
+  d.st[i]=Math.max(d.st[i]||0,n);d.lv=Math.max(d.lv,Math.min(LEVELS.length,G.wave+1));pick=Math.min(LEVELS.length,G.wave+1);Save.put();G.mode='shop';$('ults').hidden=true;drop();Sound.ready((pick-1)%TUNES.length);
   card((G.newBoss?'<div class="reveal"><img src="'+icon(G.newBoss)+'" alt=""><h2>'+BOSS[G.newBoss]+'</h2></div>':'')+'<div class="sum">'+stars(n)+report()+'</div><div id="care"></div>'+lootBox(),last?['map','На карту']:['play','Следующий уровень'],last?()=>travel(0,openMap):()=>travel(0,()=>startLevel(G.wave+1)),last?null:['map','На карту'],()=>travel(0,openMap),1);
   careBar();{const k=kinds(level()).find(k=>SCENES[k]);if(k)showScene(k,last?openAct:null)} // каждый раз, и при повторной победе тоже
 }
@@ -556,7 +558,7 @@ const HUE=['#ff4d57','#ffc21f','#43b9f0','#ff7ac0'];
 let pick=1;
 function openMap(){
   G.loot=[];
-  $('ults').hidden=true;G.mode='map';Sound.battle(false);Sound.tune=0;drop();$('ov').hidden=true;$('store').hidden=true;$('wiki').hidden=true;$('hud').hidden=true;$('map').hidden=false;$('lob').hidden=false;stockUp();pick=clamp(pick,1,S().lv);drawMap();LB.stale=1;LB.wear=null;Art.forget();
+  $('ults').hidden=true;G.mode='map';Sound.battle(false);Sound.tune=0;drop();$('ov').hidden=true;$('store').hidden=true;$('wiki').hidden=true;$('hud').hidden=true;$('map').hidden=false;$('lob').hidden=false;stockUp();pick=clamp(pick,1,S().lv);drawMap();LB.stale=1;LB.wear=null;
 }
 function drawMap(sure){
   const d=S(),pts=BULBS.slice(0,LEVELS.length);
@@ -1053,16 +1055,16 @@ const ART_LOOK={ // во сколько раз уменьшить рисунок
   red:{s:.47},queen:{s:.47},dragon:{s:.5},capy:{s:.47},dino:{s:.47},robot:{s:.47},wolf:{s:.52},granny:{s:.47},babun:{s:.5},
   kid:{s:.47},fast:{of:'kid',s:.47,plain:1,pants:'#3b3f58'},big:{of:'kid',s:.47,wide:1.16,plain:1,pants:'#3a2f63'}};
 const artKey=o=>{const k=o.team?o.k:o.skin;return ART_LOOK[k]&&k};
-function stamp(k,m,opt,s,cap){ // копия готовой картинки в нужной плотности
-  const t=g.getTransform(),q=clamp(Math.ceil(Math.hypot(t.a,t.b)*s*2)/2,.5,4),P=Art.SPR;g.drawImage(Art.sprite(k,m,opt,q,cap),-P.x*s,-P.y*s,P.w*s,P.h*s)}
+function stamp(k,m,opt,s,cap){ // cap: [имя, как нарисовать] // копия готовой картинки в нужной плотности
+  const t=g.getTransform(),q=clamp(Math.ceil(Math.hypot(t.a,t.b)*s*2)/2,.5,4),P=Art.SPR;for(const c of cap?[Art.sprite(k,m,opt,q),Art.cap(cap[0],q,cap[1])]:[Art.sprite(k,m,opt,q)])g.drawImage(c,-P.x*s,-P.y*s,P.w*s,P.h*s)}
 function artMan(o,key){
   const A=ART_LOOK[key],k=A.of||key,back=!o.team&&!o.npc,pull=o.held&&o.charge>0,human=k=='kid';
   let m=o.mood||(o.shock>0?'shock':o.act>0||o.strike?'act':o.cheer?'laugh':mood(o)=='idle'&&pull?'angry':mood(o));
   if(m=='act'&&k!='wolf'&&k!='granny')m='angry';
-  const opt={},hat=human&&!o.bald&&!o.hatless?o.look.hat:null;if(back)opt.back=1;if(o.bald||o.hatless)opt.bald=1;
+  const opt={},hat=human&&!o.bald&&!o.hatless?o.look.hat:null;if(back)opt.back=1;if((o.bald||o.hatless)&&!human)opt.bald=1;
   if(k=='red')opt.hair=o.look.hair;
-  if(human){Object.assign(opt,{coat:o.coat,skin:o.look.skin,hair:o.look.hair,trim:o.hat});if(A.plain)opt.plain=1;if(A.pants)opt.pants=A.pants;if(o.look.extra=='beard')opt.beard=1;if(hat!=null)opt.hat=hat}
-  const h=HATS[hat],cap=hat==null?null:x=>{const was=g;g=x;g.translate(0,h?.wrap?-92:h?.open?-98:-103);g.scale(2.300,2.300);hatShape(hat,o.coat,o.hat);g=was};
+  if(human){Object.assign(opt,{coat:o.coat,skin:o.look.skin,hair:o.look.hair,trim:o.hat});if(A.plain)opt.plain=1;if(A.pants)opt.pants=A.pants;if(o.look.extra=='beard')opt.beard=1;opt.hat=1} // своих шапок у пацана нет: волосы одни и те же, есть шапка или слетела
+  const h=HATS[hat],cap=hat==null?null:[[hat,o.coat,o.hat].join(),x=>{const was=g;g=x;g.translate(0,h?.wrap?-92:h?.open?-98:-103);g.scale(2.300,2.300);hatShape(hat,o.coat,o.hat);g=was}];
   const breath=1+Math.sin(G.t*2.600+(o.x||0))*.012,lean=(o.go?Math.sin(o.step)*.07:0)+(pull?.05+power(o)*.13:0)-(o.arm>0&&back?o.arm*.8:0)+(o.arm>0&&!back?o.arm*.5:0);
   g.save();g.rotate(lean);g.scale((back?-1:1)*(A.wide||1)*(2-breath),breath); // со спины зеркалим: свои бросают правой
   stamp(k,m,opt,A.s,cap);g.restore();
@@ -1070,8 +1072,10 @@ function artMan(o,key){
 }
 // Чтобы бой не дёргался, облики готовим заранее: по одному за кадр, пока все только выходят
 const warm={q:[],c:null,
-  add(o){if(artKey(o))for(const m of['idle','angry','ouch','dizzy','laugh','ko','sad',...(o.k=='babun'?['shock']:[])])this.q.push([o,m])},
-  step(){const e=this.q.shift();if(!e)return;const o=e[0],was=g,s=o.size*depth(o.y),t=g.getTransform(),q=Math.hypot(t.a,t.b)*s;this.c=this.c||document.createElement('canvas').getContext('2d');g=this.c;g.setTransform(q,0,0,q,0,0);try{artMan({...o,mood:e[1],stack:null},artKey(o))}finally{g=was}}};
+  add(o){if(artKey(o))for(const m of['idle','angry','ouch','dizzy','laugh','ko',...(o.k=='babun'?['shock']:[])])this.q.push([o,m])},
+  step(){ // рисуем не больше одной новой картинки за три кадра, готовые пропускаем
+    if((this.n=(this.n||0)+1)%3)return;const n=Art.made();while(this.q.length&&Art.made()==n)this.one(this.q.shift())},
+  one(e){const o=e[0],was=g,s=o.size*depth(o.y),t=g.getTransform(),q=Math.hypot(t.a,t.b)*s;this.c=this.c||document.createElement('canvas').getContext('2d');g=this.c;g.setTransform(q,0,0,q,0,0);try{artMan({...o,mood:e[1],stack:null},artKey(o))}finally{g=was}}};
 function man(o){
   const K=o.base||o.k;
   if(o.born>0)return;
@@ -1474,7 +1478,7 @@ function lobbyFrame(ms){
   if(!LB.seen){LB.seen=1;risk(1);setTimeout(()=>risk(0),5000)}
   LB.wait=(LB.wait||0)+ms;if(ms<1000){LB.slow=(LB.slow||16)*.96+ms*.04;if(LB.t>4&&LB.slow>55)LB.still=1}
   if(LB.still){if(LB.dirty||LB.stale)lobbyDraw();return}
-  if(LB.wait<12)return;lobbyStep(calm?0:Math.min(.05,LB.wait/1000));LB.wait=0;lobbyDraw();
+lobbyStep(calm?0:Math.min(.05,LB.wait/1000));LB.wait=0;lobbyDraw();
 }
 function lobbyDraw(){
   if(!LB.bg||LB.stale&&performance.now()>LB.stale)lobbyLayout();if(!LB.bg)return;const keep=TH;LB.dirty=0;TH=LTH;
@@ -1488,7 +1492,7 @@ function lobbyDraw(){
     ...LB.balls.map(b=>[1e4,()=>{el(b.x,b.y,6,6,'#8f83c9');el(b.x-.4,b.y-.5,5,5,'#fff')}])]).sort((a,b)=>a[0]-b[0]);
   for(const[,f]of list)f();
   for(const b of LB.bits)el(b.x,b.y,b.r,b.r,'#fff');
-  if(!LB.still&&(LB.n=(LB.n||0)+1)%4==0)warm.step();
+  if(!LB.still)warm.step();
   g=was;TH=keep;
 }
 /* переход: ныряем в лампочку, снежный вихрь закрывает экран, из него раскрывается двор */
@@ -1542,7 +1546,10 @@ G.api={iglooWait,openAct,openAuthor,count,refreshCard,ticket,found,progress,hurt
 G.api.paint=(ctx,fn)=>{const keep=[g,TH];g=ctx;TH=THEMES.day;try{fn({...TOOLS(),shade:c=>{TH={...TH,sh:c}},depth,trek,clerk,peng,man,hero,dummy,face,igloo,depth})}finally{[g,TH]=keep}};
 Object.assign(G.api,{WIKI,NPC,CFG,icon});
 let last=0;
-function loop(t){const ms=t-last||0,dt=Math.min(.033,ms/1000);last=t;requestAnimationFrame(loop); // сначала заказываем следующий кадр: ошибка в одном не остановит игру
+function loop(t){
+  requestAnimationFrame(loop); // сначала заказываем следующий кадр: ошибка в одном не остановит игру
+  if(t-last<10.5)return; // на экранах 120 Гц рисуем через кадр: глазу хватает, а телефон отдыхает
+  const ms=t-last||0,dt=Math.min(.033,ms/1000);last=t;
   if(G.mode=='play')step(dt);else if(G.mode=='shop'&&$('store').hidden)linger(dt);
   const open=G.mode=='map'&&$('store').hidden&&$('wiki').hidden,rest=!open||!!LB.still;if(LB.rest!=rest){LB.rest=rest;$('lob').classList.toggle('still',rest)} // под магазином снег не гоняем
   if(G.mode!='map')draw();else if(open)lobbyFrame(ms)}

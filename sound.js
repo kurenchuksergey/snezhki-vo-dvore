@@ -51,7 +51,8 @@ const Sound=(()=>{
   // свернули игру: звук замолкает, вернулись: продолжается
   document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
   return{
-    unlock(){try{if(!ac){ac=new(window.AudioContext||webkitAudioContext)();build()}if(ac.state!='running'&&!document.hidden)ac.resume();if(!mus)startMusic()}catch(e){}},
+    unlock(){try{if(!ac){ac=new(window.AudioContext||webkitAudioContext)({latencyHint:.1});build()}if(ac.state!='running'&&!document.hidden)ac.resume();if(!mus)startMusic()}catch(e){}},
+    ready(i){if(ac&&!mute)lap(i).catch(()=>{})}, // заранее записать мелодию следующего уровня
     get mute(){return mute},set mute(v){mute=v;vol()},battle(v){quiet=v?.6:1;vol()},get tune(){return tune},set tune(i){setTune(i)},play,bank,
     // сцена с пингвином: свой орган и ветер, 13 секунд. Возвращает функцию «замолчать»
     trek(){
