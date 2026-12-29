@@ -232,5 +232,6 @@ figure{border-top:4px solid #b4bfd3}figure.t2{border-color:#3aa0ff}figure.t3{bor
 #act ul{list-style:none;margin:0;padding:0}#act li{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:7px 0;border-bottom:1px solid #e4d6ad;font-size:15px;line-height:1.25}#act li b{text-align:right}#act li small{grid-column:1/-1;font-size:13px;color:#5b5570}
 #act .victim{grid-template-columns:46px 1fr}#act .victim img{grid-row:1/4;width:46px;height:46px;object-fit:contain}#act .victim b,#act .victim small{grid-column:2;text-align:left}
 #act .verdict{margin:12px 86px 0 0;font:400 16px/1.2 "Dela Gothic One",Rubik,sans-serif;min-height:40px}#act .stamp{top:auto;bottom:20px;right:12px;font-size:13px;padding:3px 7px}
-#author{background:#6a58a8;padding-top:0;justify-content:flex-start}#author canvas{position:static;display:block;width:100%;flex:1 1 240px;min-height:220px;max-height:58vh}#author .paper{margin-top:-14px}#author .sign{margin-top:12px;font-weight:700;text-align:right}
+#author{background:linear-gradient(#eef0ff 62%,#b9b4e6);padding-top:0;justify-content:flex-start}#author canvas{position:static;display:block;width:100%;flex:1 1 240px;min-height:220px;max-height:58vh}#author .paper{margin-top:-14px}#author .sign{margin-top:12px;font-weight:700;text-align:right}
 #total .see{margin-top:8px}
+#author .row button{background:#fff;box-shadow:0 4px 0 #8f86cc}
