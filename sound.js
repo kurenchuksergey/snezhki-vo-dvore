@@ -30,21 +30,28 @@ const Sound=(()=>{
   }
   /* ---------- Музыка: мелодии лежат в tunes.js, здесь только очередь, громкость и смена ---------- */
   const LEVEL=.055; // общая громкость музыки
-  let mus=null,timer=0,at=0,quiet=1,tune=0;
+  let mus=null,quiet=1,tune=0;
   const vol=()=>{if(mus)mus.gain.setTargetAtTime(mute?0:LEVEL*quiet*(TUNES[tune].volume||1),ac.currentTime,.25)};
-  function box(){mus=ac.createGain();mus.gain.value=0;mus.connect(ac.destination);at=0;vol()}
-  function feed(){ // дописывает следующий круг, когда текущий подходит к концу
-    if(!ac||mute||ac.state!='running')return;const t=TUNES[tune];
-    if(at<ac.currentTime)at=ac.currentTime+.3+(t.up||0)*60/t.bpm;
-    if(at-ac.currentTime<1.5)at+=MusicBox.phrase(ac,mus,t,at)}
-  function startMusic(){if(timer)return;box();timer=setInterval(feed,400);feed()}
+  const laps=new Map(); // готовые записи мелодий, см. MusicBox.record
+  function lap(i){
+    if(!laps.has(i)){
+      const p=MusicBox.record(TUNES[i]).then(({sound,rate,from})=>{const buf=ac.createBuffer(1,sound.length,rate);buf.copyToChannel(sound,0);return{buf,from}});
+      laps.set(i,p);p.catch(()=>laps.delete(i));
+      for(const k of laps.keys())if(laps.size>3&&k!=i&&k)laps.delete(k); // лобби держим всегда, остальных не больше двух
+    }
+    return laps.get(i);
+  }
+  function startMusic(){
+    const me=mus=ac.createGain(),i=tune;me.gain.value=0;me.connect(ac.destination);
+    lap(i).then(({buf,from})=>{if(mus!=me)return;const s=me.src=ac.createBufferSource();s.buffer=buf;s.loop=true;s.connect(TUNES[i].lead=='organ'?MusicBox.hall(ac,me):me);s.start(ac.currentTime+.05,from);vol()}).catch(()=>{});
+  }
   function setTune(i){ // другая мелодия: старая затихает, новая начинается сначала
     if(i==tune)return;tune=i;if(!mus)return;
-    const old=mus;old.gain.cancelScheduledValues(ac.currentTime);old.gain.setTargetAtTime(0,ac.currentTime,.12);setTimeout(()=>old.disconnect(),900);box();feed()}
+    const old=mus;old.gain.cancelScheduledValues(ac.currentTime);old.gain.setTargetAtTime(0,ac.currentTime,.12);setTimeout(()=>{old.src?.stop();old.disconnect()},900);startMusic()}
   // свернули игру: звук замолкает, вернулись: продолжается
   document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
   return{
-    unlock(){try{if(!ac){ac=new(window.AudioContext||webkitAudioContext)();build()}if(ac.state!='running'&&!document.hidden)ac.resume();startMusic()}catch(e){}},
+    unlock(){try{if(!ac){ac=new(window.AudioContext||webkitAudioContext)();build()}if(ac.state!='running'&&!document.hidden)ac.resume();if(!mus)startMusic()}catch(e){}},
     get mute(){return mute},set mute(v){mute=v;vol()},battle(v){quiet=v?.6:1;vol()},get tune(){return tune},set tune(i){setTune(i)},play,bank,
     // сцена с пингвином: свой орган и ветер, 13 секунд. Возвращает функцию «замолчать»
     trek(){

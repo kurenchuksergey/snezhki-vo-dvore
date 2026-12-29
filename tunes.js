@@ -88,8 +88,13 @@ const MusicBox = (() => {
     return { midi: n == 'R' ? null : semitone(n) + 12 * (+n.at(-1) + 1), beats: len ? +len : 1 };
   });
 
+  // когда мелодию считают кусками, играем только ноты, которые начинаются внутри куска
+  let part = null;
+  const skip = t => part && (t < part[0] || t >= part[1]);
+
   // удар по язычку: обертоны с быстрым затуханием
   function pluck(ctx, out, midi, t, len, volume, soft) {
+    if (skip(t)) return;
     const f = 440 * 2 ** ((midi - 69) / 12);
     for (const [k, a, d] of soft ? [[1, 1, .9], [2, .18, .4]] : [[1, 1, 1.1], [3, .22, .35], [5.4, .07, .12]]) {
       const o = ctx.createOscillator(), g = ctx.createGain(), end = t + d + len * .25;
@@ -101,6 +106,7 @@ const MusicBox = (() => {
   // орган: одна труба = одна волна с готовыми обертонами, поэтому сотни труб телефону по силам
   const STOPS = { full: [0, 1, .7, .42, .5, .12, .3, .05, .26, 0, .08, 0, .14], soft: [0, 1, .4, .12, .14], pedal: [0, 1, .55, .3, .2, .1, .08] }, waves = new WeakMap();
   function pipe(ctx, out, midi, t, len, volume, stop) {
+    if (skip(t)) return;
     if (!waves.has(ctx)) waves.set(ctx, {});
     const bank = waves.get(ctx), wave = bank[stop] ||= ctx.createPeriodicWave(new Float32Array(STOPS[stop].length), new Float32Array(STOPS[stop]), { disableNormalization: true });
     const o = ctx.createOscillator(), g = ctx.createGain(), end = t + len, attack = Math.min(.06, len / 3);
@@ -120,6 +126,7 @@ const MusicBox = (() => {
 
   const noise = {}; // бубенец и ладошка по барабану
   function tap(ctx, out, kind, t, volume) {
+    if (skip(t)) return;
     if (kind == 'drum') {
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(90, t + .09);
@@ -135,7 +142,7 @@ const MusicBox = (() => {
   }
 
   function phrase(ctx, out, tune, t) { // t: когда звучит первая доля первого такта, затакт раньше
-    if (tune.lead == 'organ') out = hall(ctx, out);
+    if (tune.lead == 'organ' && !part) out = hall(ctx, out); // в записи орган сухой, эхо добавляют при проигрывании
     const q = 60 / tune.bpm, bars = tune.chords.split(' ');
     const swell = at => .55 + .45 * Math.min(1, (at - t) / (bars.length * tune.beat * q) * 1.8); // орган нарастает
     let b = -(tune.up || 0);
@@ -172,5 +179,20 @@ const MusicBox = (() => {
     });
     return bars.length * tune.beat * q;
   }
-  return { phrase, parse };
+  /* Считает круг мелодии в готовую запись. Вживую это сотни генераторов разом: телефон не успевает, и звук хрипит.
+     Режем на куски по несколько секунд, иначе и просчёт долгий. Хвосты нот за концом круга и затакт попадают на свои места в круге */
+  const RATE = 32000;
+  async function record(tune) {
+    const q = 60 / tune.bpm, up = (tune.up || 0) * q, len = tune.chords.split(' ').length * tune.beat * q;
+    const n = Math.round(len * RATE), sound = new Float32Array(n), step = 2.5, tail = tune.lead == 'organ' ? 5 : 3;
+    for (let from = -up; from < len; from += step) {
+      const lead = .05, ctx = new OfflineAudioContext(1, Math.ceil((lead + step + tail) * RATE), RATE), shift = lead - from; // shift: на сколько сдвинут этот кусок
+      part = [lead - .001, lead + Math.min(step, len - from) - .001];
+      try { phrase(ctx, ctx.destination, tune, shift) } finally { part = null }
+      const raw = (await ctx.startRendering()).getChannelData(0), first = Math.round((from - lead) * RATE);
+      for (let i = 0, k = ((first % n) + n) % n; i < raw.length; i++, k = k + 1 == n ? 0 : k + 1) sound[k] += raw[i];
+    }
+    return { sound, rate: RATE, from: (len - up) % len };
+  }
+  return { phrase, parse, record, hall };
 })();
