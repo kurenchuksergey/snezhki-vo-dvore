@@ -248,3 +248,12 @@ figure{border-top:4px solid #b4bfd3}figure.t2{border-color:#3aa0ff}figure.t3{bor
 #lob.still i{animation-play-state:paused}@keyframes snow{to{transform:translate3d(0,300px,0)}}
 #wlist .caste{content-visibility:auto;contain-intrinsic-size:auto 700px}
 #wlist .foe{content-visibility:auto;contain-intrinsic-size:auto 150px}
+
+/* три дела: по мандаринке за каждое */
+.goals{list-style:none;margin:0;padding:0;font:500 15px/1.2 Rubik,sans-serif}.goals li{display:flex;align-items:center;gap:6px}.goals .miss{color:#6d6789}
+#card .goals .stars svg{width:32px;height:32px}#card .goals .stars i:nth-child(n){transform:none}#card .goals .stars{margin:0}#card .goals li+li{margin-top:4px}
+#sheet .goals{display:flex;justify-content:center;gap:14px;font-size:14px;margin:0 0 8px}#sheet .goals .stars svg{width:20px;height:20px;stroke-width:2.2}#sheet .goals li{gap:4px}
+#hud .late{opacity:.55}
+#hud div{flex:none}
+@media(max-width:440px){#hud{gap:5px!important;padding:10px 7px!important}#hud div{padding:0 7px 0 5px!important;gap:3px!important}#hud b{font-size:15px!important}#hud div svg{width:21px;height:21px}#hud button{width:40px!important}}
+@media(max-width:350px){#hud .snd{display:none}} /* на узком экране звук выключают в лобби */

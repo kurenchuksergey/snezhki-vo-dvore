@@ -254,7 +254,7 @@ function leave(i){ // следующий в очереди выходит из �
 }
 function startLevel(n){
   if(!ready().length)return openShop(()=>{openMap()}); // некому идти: сначала в лазарет
-  G.wave=pick=n;G.looks={};G.sec=0;G.mode='play';Sound.battle(true);Sound.tune=(n-1)%TUNES.length;G.calm=0;const lv=level(),d=S();G.loot=[];G.fresh=[];G.picked=0;G.sweep=null;G.newBoss=G.gone=null;
+  G.wave=pick=n;G.looks={};G.sec=0;G.took=null;G.mode='play';Sound.battle(true);Sound.tune=(n-1)%TUNES.length;G.calm=0;const lv=level(),d=S();G.loot=[];G.fresh=[];G.picked=0;G.sweep=null;G.newBoss=G.gone=null;
   layout();{const a=ready(),pos=[[],[0],[0,2],[0,1,2]][a.length];G.heroes=a.map((id,i)=>{const h=hero(pos[i],kind(id));h.id=id;h.hp=h.from=health(id);return h});G.beds=lying()}G.balls=[];G.foes=[];G.bits=[];G.pops=[];G.howl=0;G.hats=[];G.say=null;G.talk=1.5;G.banner=2;G.fx=null;G.volley=0;G.fire=1.6;G.next=0;held.clear();
   if(d.tea){for(const h of G.heroes){h.hp++;h.max++}d.tea=0;Save.put()}
   setWalls();
@@ -267,10 +267,16 @@ function startLevel(n){
   hud();G.mode='play';$('ov').hidden=true;$('map').hidden=true;$('lob').hidden=true;$('hud').hidden=false;
   ultBar();
 }
-function hud(){$('wv').textContent=G.wave;$('rush').textContent=G.mode=='map'?'':alive(G.foes).length;$('domes').hidden=!G.igloos.length;$('domn').textContent=domes().length;$('sc').textContent=G.picked||0}
+function clock(){const t=Math.max(0,Math.ceil(level().time-(G.took??G.sec))),e=$('wv'),s=mmss(t);if(e.textContent!=s){e.textContent=s;$('clock').classList.toggle('late',!t)}}
+function hud(){clock();$('rush').textContent=G.mode=='map'?'':alive(G.foes).length;$('domes').hidden=!G.igloos.length;$('domn').textContent=domes().length;$('sc').textContent=G.picked||0}
 const STAR='<svg viewBox="0 0 24 24"><path class="leaf" d="M12 6.200C12.500 2.600 16 .9 20.200 1.700 19.600 5.600 15.800 7.400 12 6.200z"/><path class="peel" d="M12 5.600c5.600-.9 9.600 2.700 9.600 7.900 0 5.300-4.200 9-9.600 9s-9.600-3.700-9.600-9c0-5.200 4-8.800 9.600-7.900z"/><path class="shine" d="M6 13.200c.1-2.300 1.300-4 3.200-4.700"/></svg>';
 // мандаринки дробные: n от 0 до 3, последняя закрашена частично
-const stars=n=>'<span class="stars" role="img" aria-label="Мандаринок: '+String(Math.round(n*10)/10).replace('.',',')+' из 3">'+[0,1,2].map(i=>{const f=clamp(n-i,0,1);return'<i>'+STAR+(f>.01?'<u style="width:'+(f>.99?100:(10+f*80).toFixed(0))+'%">'+STAR+'</u>':'')+'</i>'}).join('')+'</span>';
+/* Мандаринки: каждая за своё дело, целиком. В сохранении по уровню лежит сумма: 1 победил, 2 никто не упал, 4 уложился во время.
+   Дела копятся: не вышло всё за один бой, доберёшь в следующий раз */
+const GOALS=[1,2,4],mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+const peel=on=>'<i>'+STAR+(on?'<u style="width:100%">'+STAR+'</u>':'')+'</i>';
+const stars=got=>'<span class="stars" role="img" aria-label="Мандаринок: '+GOALS.filter(b=>got&b).length+' из 3">'+GOALS.map(b=>peel(got&b)).join('')+'</span>';
+const goals=(got,text)=>'<ul class="goals">'+GOALS.map((b,i)=>'<li class="'+(got&b?'':'miss')+'"><span class="stars" aria-hidden="true">'+peel(got&b)+'</span>'+text[i]+'</li>').join('')+'</ul>';
 let onGo=null,onAlt=null;
 // иконки рисует сама игра, поэтому они совпадают с тем, что на поле
 const icons={};
@@ -338,16 +344,15 @@ function card(top,go,onG,alt,onA,withShop){
 function badge(){const d=S(),c=d.coins,u=d.up,w=CFG.wallCost[u.wall],q=CFG.gunCost[u.gun],on=w<=c||q<=c||(d.team<room()&&CFG.slotCost[d.team]<=c)||roster().some(id=>health(id)<full(id)&&healCost(id)<=c)||Object.entries(SKINS).some(([k,s])=>s.cost&&s.cost<=c&&!d.own.includes(k));
   for(const e of document.querySelectorAll('.stallbtn'))e.classList.toggle('dot',!!on)}
 function pause(){if(G.mode!='play')return;G.mode='pause';drop();card('',['play','Продолжить'],()=>{G.mode='play';$('ov').hidden=true},['map','На карту'],()=>travel(0,openMap))}
-// мандаринки = сколько сердечек отряд сохранил из тех, с которыми вышел; лишняя жизнь от чая прощает одно попадание
-const rate=()=>3*G.heroes.reduce((a,h)=>a+clamp(h.hp,0,h.from),0)/G.heroes.reduce((a,h)=>a+h.from,0);
+const rate=()=>1+(G.heroes.every(h=>h.hp>0)?2:0)+((G.took??G.sec)<=level().time?4:0); // took: на какой секунде упал последний враг
 // отряд после боя: у кого сколько осталось, раненые на носилках
 const report=()=>'<div class="report">'+roster().map(id=>'<div><img src="'+portrait(id)+'" alt="">'+hearts(health(id),full(id))+'</div>').join('')+'</div>';
 function win(){
   for(const id of G.loot)own(id);
   count('sec',Math.round(G.sec));
   const d=S(),n=rate(),i=G.wave-1,last=G.wave==LEVELS.length;
-  d.st[i]=Math.max(d.st[i]||0,n);d.lv=Math.max(d.lv,Math.min(LEVELS.length,G.wave+1));pick=Math.min(LEVELS.length,G.wave+1);Save.put();G.mode='shop';$('ults').hidden=true;drop();Sound.ready((pick-1)%TUNES.length);
-  card((G.newBoss?'<div class="reveal"><img src="'+icon(G.newBoss)+'" alt=""><h2>'+BOSS[G.newBoss]+'</h2></div>':'')+'<div class="sum">'+stars(n)+report()+'</div><div id="care"></div>'+lootBox(),last?['map','На карту']:['play','Следующий уровень'],last?()=>travel(0,openMap):()=>travel(0,()=>startLevel(G.wave+1)),last?null:['map','На карту'],()=>travel(0,openMap),1);
+  d.st[i]=(d.st[i]||0)|n;d.lv=Math.max(d.lv,Math.min(LEVELS.length,G.wave+1));pick=Math.min(LEVELS.length,G.wave+1);Save.put();G.mode='shop';$('ults').hidden=true;drop();Sound.ready((pick-1)%TUNES.length);
+  card((G.newBoss?'<div class="reveal"><img src="'+icon(G.newBoss)+'" alt=""><h2>'+BOSS[G.newBoss]+'</h2></div>':'')+'<div class="sum">'+goals(n,['Победа','Никто не упал',mmss(G.took??G.sec)+' из '+mmss(level().time)])+report()+'</div><div id="care"></div>'+lootBox(),last?['map','На карту']:['play','Следующий уровень'],last?()=>travel(0,openMap):()=>travel(0,()=>startLevel(G.wave+1)),last?null:['map','На карту'],()=>travel(0,openMap),1);
   careBar();{const k=kinds(level()).find(k=>SCENES[k]);if(k)showScene(k,last?openAct:null)} // каждый раз, и при повторной победе тоже
 }
 // проиграл: все на носилках, шапки остались на поле. Одного лечим бесплатно, остальных за монеты
@@ -578,7 +583,7 @@ function drawMap(sure){
     $('no').onclick=()=>{drawMap();LB.stale=1};$('yes').onclick=()=>{Save.reset();pick=1;hud();drawMap()};return}
   const extra=[l.ice&&'ice',l.igloos&&'igloo',l.wind&&'wind'].filter(Boolean),NAME={kid:'пацаны',fast:'шустрые',big:'здоровяки',goose:'гуси',fan:'воздуханы',puff:'надувалы',capy:'капибары',ice:'лёд',igloo:'иглу',wind:'ветер'};
   sh.innerHTML='<div class="who" aria-label="'+l.name+'">'+crewIcons()+'<u></u>'+kinds(l).map(k=>'<span class="'+(BOSS[k]&&!d.boss.includes(k)?'dark':'')+'">'+img(k,BOSS[k]?'босс':NAME[k])+'</span>').join('')+extra.map(k=>'<span class="ex">'+img(k,NAME[k])+'</span>').join('')+'</div>'
-    +'<div class="acts"><button id="toshop" class="stallbtn" aria-label="Магазин">'+I.stall+'</button><button id="towiki" class="stallbtn" aria-label="Коллекция: открыто '+progress().join(' из ')+'">'+I.cards+meter()+'</button><button id="play" class="main" aria-label="Играть уровень '+pick+'">'+I.play+'<span>'+pick+'</span></button></div>';
+    +goals(d.st[pick-1]||0,['Победа','Никто не упал',mmss(l.time)])+'<div class="acts"><button id="toshop" class="stallbtn" aria-label="Магазин">'+I.stall+'</button><button id="towiki" class="stallbtn" aria-label="Коллекция: открыто '+progress().join(' из ')+'">'+I.cards+meter()+'</button><button id="play" class="main" aria-label="Играть уровень '+pick+'">'+I.play+'<span>'+pick+'</span></button></div>';
   $('play').onclick=()=>{const b=$('lv'+pick).getBoundingClientRect();travel([b.left+b.width/2,b.top+b.height/2],()=>startLevel(pick))};
   $('toshop').onclick=()=>openShop(()=>{drawMap();crew()});$('towiki').onclick=()=>tab('that');if(!ready().length)$('play').onclick=$('toshop').onclick;badge();$('towiki').classList.remove('dot');
 }
@@ -707,7 +712,7 @@ function linger(dt){ // бой кончился, окно с очками отк
   G.t+=dt;npcStep(dt);hatsFly(dt);bitsFly(dt)}
 function step(dt){
   if(G.sweep&&G.mode=='play')sweep(dt);if(G.mode!='play')return;
-  G.t+=dt;G.sec+=dt;G.banner=Math.max(0,G.banner-dt);G.shake=Math.max(0,G.shake-dt);G.fire-=dt;
+  G.t+=dt;G.sec+=dt;clock();G.banner=Math.max(0,G.banner-dt);G.shake=Math.max(0,G.shake-dt);G.fire-=dt;
   for(const o of [...G.heroes,...G.foes]){o.flash=Math.max(0,o.flash-dt);o.arm=Math.max(0,o.arm-dt);o.stun=Math.max(0,o.stun-dt);o.thinks=Math.min(o.stun,o.thinks||0);if(o.down)o.down+=dt}
   // наши
   if(!G.sweep)for(const h of G.heroes){if(h.hp<=0)continue;h.reload=Math.max(0,h.reload-dt);h.inv=Math.max(0,h.inv-dt);h.go=0;
@@ -754,7 +759,7 @@ function step(dt){
   G.foes=G.foes.filter(o=>o.down<1.5);
   if(!alive(G.heroes).length){if((G.next+=dt)>1)lose()}
   else if(!left()&&!G.sweep){
-    Sound.win();drop();G.sweep={t:0};{const h=any(alive(G.heroes));if(h)talk(h,'win',1)}G.balls=G.balls.filter(b=>!b.team);G.hats=G.hats.filter(h=>h.loot);
+    G.took=G.sec;Sound.win();drop();G.sweep={t:0};{const h=any(alive(G.heroes));if(h)talk(h,'win',1)}G.balls=G.balls.filter(b=>!b.team);G.hats=G.hats.filter(h=>h.loot);
     for(const h of G.heroes){h.stun=h.charge=h.arm=0;if(h.hp>0)h.bald=0}}
 }
 
