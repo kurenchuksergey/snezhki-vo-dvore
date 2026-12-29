@@ -191,7 +191,7 @@ function smash(w,i,b){
   if(!b.gun)w.dmg[i]+=b.boot||b.big?w.hp:b.r>7?2:1; // снегомёт стенки не ломает
   w.hit[i]=.16;puff(b.x,b.y,b.z,8);sfx.wall();
   if(w.dmg[i]<w.hp)return;
-  w.dmg[i]=0;w.col[i]--;
+  w.dmg[i]=0;w.col[i]--;if(w.team&&!b.boot)count('walls');
   const a=(i+.5)*w.w/w.n-w.w/2,x=w.x+a*L.x,y=w.y+a*L.y,z=(w.col[i]+.5)*w.bh,k=w.team?1:-1;
   puff(x,y,z,12);
   for(let j=0;j<5;j++)G.bits.push({x:x+R(-6,6),y:y+R(-3,3),z:z+R(-5,5),vx:F.x*k*R(30,90)+R(-30,30),vy:F.y*k*R(30,90)+R(-14,14),vz:R(50,130),r:R(4,6.5),l:R(.7,1.1),col:j%2?'#fff':'#e6dffa'});
@@ -249,7 +249,7 @@ function leave(i){ // следующий в очереди выходит из �
 }
 function startLevel(n){
   if(!ready().length)return openShop(()=>{openMap()}); // некому идти: сначала в лазарет
-  G.wave=pick=n;G.mode='play';Sound.battle(true);Sound.tune=(n-1)%TUNES.length;G.calm=0;const lv=level(),d=S();G.loot=[];G.fresh=[];G.picked=0;G.sweep=null;G.newBoss=G.gone=null;
+  G.wave=pick=n;G.sec=0;G.mode='play';Sound.battle(true);Sound.tune=(n-1)%TUNES.length;G.calm=0;const lv=level(),d=S();G.loot=[];G.fresh=[];G.picked=0;G.sweep=null;G.newBoss=G.gone=null;
   layout();{const a=ready(),pos=[[],[0],[0,2],[0,1,2]][a.length];G.heroes=a.map((id,i)=>{const h=hero(pos[i],kind(id));h.id=id;h.hp=h.from=health(id);return h});G.beds=lying()}G.balls=[];G.foes=[];G.bits=[];G.pops=[];G.howl=0;G.hats=[];G.say=null;G.talk=1.5;G.banner=2;G.fx=null;G.volley=0;G.fire=1.6;G.next=0;held.clear();
   if(d.tea){for(const h of G.heroes){h.hp++;h.max++}d.tea=0;Save.put()}
   setWalls();
@@ -325,10 +325,11 @@ const rate=()=>3*G.heroes.reduce((a,h)=>a+clamp(h.hp,0,h.from),0)/G.heroes.reduc
 const report=()=>'<div class="report">'+roster().map(id=>'<div><img src="'+portrait(id)+'" alt="">'+hearts(health(id),full(id))+'</div>').join('')+'</div>';
 function win(){
   for(const id of G.loot)own(id);
+  count('sec',Math.round(G.sec));
   const d=S(),n=rate(),i=G.wave-1,last=G.wave==LEVELS.length;
   d.st[i]=Math.max(d.st[i]||0,n);d.lv=Math.max(d.lv,Math.min(LEVELS.length,G.wave+1));pick=Math.min(LEVELS.length,G.wave+1);Save.put();G.mode='shop';$('ults').hidden=true;drop();
   card((G.newBoss?'<div class="reveal"><img src="'+icon(G.newBoss)+'" alt=""><h2>'+BOSS[G.newBoss]+'</h2></div>':'')+'<div class="sum">'+stars(n)+report()+'</div><div id="care"></div>'+lootBox(),last?['map','На карту']:['play','Следующий уровень'],last?()=>travel(0,openMap):()=>travel(0,()=>startLevel(G.wave+1)),last?null:['map','На карту'],()=>travel(0,openMap),1);
-  careBar();{const k=kinds(level()).find(k=>SCENES[k]);if(k)showScene(k)} // каждый раз, и при повторной победе тоже
+  careBar();{const k=kinds(level()).find(k=>SCENES[k]);if(k)showScene(k,last?openAct:null)} // каждый раз, и при повторной победе тоже
 }
 // проиграл: все на носилках, шапки остались на поле. Одного лечим бесплатно, остальных за монеты
 function careBar(){ // кнопка лечения в окне итогов
@@ -338,7 +339,7 @@ function careBar(){ // кнопка лечения в окне итогов
 }
 function refreshCard(){const r=$('txt').querySelector('.report');if(r)r.outerHTML=report();careBar();badge()}
 function lose(){
-  G.mode='over';$('ults').hidden=true;drop();Save.put();loseCard();
+  count('sec',Math.round(G.sec));G.mode='over';$('ults').hidden=true;drop();Save.put();loseCard();
   try{tg?.HapticFeedback?.notificationOccurred('error')}catch(e){}
 }
 function loseCard(){
@@ -438,7 +439,7 @@ const fit=t=>'style="--n:'+Math.max(...t.split(/[\s-]+/).map(w=>w.length))+'"'; 
 const PAGES={tfoe:()=>openWiki(),that:()=>album(),tegg:()=>eggPage()};
 function tab(id){
   for(const[k,[n,all]]of Object.entries(found())){const b=$(k);b.classList.toggle('on',k==id);b.setAttribute('aria-selected',k==id);b.querySelector('small').textContent=n+' из '+all}
-  const[n,all]=progress();$('total').innerHTML='<span>Открыто '+n+' из '+all+'</span>'+meter();
+  const[n,all]=progress();$('total').innerHTML='<span>Открыто '+n+' из '+all+'</span>'+meter()+(S().st[LEVELS.length-1]?'<button id="seeact" class="see">'+I.play+'Акт о расстреле</button>':'');if($('seeact'))$('seeact').onclick=openAct;
   $('wlist').scrollTop=0;PAGES[id]();$('wiki').hidden=false;
 }
 function eggPage(){ // ненайденные не выдаём: только пустые блоки, чтобы было видно сколько осталось
@@ -469,9 +470,9 @@ function trek(w,h,t){
   g.fillStyle='#fff';for(let i=0;i<40;i++){const v=12+i%5*7;g.beginPath();g.arc((i*97+t*v*1.500)%(w+20)-10,(i*53+t*v)%h,1+i%3*.8,0,TAU);g.fill()}
 }
 // заставка босса k: рисунки и мелодии в scenes.js. Закрывается нажатием
-function showScene(k){
+function showScene(k,then){
   const S=SCENES[k],c=document.createElement('canvas'),b=document.createElement('button');$('trek')?.remove();b.id='trek';b.dataset.scene=k;b.setAttribute('aria-label',S.alt+'. Нажми, чтобы закрыть');b.append(c);document.body.append(b);
-  const t0=performance.now(),hush=S.tune?Sound.film(S.tune,S.sec):Sound.trek(),end=()=>{hush();b.remove()};b.onclick=end;
+  const t0=performance.now(),hush=S.tune?Sound.film(S.tune,S.sec):Sound.trek(),end=()=>{hush();b.remove();then?.()};b.onclick=end;
   (function f(n){if(!b.isConnected)return hush();const d=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight,t=(n-t0)/1000;if(t>S.sec)return end();if(c.width!=(w*d|0)||c.height!=(h*d|0)){c.width=w*d;c.height=h*d}
     const was=G.t;G.t=Math.max(0,t);G.api.paint(c.getContext('2d'),a=>{a.g.setTransform(d,0,0,d,0,0);S.film(a,w,h,Math.max(0,t))});G.t=was;requestAnimationFrame(f)})(t0);
 }
@@ -504,6 +505,18 @@ function openTalon(){
   document.body.append(b);const c=b.querySelector('canvas'),t0=performance.now();
   $('tclose').onclick=()=>b.remove();$('tget').onclick=()=>{d.tal=today();d.coins+=20;Save.put();Sound.buy();b.remove();drawMap()};
   (function f(n){if(!b.isConnected)return;const q=Math.min(devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight;if(c.width!=(w*q|0)||c.height!=(h*q|0)){c.width=w*q;c.height=h*q}const keep=[g,TH];g=c.getContext('2d');g.setTransform(q,0,0,q,0,0);if(w)clerk(w,h,calm?1.200:Math.max(0,(n-t0)/1000));[g,TH]=keep;requestAnimationFrame(f)})(t0);
+}
+// «Акт о расстреле»: статистика за всю игру, потом открытка автора
+function sheetOver(id,label,html){$(id)?.remove();const b=document.createElement('section');b.id=id;b.className='final';b.setAttribute('aria-label',label);b.innerHTML=html;document.body.append(b);return b}
+function openAct(){
+  const d=S(),n=d.n,top=Object.keys(n).filter(k=>k[0]=='x'&&WIKI[k.slice(1)]).sort((a,b)=>n[b]-n[a])[0],k=top?.slice(1);
+  sheetOver('act','Акт о расстреле','<div class="paper">'+Ending.act(n,{hats:Object.keys(HATS).filter(h=>d.hf.includes(h)).length,allHats:Object.keys(HATS).length,victim:k&&{name:WIKI[k][0],pic:icon(k),times:n[top]}})+'</div><div class="row"><button id="actgo" class="big">Дальше</button></div>');
+  sfx.crash();$('actgo').onclick=()=>{$('act').remove();openAuthor()};
+}
+function openAuthor(){
+  const b=sheetOver('author','Открытка от автора','<canvas aria-hidden="true"></canvas><div class="paper">'+Ending.card()+'</div><div class="row">'+(AUTHOR.link?'<button id="channel" class="big">Мой канал</button>':'')+'<button id="authok" class="'+(AUTHOR.link?'sq':'big')+'" aria-label="К ёлке">'+(AUTHOR.link?I.back:'К ёлке')+'</button></div>'),c=b.querySelector('canvas'),t0=performance.now();
+  Sound.win();$('authok').onclick=()=>b.remove();if(AUTHOR.link)$('channel').onclick=()=>{try{tg?.initData&&/t\.me\//.test(AUTHOR.link)?tg.openTelegramLink(AUTHOR.link):window.open(AUTHOR.link,'_blank','noopener')}catch(e){window.open(AUTHOR.link,'_blank','noopener')}};
+  (function f(now){if(!b.isConnected)return;const q=Math.min(devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight;if(c.width!=(w*q|0)||c.height!=(h*q|0)){c.width=w*q;c.height=h*q}if(w)G.api.paint(c.getContext('2d'),a=>{a.g.setTransform(q,0,0,q,0,0);Ending.film(a,w,h,Math.max(0,(now-t0)/1000))});requestAnimationFrame(f)})(t0);
 }
 function openWiki(){
   const five=(v,steps)=>1+steps.filter(x=>v>=x).length,dots=n=>[0,1,2,3,4].map(i=>'<i class="'+(i<n?'on':'')+'"></i>').join('');
@@ -556,7 +569,10 @@ function drop(){for(const h of held.values()){if(h.gun){h.gun.held=false;continu
 const power=h=>{const t=h.charge/CFG.charge%2;return t>1?2-t:t};
 function range(h){return CFG.minRange+(B+12-inv(h.x,h.y).b-CFG.minRange)*power(h)}
 const aim=h=>{const d=range(h);return[h.x+F.x*d,h.y+F.y*d]};
+// счётчики для «Акта о расстреле» (ending.js), сохраняются вместе с прогрессом
+function count(k,n=1){const c=S().n;c[k]=(c[k]||0)+n}
 function toss(o,tx,ty,gun=0){
+  if(!o.team&&!gun)count('shots');
   if(G.wind&&!(o.team&&G.howl)){const k=G.wind*Math.hypot(tx-o.x,ty-o.y)/300;tx+=L.x*k;ty+=L.y*k}
   const d=Math.hypot(tx-o.x,ty-o.y);
   G.balls.push({x:o.x,y:o.y,sx:o.x,sy:o.y,tx,ty,z:26,p:0,d,dur:.3+d/(o.team?400:520),team:o.team,r:gun?4.5:o.boss&&o.k!='sucker'?8:o.k=='big'?8:5.5,dmg:1,gun});
@@ -565,6 +581,7 @@ function toss(o,tx,ty,gun=0){
 function puff(x,y,z,n,col='#fff'){for(let i=0;i<n;i++)G.bits.push({x,y,z,vx:R(-75,75),vy:R(-26,26),vz:R(20,130),r:R(1.6,4.2),l:R(.35,.75),col})}
 function pop(x,y,t){G.pops.push({x,y,t,l:.9})}
 function hurt(o,b){
+  if(o.team&&!b.gun)count('hits');if(o.hp>0&&o.hp<=b.dmg){if(o.team){count('out');count('x'+o.k)}else count('down')}
   o.hp-=b.dmg;o.flash=.14;if(!o.boss)o.wind=0;puff(b.x,b.y,b.z,14);o.team?sfx.foe():sfx.me();o.charge=0;o.ouch=.55;o.laugh=0;hatOff(o,b);o.brain?.onDamage();if(o.k=='kolb')for(let i=0;i<4;i++)G.bits.push({x:o.x,y:o.y,z:44,vx:R(-90,90),vy:R(-40,40),vz:R(60,150),r:R(4,6),l:1.200,col:i%2?'#f2a08f':'#c2503f'});
   if(o.team){if(o.hp<=0){if(o.look.hat)collect(o.look.hat,o.x,o.y-50,o);if(o.boss&&!S().boss.includes(o.k)){S().boss.push(o.k);G.newBoss=o.k}o.bald=1}
     else if(o.k=='puff'){o.speed=95;o.go=1;Sound.play('toss');talk(o,'hit',1)}
@@ -617,7 +634,7 @@ function hatOff(o,b){if(o.bald||!o.team&&SKINS[o.skin].st==null)return;o.bald=1;
   G.hats.push({o,x:o.x,y:o.y,z:44*o.size,vx:F.x*k*R(20,55)+R(-35,35),vy:F.y*k*R(20,45),vz:R(90,140),rot:0,vr:R(-9,9),s:o.size*depth(o.y),coat:o.coat,hat:o.hat,st:o.team?o.look.hat:SKINS[o.skin].st})}
 function hitIgloo(i,b){
   i.hp--;i.hit=.18;puff(b.x,b.y,b.z,9);sfx.wall();if(i.hp>0){if(i.hp%4==0)for(let j=0;j<4;j++)chunk(i.x+R(-20,20),i.y,R(10,34));return}
-  sfx.crash();sfx.crash();buzz('heavy');for(let j=0;j<22;j++)chunk(i.x+R(-26,26),i.y+R(-10,10),R(4,40));collect('igloo',i.x,i.y-40);
+  count('domes');sfx.crash();sfx.crash();buzz('heavy');for(let j=0;j<22;j++)chunk(i.x+R(-26,26),i.y+R(-10,10),R(4,40));collect('igloo',i.x,i.y-40);
   const boss=i.out.find(k=>CFG.types[k].boss);i.out=boss?[boss]:[];if(boss)leave(i);hud(); // разбил: остальные уже не выйдут, но босс вылезет злой
  
 }
@@ -671,7 +688,7 @@ function linger(dt){ // бой кончился, окно с очками отк
   G.t+=dt;npcStep(dt);hatsFly(dt);bitsFly(dt)}
 function step(dt){
   if(G.sweep&&G.mode=='play')sweep(dt);if(G.mode!='play')return;
-  G.t+=dt;G.banner=Math.max(0,G.banner-dt);G.shake=Math.max(0,G.shake-dt);G.fire-=dt;
+  G.t+=dt;G.sec+=dt;G.banner=Math.max(0,G.banner-dt);G.shake=Math.max(0,G.shake-dt);G.fire-=dt;
   for(const o of [...G.heroes,...G.foes]){o.flash=Math.max(0,o.flash-dt);o.arm=Math.max(0,o.arm-dt);o.stun=Math.max(0,o.stun-dt);o.thinks=Math.min(o.stun,o.thinks||0);if(o.down)o.down+=dt}
   // наши
   if(!G.sweep)for(const h of G.heroes){if(h.hp<=0)continue;h.reload=Math.max(0,h.reload-dt);h.inv=Math.max(0,h.inv-dt);h.go=0;
@@ -1491,7 +1508,7 @@ addEventListener('keydown',e=>{if(e.code=='Space'&&G.mode=='play'){e.preventDefa
 addEventListener('resize',()=>{layout();LB.bg=null});
 
 /* ---------- Запуск ---------- */
-G.api={iglooWait,refreshCard,ticket,found,progress,hurt,roster,ready,health,healCost,heal,hire,openShop,CFG,LINES,step,linger,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB,K,showScene,openTalon,host,scene:()=>scenery}; // для тестов
+G.api={iglooWait,openAct,openAuthor,count,refreshCard,ticket,found,progress,hurt,roster,ready,health,healCost,heal,hire,openShop,CFG,LINES,step,linger,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB,K,showScene,openTalon,host,scene:()=>scenery}; // для тестов
 // рисует кого угодно на чужом холсте: этим пользуется characters.html
 G.api.paint=(ctx,fn)=>{const keep=[g,TH];g=ctx;TH=THEMES.day;try{fn({...TOOLS(),shade:c=>{TH={...TH,sh:c}},depth,trek,clerk,peng,man,hero,dummy,face,igloo,depth})}finally{[g,TH]=keep}};
 Object.assign(G.api,{WIKI,NPC,CFG,icon});
