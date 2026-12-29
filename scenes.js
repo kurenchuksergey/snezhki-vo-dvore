@@ -95,24 +95,6 @@ const SCENES = (() => {
         const n = seen(t, 1.2, 5, .35), W = Math.min(w * .88, u * 1.05), H = u * .24, X = (w - W) / 2, Y = h * .07 - (1 - n) * u * .4; if (n > 0) { rr(X, Y, W, H, 14, '#ffffff'); rr(X + H * .2, Y + H * .2, H * .6, H * .6, 10, '#2f6fd6'); line(H * .09, '#fff', [X + H * .36, Y + H * .5], [X + H * .47, Y + H * .62], [X + H * .66, Y + H * .37]); g.textAlign = 'left'; g.fillStyle = '#241b4a'; g.font = '700 ' + u * .056 + 'px Rubik,sans-serif'; g.fillText('Заявление одобрено', X + H, Y + H * .44); g.fillStyle = '#6b5f92'; g.font = u * .048 + 'px Rubik,sans-serif'; g.fillText('Ваша альтушка в пути', X + H, Y + H * .76); g.textAlign = 'center' }
         say(a, t < 10.2 ? 'Пульт дай' : 'И подвинься', ax, sy - u * .86, u * .065, seen(t, 8.4, 10.2, .15) || seen(t, 10.2, 12, .15), w * .5);
       }
-    },
-
-    // финал: чёрно-белый эдит
-    chad: {
-      sec: 9, alt: 'Чёрно-белый Гигаснеговик отвечает «Да»',
-      tune: { bpm: 126, beat: 4, tap: 'disco', volume: .85, notes: 'A3:.5 A3:.5 R:.5 C4:.5 R:.5 A3:.5 G3 A3:.5 A3:.5 R:.5 C4:.5 R:.5 D4:.5 E4 F4:.5 F4:.5 R:.5 E4:.5 R:.5 D4:.5 C4 E4:4 A3:.5 A3:.5 R:.5 C4:.5 A3 R', chords: 'Am Am F E Am' },
-      film(a, w, h, t) {
-        const { g, rr, poly } = a, u = Math.min(w, h * .62), CUT = 9;
-        a.shade('#00000088'); const q = g.createRadialGradient(w / 2, h * .42, 0, w / 2, h * .42, Math.max(w, h) * .6); q.addColorStop(0, '#8a8a92'); q.addColorStop(1, '#0c0c10'); g.fillStyle = q; g.fillRect(0, 0, w, h);
-        const beat = Math.max(0, 1 - (t * 2.1 % 1) * 3) * .03, z = u / 92 * (1 + from(t, 0, CUT) * .3 + (t > 3.6 ? beat : 0)); who(a, 'chad', w / 2, h * .5 + u * .46 * (1 + from(t, 0, CUT) * .22), z, t > 3.6 && t < 6 ? { flex: 1 } : { mood: 'idle' });
-        const s = w * (from(t, .8, 2.6) * 2.2 - .6) + (t > 5.6 ? w * (from(t, 5.8, 7.4) * 2.2 - 2.2) : 0); g.save(); g.globalCompositeOperation = 'soft-light'; g.globalAlpha = .7; poly('#ffffff', [s, 0], [s + w * .22, 0], [s - w * .1, h], [s - w * .32, h]); g.restore();
-        g.save(); g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); g.restore();
-        rr(0, 0, w, h * .1, 0, '#000'); rr(0, h * .9, w, h * .1, 0, '#000'); const T = { max: w * .88, font: 'Rubik,sans-serif' };
-        word(a, '— Тебя закидали снежками. Обидно?', w / 2, h * .16, u * .062, seen(t, .8, 3.3), T); word(a, 'Нет.', w / 2, h * .85, u * .14, seen(t, 2, 3.4, .1), { edge: '#000' });
-        word(a, '— А ведь ты растаешь весной', w / 2, h * .16, u * .062, seen(t, 3.7, 5.9), T); word(a, 'Да.', w / 2, h * .85, u * .14, seen(t, 4.8, 6, .1), { edge: '#000' });
-        word(a, '— И придёшь снова?', w / 2, h * .16, u * .062, seen(t, 6.2, 8.5), T); word(a, 'Да.', w / 2, h * .85, u * .2, seen(t, 7.2, CUT, .08), { edge: '#000' });
-        const dark = Math.max(1 - t * 2, (t - 8.4) * 2); if (dark > 0) { g.globalAlpha = clamp(dark); g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.globalAlpha = 1 }
-      }
     }
   };
 })();
