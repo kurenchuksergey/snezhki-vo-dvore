@@ -46,32 +46,13 @@ const SCENES = (() => {
     // пингвин и гора: рисунок и звук старые, живут в game.js и sound.js
     penguin: { sec: 12.9, alt: 'Пингвин идёт к горе', film: (a, w, h, t) => a.trek(w, h, t) },
 
-    // учитель пишет пример, ответ 67, класс больше не остановить
-    six: {
-      sec: 9, alt: 'На доске пример с ответом 67, и весь класс кричит «шесть-севен»',
-      tune: { bpm: 150, beat: 4, tap: 'disco', volume: .8, notes: 'R:8 A4:.5 A4:.5 C5 A4:.5 A4:.5 D5 A4:.5 A4:.5 E5 D5:.5 C5:.5 A4 A4:.5 A4:.5 C5 A4:.5 A4:.5 D5 E5:.5 E5:.5 G5 E5 R', chords: 'Am Am Am C Am C' },
-      film(a, w, h, t) {
-        const { g, rr, line } = a, u = Math.min(w, h * .62), wild = t > 4.6, floor = h * .66; a.shade('#7a4d3666'); fill(a, w, h, '#f7e3c4', '#efd2ab');
-        rr(-5, floor, w + 10, h, 0, '#b9855a'); for (let i = 0; i < 9; i++) line(1.5, '#a06f47', [w * i / 8, floor], [w * (i / 8 * 1.6 - .3), h]);
-        const bw = Math.min(w * .86, u * 1.15), bh = u * .56, bx = (w - bw) / 2, by = floor - u * .3 - bh; rr(bx - 9, by - 9, bw + 18, bh + 18, 6, '#8a5a3c'); rr(bx, by, bw, bh, 2, '#2f6b56');
-        const chalk = { c: '#f4fff8', edge: null, font: 'Rubik,sans-serif' }; g.save(); g.beginPath(); g.rect(bx, by, bw * from(t, .4, 1.8), bh); g.clip(); word(a, '60 + 7 =', bx + bw * .37, by + bh * .56, u * .14, 1, chalk); g.restore();
-        word(a, '67', bx + bw * .83, by + bh * .56, u * (wild ? .17 + Math.sin(t * 18) * .012 : .15), from(t, 2.6, 2.8), { ...chalk, c: wild ? '#ffd23f' : '#f4fff8' });
-        who(a, 'granny', bx + bw * .88, floor - u * .03, u / 165, { mood: wild ? 'ouch' : t < 2.8 ? 'idle' : 'fear' });
-        const kids = [['kid', 'pom', .14, .8], ['kid', 'rooster', .38, .84], ['six', null, .62, .81], ['fast', 'ushanka', .86, .85], ['kid', 'beret', .24, .98], ['fast', 'nest', .5, 1.01], ['big', 'pom', .77, .99]];
-        kids.forEach(([k, hat, x, y], i) => { const hop = wild ? Math.abs(Math.sin(t * 9 + i * 1.3)) * u * .05 : 0; who(a, k, w * x, h * Math.min(y, .985) - hop, u / 185, { mood: wild ? 'laugh' : t > 2.8 ? 'fear' : 'idle', i, ...(hat ? { look: { hat, skin: ['#ffcfae', '#d99a6c', '#ffe0c8'][i % 3] } } : {}) }) });
-        word(a, '…', w / 2, h * .16, u * .2, seen(t, 3.1, 4.5));
-        if (wild) { const s = Math.sin(t * 7) * u * .035; word(a, 'ШЕСТЬ', w * .3, h * .15 + s, u * .13, seen(t, 4.6, 9), { max: w * .4, c: '#ffd23f' }); word(a, 'СЕВЕН!', w * .71, h * .15 - s, u * .13, seen(t, 4.6, 9), { max: w * .4, c: '#ff7ac0' }) }
-        say(a, 'Проститутки…', bx + bw * .74, floor - u * .5, u * .05, seen(t, 6.4, 8.8), w * .5);
-      }
-    },
-
     // озадаченный павиан: хочется сказать всё, а приходится улыбаться
     babun: {
       sec: 10, alt: 'Павиан слушает начальство и всё шире улыбается',
       tune: { bpm: 84, beat: 4, tap: '', volume: 1, notes: 'E4:.5 R:1.5 E4:.5 R:1.5 E4:.5 R:1.5 F4:.5 R:1.5 E4:.5 R:.5 E4:.5 R:.5 F4:.5 R:.5 F#4:.5 R:.5 G4:3 R', chords: 'Am Am Am' },
       film(a, w, h, t) {
         const { g, el, rr, line } = a, u = Math.min(w, h * .62), k = from(t, 2.6, 8); a.shade('#4d5e8066'); fill(a, w, h, '#8fa7c9', '#c9d5ea');
-        const z = 1 + k * 1.9, cx = w / 2, cy = h * .5; g.save(); g.translate(cx, cy); g.scale(z, z); g.translate(-cx, -cy - k * u * .02);
+        const z = 1 + k * 1.25, cx = w / 2, cy = h * .5; g.save(); g.translate(cx, cy); g.scale(z, z); g.translate(-cx + k * u * .05, -cy + k * u * .12); // наезд на морду
         for (let i = 0; i < 3; i++) { const x = w * (.03 + i * .33), W = w * .28; rr(x, h * .14, W, h * .26, 3, '#6d84a8'); rr(x + 4, h * .14 + 4, W - 8, h * .26 - 8, 2, '#dfeaff'); for (let j = 0; j < 6; j++) line(1.4, '#a9bddb', [x + 5, h * (.17 + j * .037)], [x + W - 5, h * (.17 + j * .037)]) }
         rr(-w, h * .7, w * 3, h, 0, '#7486a6'); who(a, 'babun', cx, h * .5 + u * .43, u / 82, t < 1.2 ? { mood: 'idle' } : t < 2.4 ? { mood: 'sad' } : { grin: 1 });
         rr(cx - u * .75, h * .5 + u * .3, u * 1.5, u * .12, 6, '#a56a35'); rr(cx - u * .75, h * .5 + u * .3, u * 1.5, u * .03, 4, '#cf925a'); rr(cx + u * .2, h * .5 + u * .2, u * .26, u * .16, 5, '#39415f'); el(cx + u * .33, h * .5 + u * .28, u * .018, u * .018, '#aab4d6'); g.restore();
