@@ -38,7 +38,7 @@ const Ending = (() => {
     const n = Math.floor(t / EVERY), p = (t % EVERY - (EVERY - FLY)) / FLY, near = t % EVERY > EVERY - FLY || n && t % EVERY < .5;
     // снежок: чётные позади автора, нечётные перед ним, всегда мимо
     const ball = front => { if (p < 0 || n % 2 != front) return; const X = -20 + (w + 40) * p, Y = h * (front ? .2 : .34) - Math.sin(p * Math.PI) * h * .1; for (let i = 3; i; i--) { g.globalAlpha = .16; el(X - i * u * .03, Y + i, u * .02, u * .02, '#fff') } g.globalAlpha = 1; el(X, Y, u * .03, u * .03, '#fff') };
-    ball(0); const s = h * .8 / 132; g.save(); g.translate(w / 2, h * .9); g.scale(s, s); Art.paint(g, 'author', near ? 'peek' : 'idle', t); g.restore(); ball(1);
+    ball(0); const s = h * .8 / 132; g.save(); g.translate(w / 2, h * .9); g.scale(s, s); g.scale(1 - Math.sin(t * 2.2) * .006, 1 + Math.sin(t * 2.2) * .008); const P = Art.SPR; g.drawImage(Art.sprite('author', near ? 'peek' : 'idle', {}, 4), -P.x, -P.y, P.w, P.h); g.restore(); ball(1);
     g.fillStyle = '#fff'; for (let i = 0; i < 36; i++) { const v = 14 + i % 5 * 8; g.beginPath(); g.arc((i * 97 + t * v) % (w + 20) - 10, (i * 53 + t * v * 1.3) % h, 1 + i % 3 * .8, 0, 7); g.fill() }
   }
   const card = () => '<h2>' + AUTHOR.title + '</h2>' + AUTHOR.text.map(p => '<p>' + p + '</p>').join('') + '<p class="sign">' + AUTHOR.sign + '</p>';

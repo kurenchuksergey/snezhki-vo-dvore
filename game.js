@@ -271,7 +271,7 @@ let onGo=null,onAlt=null;
 const icons={};
 function icon(k){
   if(icons[k])return icons[k];
-  const c=document.createElement('canvas'),keep=[g,TH];c.width=c.height=168;g=c.getContext('2d');TH=THEMES.day;g.scale(168/64,168/64);
+  const c=document.createElement('canvas'),keep=[g,TH];c.width=c.height=168;g=c.getContext('2d',{willReadFrequently:true});TH=THEMES.day;g.scale(168/64,168/64);
   const o=CFG.types[k],sk=k.startsWith('skin-')&&k.slice(5);
   if(k=='wall'){const w=newWall(30,48,'121',1);w.w*=1;g.translate(32,40);g.scale(.74,.74);g.translate(-30,-42);wall(w)}
   else if(k=='gun'){g.translate(32,50);g.scale(.82,.82);gun({x:2,y:0,kick:0})}
@@ -351,7 +351,7 @@ function loseCard(){
 const scenes={};
 function scene(k){
   if(scenes[k])return scenes[k];
-  const c=document.createElement('canvas'),keep=[g,TH];c.width=480;c.height=300;g=c.getContext('2d');TH=THEMES.day;g.scale(3,3);
+  const c=document.createElement('canvas'),keep=[g,TH];c.width=480;c.height=300;g=c.getContext('2d',{willReadFrequently:true});TH=THEMES.day;g.scale(3,3);
   const me=(x,y,o)=>man({...hero(1),bald:0,stun:0,skin:'red',...SKINS.red,size:1,x,y,npc:1,held:false,...o}),
     bad=(x,y,o)=>folk(x,y,{coat:'#12958c',dark:'#0b6d70',...o}),
     ball=(x,y,q=5)=>{el(x,y,q+1,q+1,'#8f83c9');el(x-.4,y-.5,q,q,'#fff')},
@@ -822,7 +822,7 @@ const roll=()=>{let q=Math.random();for(const h in CHANCE)if((q-=CHANCE[h])<0)re
 const hatFor=k=>BHAT[k]||(k=='kid'&&Math.random()<.35?'rooster':0)||(OWN[k]&&Math.random()<.45?OWN[k]:roll());
 const odds=h=>{const q=CHANCE[h]*100;return NAMED.has(h)?'?':'≈'+(q>=1?Math.round(q):q.toFixed(1).replace('.',','))+'%'};
 const pic={};
-function hatPic(id){if(pic[id])return pic[id];const c=document.createElement('canvas'),keep=[g,TH];c.width=c.height=168;g=c.getContext('2d');TH=THEMES.day;g.scale(168/64,168/64);g.translate(31,50);g.scale(1.32,1.32);HATS[id].d('#12958c','#ffd23f');[g,TH]=keep;return pic[id]=c.toDataURL()}
+function hatPic(id){if(pic[id])return pic[id];const c=document.createElement('canvas'),keep=[g,TH];c.width=c.height=168;g=c.getContext('2d',{willReadFrequently:true});TH=THEMES.day;g.scale(168/64,168/64);g.translate(31,50);g.scale(1.32,1.32);HATS[id].d('#12958c','#ffd23f');[g,TH]=keep;return pic[id]=c.toDataURL()}
 // шапка выбитого врага остаётся лежать на снегу,
 // а подбирают её бойцы после боя, см. sweep
 function own(id){const d=S();d.hats[id]=(d.hats[id]||0)+1;if(!d.hf.includes(id)){d.hf.push(id);if(!G.fresh.includes(id))G.fresh.push(id)}}
@@ -1271,7 +1271,7 @@ const NPC={
     el(x,Y-7,14,12,'#9fe6ff');el(x,Y-6,5,6,'#5fc26a');el(x-2,Y-8,1.2,1.8,INK);el(x+2,Y-8,1.2,1.8,INK);el(x,Y+1,31,9,'#6b6f96');el(x,Y-1,31,8,'#b3b8d6');for(let i=0;i<5;i++)el(x-22+i*11,Y+1+(2-Math.abs(i-2))*1.3,2.4,2,(t*4+i|0)%2?'#ffd23f':'#e0313c')}}
 };
 const npcPics={};
-function npcPic(k){if(npcPics[k])return npcPics[k];const c=document.createElement('canvas'),keep=[g,TH];c.width=c.height=192;g=c.getContext('2d');TH=THEMES.day;g.scale(3,3);const q=Math.min(.8,55/(NPC[k].top||66));g.translate(32,57);g.scale(q,q);
+function npcPic(k){if(npcPics[k])return npcPics[k];const c=document.createElement('canvas'),keep=[g,TH];c.width=c.height=192;g=c.getContext('2d',{willReadFrequently:true});TH=THEMES.day;g.scale(3,3);const q=Math.min(.8,55/(NPC[k].top||66));g.translate(32,57);g.scale(q,q);
   NPC[k].draw({everest:4,tiger:2,cook:3,cat:14}[k]||0,0,k=='ufo'?3.6:k=='hut'?1.1:4.3);[g,TH]=keep;return npcPics[k]=c.toDataURL()}
 const makeNpc=k=>({...NPC[k],id:k});
 /* Где стоит пасхалка. Вся на виду, но в стороне: в верхней части экрана (лес, дом, половина соперника), мелкая и чуть заслонённая.
@@ -1392,6 +1392,7 @@ function draw(){
    рисуется на том же холсте, что и бой; ёлка с уровнями лежит поверх */
 const LB={t:0,bg:null,w:0,h:0,gy:0,mine:[],foes:[],balls:[],bits:[],hats:[],next:1,fly:-4,kind:0,win:[]};
 const LTH={...THEMES.day,sh:'#b4b4e2',edge:'#fff'};
+Promise.all(['back','tree','gifts'].map(k=>{const i=new Image();i.src='img/lobby-'+k+'.webp';return i.decode().then(()=>[k,i])})).then(a=>{LB.img=Object.fromEntries(a);LB.stale=1},()=>{}); // не загрузились: двор останется без фона, но играть можно
 function lobbyLayout(){
   const w=innerWidth,h=innerHeight,y=$('yard').getBoundingClientRect(),d=cv.width/w;
   if(!y.height)return;Object.assign(LB,{w,h,d,gy:y.top,yh:y.height});
@@ -1400,7 +1401,7 @@ function lobbyLayout(){
   const F=$('field').getBoundingClientRect();$('nodes').style.setProperty('--b',clamp(Math.min(F.width*.178,F.height*.185),50,72).toFixed(1)+'px');
   // фон с ёлкой дорогой, поэтому рисуем его заново, только если что-то сдвинулось
   const key=[cv.width,cv.height,F.left,F.top,F.width,F.height,LB.gy,LB.yh].map(Math.round).join();
-  if(key!=LB.key){LB.key=key;b.width=cv.width;b.height=cv.height;c.setTransform(d,0,0,d,0,0);Art.scene(c,w,h,d,F,hz,LB.gy+34,LB.gy+LB.yh);
+  if(key!=LB.key&&LB.img){LB.key=key;b.width=cv.width;b.height=cv.height;c.setTransform(d,0,0,d,0,0);Art.scene.place(c,LB.img,w,h,d,F,hz,LB.gy+34,LB.gy+LB.yh);
     c.setTransform(d,0,0,d,0,0);c.fillStyle='#fff';for(let i=0;i<46;i++){c.globalAlpha=.4+r()*.6;c.beginPath();c.arc(r()*w,r()*hz*.7,.7+r()*1.6,0,TAU);c.fill()}c.globalAlpha=1}
   LB.win=[];
   LB.snow=Array.from({length:Math.min(40,w*h/8000|0)},()=>({x:r()*w,y:r()*h,q:1+r()*2.600,v:16+r()*34,p:r()*9}));
@@ -1448,14 +1449,19 @@ function flyby(){ // по небу: сани с гусями, тарелка и�
   else{g.globalAlpha=1;const X=k*160;for(let i=0;i<9;i++){g.globalAlpha=1-i/9;el(X-i*9,i*-3.500+X*.33,3.600-i*.34,3.600-i*.34,'#fff3c9')}}
   g.restore();g.globalAlpha=1}
 /* Кадр лобби: 30 раз в секунду хватает. Если телефон не успевает и так, двор замирает картинкой */
+// Метка «сейчас в лобби» держится первые 5 секунд. Если она осталась с прошлого раза, значит, там вылетело: двор будет стоять картинкой
+const risk=on=>{try{on?localStorage.setItem('snow_lobby','1'):localStorage.removeItem('snow_lobby')}catch(e){}};
+try{if(localStorage.getItem('snow_lobby'))LB.still=1}catch(e){}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)risk(0)});addEventListener('pagehide',()=>risk(0));
 function lobbyFrame(ms){
+  if(!LB.seen){LB.seen=1;risk(1);setTimeout(()=>risk(0),5000)}
   LB.wait=(LB.wait||0)+ms;if(ms<1000){LB.slow=(LB.slow||16)*.96+ms*.04;if(LB.t>2&&LB.slow>55)LB.still=1}
   if(LB.still){if(LB.dirty||LB.stale)lobbyDraw();return}
   if(LB.wait<30)return;lobbyStep(calm?0:Math.min(.05,LB.wait/1000));LB.wait=0;lobbyDraw();
 }
 function lobbyDraw(){
   if(!LB.bg||LB.stale&&performance.now()>LB.stale)lobbyLayout();if(!LB.bg)return;const keep=TH;LB.dirty=0;TH=LTH;
-  g.setTransform(1,0,0,1,0,0);g.drawImage(LB.bg,0,0,cv.width,cv.height);g.setTransform(LB.d,0,0,LB.d,0,0);const t=LB.t;
+  g.setTransform(1,0,0,1,0,0);if(LB.key)g.drawImage(LB.bg,0,0,cv.width,cv.height);else{g.fillStyle='#35307a';g.fillRect(0,0,cv.width,cv.height)}g.setTransform(LB.d,0,0,LB.d,0,0);const t=LB.t;
   for(const w of LB.win){if(w.smoke){steam(w.x,w.y,t*.5+Math.abs(w.x),3,'#d8d2f2');continue}const on=Math.sin(t*.13+w.p)>(w.on?-.75:.86);rr(w.x,w.y,w.w,w.h,.6,on?'#ffd76a':'#2b2158')}
   flyby();
   const y=LB.gy,w=LB.w,mid=w/2,T=Math.min(w,520)*.5,tight=LB.h<=720;

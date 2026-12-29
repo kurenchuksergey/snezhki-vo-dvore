@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><title>Слои лобби</title>
+<body style="background:#556;color:#fff;font:16px sans-serif">
+<p>Рисует слои лобби из art.js. Нажми на картинку, чтобы сохранить её, и положи в папку img.</p>
+<script src="../art.js"></script>
+<script>
+const SCALE = 2.5, SIZE = { back: SCALE, tree: SCALE, gifts: 4 };
+for (const name in SIZE) Art.scene.layer(name, SIZE[name]).toBlob(b => {
+  const a = document.createElement('a'), i = new Image(); a.download = 'lobby-' + name + '.webp'; a.href = i.src = URL.createObjectURL(b); i.height = 500; a.append(i); document.body.append(a);
+}, 'image/webp', .86);
+</script>

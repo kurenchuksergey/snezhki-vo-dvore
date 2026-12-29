@@ -348,13 +348,16 @@ function forget() { for (const c of sprites.values()) c.width = 0; sprites.clear
 function sprite(k, m, opt, q, cap) {
   const id = [k, m, q, JSON.stringify(opt)].join('|'); let c = sprites.get(id); if (c) return c;
   if (sprites.size > 120) forget();
-  const blank = () => { const e = document.createElement('canvas'); e.width = SPR.w * q; e.height = SPR.h * q; const x = e.getContext('2d'); x.setTransform(q, 0, 0, q, SPR.x * q, SPR.y * q); return [e, x] };
+  // willReadFrequently: рисует процессор, а не видеочип. Сотни мелких штрихов видеочип телефона не переносит
+  const blank = () => { const e = document.createElement('canvas'); e.width = SPR.w * q; e.height = SPR.h * q; const x = e.getContext('2d', { willReadFrequently: true }); x.setTransform(q, 0, 0, q, SPR.x * q, SPR.y * q); return [e, x] };
   const [e, x] = blank(); OPT = opt; paint(x, k, m, .7);
   if (cap) {
     const [h, hx] = blank(); cap(hx); const [o, ox] = blank(); ox.setTransform(1, 0, 0, 1, 0, 0); ox.drawImage(h, 0, 0); ox.globalCompositeOperation = 'source-in'; ox.fillStyle = INK; ox.fillRect(0, 0, o.width, o.height);
     x.setTransform(1, 0, 0, 1, 0, 0); for (let i = 0; i < 8; i++) x.drawImage(o, Math.cos(i * TAU / 8) * 2 * q, Math.sin(i * TAU / 8) * 2 * q); x.drawImage(h, 0, 0); h.width = o.width = 0;
   }
-  sprites.set(id, e); return e
+// готовую картинку перекладываем на обычный холст: её видеочип копирует быстро
+  const ready = document.createElement('canvas'); ready.width = e.width; ready.height = e.height; ready.getContext('2d').drawImage(e, 0, 0); e.width = 0;
+  sprites.set(id, ready); return ready
 }
 
 /* Лобби: неподвижное рисуется один раз на отдельный холст, живое (лампочки, снег, персонажи) каждый кадр */
@@ -433,16 +436,27 @@ const scene = (() => {
     seed = 11; sky(); city(); snow(); tree(); toys();
     gift(148, 590, 46, 40, '#e23542', '#fff3d6'); gift(246, 592, 44, 36, '#ffb52e', '#e23542'); gift(196, 604, 50, 34, '#3a9be8', '#fff3d6');
   }
-  /* box: где на экране стоит ёлка, hz: горизонт, foot: где стоят подарки, d: плотность экрана */
-  return function (ctx, w, h, d, box, hz, foot, end) {
-    const was = g; g = ctx; seed = 11;
-    const k = Math.max(w / W, hz / 545); g.setTransform(d * k, 0, 0, d * k, d * (w - W * k) / 2, d * (hz - 545 * k)); sky(); city(); snow();
-    g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = lin(0, hz + 40, 0, end, [0, '#ffffff00'], [.8, '#ffffff'], [1, '#ffffff']); g.fillRect(0, hz + 40, w, h);
-    const sx = box.width * .485 / 164, sy = box.height * .9 / (478 - 104), top = box.top + box.height * .055, mid = box.left + box.width / 2;
-    g.setTransform(d * sx, 0, 0, d * sy, d * (mid - CX * sx), d * (top - 104 * sy)); tree();
-    const s = sx * .92; for (const [dx, dy, a, b, c, e] of [[-62, 0, 44, 38, '#e23542', '#fff3d6'], [54, -1, 42, 34, '#ffb52e', '#e23542'], [-28, 11, 28, 22, '#3a9be8', '#fff3d6'], [88, 9, 28, 22, '#9a6ae0', '#ffc83a']]) { g.setTransform(d * s, 0, 0, d * s, d * (mid + dx * s), d * (foot + dy * s)); gift(0, 0, a, b, c, e) }
-    g.setTransform(1, 0, 0, 1, 0, 0); g = was;
+  /* В лобби больше десяти тысяч штрихов. Рисовать их на телефоне нельзя: от этого падал Telegram целиком.
+     Поэтому слои один раз нарисованы в img/lobby-*.webp страницей tools/lobby.html, игра только ставит картинки на место.
+     Менял рисунок ёлки или города: открой tools/lobby.html и сохрани слои заново */
+  const GIFTS = [[-62, 0, 44, 38, '#e23542', '#fff3d6'], [54, -1, 42, 34, '#ffb52e', '#e23542'], [-28, 11, 28, 22, '#3a9be8', '#fff3d6'], [88, 9, 28, 22, '#9a6ae0', '#ffc83a']];
+  const LAYERS = { // x, y, w, h: какой кусок рисунка попал в картинку
+    back: { x: 0, y: 0, w: W, h: H, draw() { sky(); city(); snow() } },
+    tree: { x: -10, y: 60, w: 410, h: 570, draw: tree },
+    gifts: { x: -110, y: -70, w: 240, h: 100, draw() { for (const p of GIFTS) gift(...p) } }
+  };
+  function layer(name, q) { // рисует слой, нужно только для tools/lobby.html
+    const L = LAYERS[name], e = document.createElement('canvas'), was = g; e.width = L.w * q; e.height = L.h * q; g = e.getContext('2d', { willReadFrequently: true }); g.setTransform(q, 0, 0, q, -L.x * q, -L.y * q); seed = 11; L.draw(); g = was; return e;
   }
+  /* img: загруженные слои, box: где на экране стоит ёлка, hz: горизонт, foot: где стоят подарки, end: низ двора, d: плотность экрана */
+  function place(c, img, w, h, d, box, hz, foot, end) {
+    const put = (name, x, y, sx, sy) => { const L = LAYERS[name]; c.drawImage(img[name], x + L.x * sx, y + L.y * sy, L.w * sx, L.h * sy) };
+    c.setTransform(d, 0, 0, d, 0, 0); const k = Math.max(w / W, hz / 545); put('back', (w - W * k) / 2, hz - 545 * k, k, k);
+    const q = c.createLinearGradient(0, hz + 40, 0, end); q.addColorStop(0, '#ffffff00'); q.addColorStop(.8, '#ffffff'); q.addColorStop(1, '#ffffff'); c.fillStyle = q; c.fillRect(0, hz + 40, w, h);
+    const sx = box.width * .485 / 164, sy = box.height * .9 / (478 - 104), top = box.top + box.height * .055, mid = box.left + box.width / 2;
+    put('tree', mid - CX * sx, top - 104 * sy, sx, sy); put('gifts', mid, foot, sx * .92, sx * .92);
+  }
+  return { layer, place };
 })();
 
 return { ART, SPR, INK, sprite, forget, scene, paint: (ctx, k, m, t, o = {}) => { OPT = o; paint(ctx, k, m, t) } };
