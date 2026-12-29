@@ -320,6 +320,7 @@ function icon(k){
 const heart=(x,y,s,c)=>{g.save();g.translate(x,y);g.scale(s,s);g.fillStyle=c;g.beginPath();g.moveTo(0,8);g.bezierCurveTo(-14,-1,-7,-10,0,-4);g.bezierCurveTo(7,-10,14,-1,0,8);g.fill();g.restore()};
 const img=(k,alt)=>'<img src="'+icon(k)+'" alt="'+(alt||'')+'">';
 const I={ // контурные значки кнопок
+  send:'<svg viewBox="0 0 24 24"><path d="M20.500 4 3.500 11l6 2.500L12 20z M20.500 4 9.500 13.500"/></svg>',
   play:'<svg viewBox="0 0 24 24" class="fill"><path d="M7 4.500v15l12.500-7.500z"/></svg>',
   map:'<svg viewBox="0 0 24 24"><path d="M12 2.500 7 9.500h2.500L5 15.500h3L4 20.500h16l-4-5h3l-4.500-6H17zM12 20.500v2.500"/></svg>',
   shop:'<svg viewBox="0 0 24 24"><path d="M3 4h3l2.500 11h9.500l2.500-8H7M9.500 19.500v.1M17 19.500v.1"/></svg>',
@@ -353,8 +354,8 @@ function win(){
   count('sec',Math.round(G.sec));
   const d=S(),n=rate(),i=G.wave-1,last=G.wave==LEVELS.length;
   d.st[i]=(d.st[i]||0)|n;d.lv=Math.max(d.lv,Math.min(LEVELS.length,G.wave+1));pick=Math.min(LEVELS.length,G.wave+1);Save.put();G.mode='shop';$('ults').hidden=true;drop();Sound.ready((pick-1)%TUNES.length);
-  card((G.newBoss?'<div class="reveal"><img src="'+icon(G.newBoss)+'" alt=""><h2>'+BOSS[G.newBoss]+'</h2></div>':'')+'<div class="sum">'+goals(n,['Победа','Никто не упал',mmss(G.took??G.sec)+' из '+mmss(level().time)])+report()+'</div><div id="care"></div>'+lootBox(),last?['map','На карту']:['play','Следующий уровень'],last?()=>travel(0,openMap):()=>travel(0,()=>startLevel(G.wave+1)),last?null:['map','На карту'],()=>travel(0,openMap),1);
-  careBar();{const k=kinds(level()).find(k=>SCENES[k]);if(k)showScene(k,last?openAct:null)} // каждый раз, и при повторной победе тоже
+  card((G.newBoss?'<div class="reveal"><img src="'+icon(G.newBoss)+'" alt=""><h2>'+BOSS[G.newBoss]+'</h2></div>':'')+'<div class="sum">'+goals(n,['Победа','Никто не упал',mmss(G.took??G.sec)+' из '+mmss(level().time)])+report()+'</div><div id="care"></div>'+lootBox()+friendButton('friend'),last?['map','На карту']:['play','Следующий уровень'],last?()=>travel(0,openMap):()=>travel(0,()=>startLevel(G.wave+1)),last?null:['map','На карту'],()=>travel(0,openMap),1);
+  $('friend').onclick=()=>invite('drug');careBar();{const k=kinds(level()).find(k=>SCENES[k]);if(k)showScene(k,last?openAct:null)} // каждый раз, и при повторной победе тоже
 }
 // проиграл: все на носилках, шапки остались на поле. Одного лечим бесплатно, остальных за монеты
 function careBar(){ // кнопка лечения в окне итогов
@@ -533,12 +534,20 @@ function openTalon(){
   $('tclose').onclick=()=>b.remove();$('tget').onclick=()=>{d.tal=today();d.coins+=20;Save.put();Sound.buy();b.remove();drawMap()};
   (function f(n){if(!b.isConnected)return;const q=Math.min(devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight;if(c.width!=(w*q|0)||c.height!=(h*q|0)){c.width=w*q;c.height=h*q}const keep=[g,TH];g=c.getContext('2d');g.setTransform(q,0,0,q,0,0);if(w)clerk(w,h,calm?1.200:Math.max(0,(n-t0)/1000));[g,TH]=keep;requestAnimationFrame(f)})(t0);
 }
+// «Расстрелять друга»: в Telegram открывает выбор чата, в браузере обычное «Поделиться»
+function inviteText(now=new Date()){const t=ticket(now);return t.late?INVITE.late:now.getMonth()==11?INVITE.before:INVITE.today}
+function invite(mark,text=inviteText()){
+  const url=INVITE.bot+'?start='+mark,share='https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent(text),site=()=>window.open(share,'_blank','noopener');
+  if(tg?.initData){try{tg.openTelegramLink(share)}catch(e){site()}return}
+  if(navigator.share)navigator.share({text,url}).catch(e=>{if(e.name!='AbortError')site()});else site();
+}
+const friendButton=id=>'<button id="'+id+'" class="friend">'+I.send+INVITE.button+'</button>';
 // «Акт о расстреле»: статистика за всю игру, потом открытка автора
 function sheetOver(id,label,html){$(id)?.remove();const b=document.createElement('section');b.id=id;b.className='final';b.setAttribute('aria-label',label);b.innerHTML=html;document.body.append(b);return b}
 function openAct(){
   const d=S(),n=d.n,top=Object.keys(n).filter(k=>k[0]=='x'&&WIKI[k.slice(1)]).sort((a,b)=>n[b]-n[a])[0],k=top?.slice(1);
-  sheetOver('act','Акт о расстреле','<div class="paper">'+Ending.act(n,{hats:Object.keys(HATS).filter(h=>d.hf.includes(h)).length,allHats:Object.keys(HATS).length,victim:k&&{name:WIKI[k][0],pic:icon(k),times:n[top]}})+'</div><div class="row"><button id="actgo" class="big">Дальше</button></div>');
-  sfx.crash();$('actgo').onclick=()=>{$('act').remove();openAuthor()};
+  sheetOver('act','Акт о расстреле','<div class="paper">'+Ending.act(n,{hats:Object.keys(HATS).filter(h=>d.hf.includes(h)).length,allHats:Object.keys(HATS).length,victim:k&&{name:WIKI[k][0],pic:icon(k),times:n[top]}})+'</div><div class="row">'+friendButton('actfriend')+'<button id="actgo" class="big">Дальше</button></div>');
+  $('actfriend').onclick=()=>invite('akt',INVITE.act.replace('{n}',n.out||0));sfx.crash();$('actgo').onclick=()=>{$('act').remove();openAuthor()};
 }
 function openAuthor(){
   const b=sheetOver('author','Открытка от автора','<canvas aria-hidden="true"></canvas><div class="paper">'+Ending.card()+'</div><div class="row">'+(AUTHOR.link?'<button id="channel" class="big">Мой канал</button>':'')+'<button id="authok" class="'+(AUTHOR.link?'sq':'big')+'" aria-label="К ёлке">'+(AUTHOR.link?I.back:'К ёлке')+'</button></div>'),c=b.querySelector('canvas'),t0=performance.now();
@@ -1569,7 +1578,7 @@ addEventListener('keydown',e=>{if(e.code=='Space'&&G.mode=='play'){e.preventDefa
 addEventListener('resize',()=>{layout();LB.stale=performance.now()+250});
 
 /* ---------- Запуск ---------- */
-G.api={smash,iglooWait,openAct,openAuthor,count,refreshCard,ticket,found,progress,hurt,roster,ready,health,healCost,heal,hire,openShop,CFG,LINES,step,linger,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB,K,showScene,openTalon,host,scene:()=>scenery}; // для тестов
+G.api={invite,inviteText,lose,smash,iglooWait,openAct,openAuthor,count,refreshCard,ticket,found,progress,hurt,roster,ready,health,healCost,heal,hire,openShop,CFG,LINES,step,linger,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB,K,showScene,openTalon,host,scene:()=>scenery}; // для тестов
 // рисует кого угодно на чужом холсте: этим пользуется characters.html
 G.api.paint=(ctx,fn)=>{const keep=[g,TH];g=ctx;TH=THEMES.day;try{fn({...TOOLS(),shade:c=>{TH={...TH,sh:c}},depth,trek,clerk,peng,man,hero,dummy,face,igloo,depth})}finally{[g,TH]=keep}};
 Object.assign(G.api,{WIKI,NPC,CFG,icon});
