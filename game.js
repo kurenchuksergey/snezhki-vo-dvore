@@ -184,14 +184,18 @@ const alive=a=>a.filter(o=>o.hp>0);
 // стенка = столбики блоков: 'heights' вроде '121' задаёт силуэт. col[i]: сколько блоков осталось, dmg[i]: побито у верхнего
 const COLW=23;
 function newWall(x,y,heights,team,hp=CFG.blockHp,bh=CFG.blockH){const col=[...heights].map(Number),n=col.length;
-  return{x,y,w:n*COLW,team,n,hp,bh,col,dmg:Array(n).fill(0),hit:Array(n).fill(0)}}
+  return{x,y,w:n*COLW,team,n,hp,bh,col,dmg:Array(n).fill(0),low:col.map(h=>Array(h).fill(0)),hit:Array(n).fill(0)}} // dmg: трещины верхнего блока в столбике, low: трещины тех, что под ним
 // свои стенки по уровням прокачки: силуэт первой, силуэт второй, прочность блока
 const MINE=[['111','',2],['222','',2],['222','222',3]],WALLS=[['Стенка','1 этаж: прячься'],['Стенка Pro','2 этажа: стой и кидай'],['Вторая Pro','ещё одна в 2 этажа']];
+/* Снежок попал в столбик i. Рушится только верхний блок. Попали ниже: нижний трескается, но держится, пока на нём стоят.
+   Треснул до предела: дальше удар уходит наверх, поэтому ни один снежок не пропадает */
 function smash(w,i,b){
-  if(!b.gun)w.dmg[i]+=b.boot||b.big?w.hp:b.r>7?2:1; // снегомёт стенки не ломает
+  let hurt=b.boot||b.big?w.hp:b.r>7?2:1;const row=Math.max(0,Math.floor(b.z/w.bh)),low=w.low[i];
+  if(hurt<w.hp&&row<w.col[i]-1){const take=Math.min(hurt,w.hp-1-low[row]);low[row]+=take;hurt-=take}
+  w.dmg[i]+=hurt;
   w.hit[i]=.16;puff(b.x,b.y,b.z,8);sfx.wall();
   if(w.dmg[i]<w.hp)return;
-  w.dmg[i]=0;w.col[i]--;if(w.team&&!b.boot)count('walls');
+  w.col[i]--;w.dmg[i]=w.col[i]?low[w.col[i]-1]:0;if(w.team&&!b.boot)count('walls');
   const a=(i+.5)*w.w/w.n-w.w/2,x=w.x+a*L.x,y=w.y+a*L.y,z=(w.col[i]+.5)*w.bh,k=w.team?1:-1;
   puff(x,y,z,12);
   for(let j=0;j<5;j++)G.bits.push({x:x+R(-6,6),y:y+R(-3,3),z:z+R(-5,5),vx:F.x*k*R(30,90)+R(-30,30),vy:F.y*k*R(30,90)+R(-14,14),vz:R(50,130),r:R(4,6.5),l:R(.7,1.1),col:j%2?'#fff':'#e6dffa'});
@@ -1335,8 +1339,8 @@ function wall(w){
     g.fillStyle=TH.sh;g.beginPath();[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([p,q])=>g.lineTo(x+(h?9:2)+p*la/2*L.x+q*T/2*F.x,y+4+p*la/2*L.y+q*T/2*F.y));g.fill();
     if(h)prism(g,x,y,la-1,T,h,top,face,end);
     else for(let c=j;c<=i;c++){const b=(c+.5)*COLW-w.w/2;el(w.x+b*L.x-3,w.y+b*L.y+1,9,5,'#fff');el(w.x+b*L.x+5,w.y+b*L.y+4,5,3.5,'#f1edfd')}
-    for(let c=j;c<=i;c++)if(w.col[c]&&w.dmg[c]){ // трещины
-      const b=(c+.5)*COLW-w.w/2,X=w.x+b*L.x+k-T/2*F.x,Y=w.y+b*L.y-T/2*F.y-(w.col[c]-1)*w.bh,f=w.dmg[c]/w.hp,P=(u,v)=>[X+u*COLW*L.x,Y+u*COLW*L.y-v*w.bh];
+    for(let c=j;c<=i;c++)for(let q=0;q<w.col[c];q++){const cracks=q==w.col[c]-1?w.dmg[c]:w.low[c][q];if(!cracks)continue; // трещины
+      const b=(c+.5)*COLW-w.w/2,X=w.x+b*L.x+k-T/2*F.x,Y=w.y+b*L.y-T/2*F.y-q*w.bh,f=cracks/w.hp,P=(u,v)=>[X+u*COLW*L.x,Y+u*COLW*L.y-v*w.bh];
       line(1.8,'#8577bd',P(-.05,.95),P(.08,.66),P(-.1,.45),P(.04,.12));if(f>.34)line(1.8,'#8577bd',P(.08,.66),P(.3,.5),P(.36,.28));if(f>.6)line(1.8,'#8577bd',P(-.1,.45),P(-.34,.58),P(-.4,.8))}
     i=j-1;
   }
@@ -1541,7 +1545,7 @@ addEventListener('keydown',e=>{if(e.code=='Space'&&G.mode=='play'){e.preventDefa
 addEventListener('resize',()=>{layout();LB.stale=performance.now()+250});
 
 /* ---------- Запуск ---------- */
-G.api={iglooWait,openAct,openAuthor,count,refreshCard,ticket,found,progress,hurt,roster,ready,health,healCost,heal,hire,openShop,CFG,LINES,step,linger,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB,K,showScene,openTalon,host,scene:()=>scenery}; // для тестов
+G.api={smash,iglooWait,openAct,openAuthor,count,refreshCard,ticket,found,progress,hurt,roster,ready,health,healCost,heal,hire,openShop,CFG,LINES,step,linger,draw,toss,range,startLevel,aim,inv,at,safe,shelter,openMap,egg,mk:foe,hud,npcAt,roll,CHANCE,odds,HATS,tab,SK:SKINS,ult,win,LB,K,showScene,openTalon,host,scene:()=>scenery}; // для тестов
 // рисует кого угодно на чужом холсте: этим пользуется characters.html
 G.api.paint=(ctx,fn)=>{const keep=[g,TH];g=ctx;TH=THEMES.day;try{fn({...TOOLS(),shade:c=>{TH={...TH,sh:c}},depth,trek,clerk,peng,man,hero,dummy,face,igloo,depth})}finally{[g,TH]=keep}};
 Object.assign(G.api,{WIKI,NPC,CFG,icon});
