@@ -97,32 +97,21 @@ const SCENES = (() => {
       }
     },
 
-    // финал: чёрно-белый эдит, потом все вместе под ёлкой
+    // финал: чёрно-белый эдит
     chad: {
-      sec: 17, alt: 'Чёрно-белый Гигаснеговик отвечает «Да», потом все боссы и бойцы встречают Новый год',
-      tune: { bpm: 126, beat: 4, tap: 'disco', volume: .85, notes: 'A3:.5 A3:.5 R:.5 C4:.5 R:.5 A3:.5 G3 A3:.5 A3:.5 R:.5 C4:.5 R:.5 D4:.5 E4 F4:.5 F4:.5 R:.5 E4:.5 R:.5 D4:.5 C4 E4:4 A4:.5 E5:.5 D5:.5 E5:.5 C5 A4 C5 D5 E5:2 E5:.5 E5:.5 E5 E5:.5 E5:.5 E5 E5:.5 G5:.5 C5:.5 D5:.5 E5:2 G5 E5 C5 E5 D5 B4 C5:2', chords: 'Am Am F E Am Am C C C' },
+      sec: 9, alt: 'Чёрно-белый Гигаснеговик отвечает «Да»',
+      tune: { bpm: 126, beat: 4, tap: 'disco', volume: .85, notes: 'A3:.5 A3:.5 R:.5 C4:.5 R:.5 A3:.5 G3 A3:.5 A3:.5 R:.5 C4:.5 R:.5 D4:.5 E4 F4:.5 F4:.5 R:.5 E4:.5 R:.5 D4:.5 C4 E4:4 A3:.5 A3:.5 R:.5 C4:.5 A3 R', chords: 'Am Am F E Am' },
       film(a, w, h, t) {
-        const { g, el, rr, line, poly } = a, u = Math.min(w, h * .62), CUT = 8.6;
-        if (t < CUT) {
-          a.shade('#00000088'); const q = g.createRadialGradient(w / 2, h * .42, 0, w / 2, h * .42, Math.max(w, h) * .6); q.addColorStop(0, '#8a8a92'); q.addColorStop(1, '#0c0c10'); g.fillStyle = q; g.fillRect(0, 0, w, h);
-          const beat = Math.max(0, 1 - (t * 2.1 % 1) * 3) * .03, z = u / 92 * (1 + from(t, 0, CUT) * .3 + (t > 3.6 ? beat : 0)); who(a, 'chad', w / 2, h * .5 + u * .46 * (1 + from(t, 0, CUT) * .22), z, t > 3.6 && t < 6 ? { flex: 1 } : { mood: 'idle' });
-          const s = w * (from(t, .8, 2.6) * 2.2 - .6) + (t > 5.6 ? w * (from(t, 5.8, 7.4) * 2.2 - 2.2) : 0); g.save(); g.globalCompositeOperation = 'soft-light'; g.globalAlpha = .7; poly('#ffffff', [s, 0], [s + w * .22, 0], [s - w * .1, h], [s - w * .32, h]); g.restore();
-          g.save(); g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); g.restore();
-          rr(0, 0, w, h * .1, 0, '#000'); rr(0, h * .9, w, h * .1, 0, '#000'); const T = { max: w * .88, font: 'Rubik,sans-serif' };
-          word(a, '— Тебя закидали снежками. Обидно?', w / 2, h * .16, u * .062, seen(t, .8, 3.3), T); word(a, 'Нет.', w / 2, h * .85, u * .14, seen(t, 2, 3.4, .1), { edge: '#000' });
-          word(a, '— А ведь ты растаешь весной', w / 2, h * .16, u * .062, seen(t, 3.7, 5.9), T); word(a, 'Да.', w / 2, h * .85, u * .14, seen(t, 4.8, 6, .1), { edge: '#000' });
-          word(a, '— И придёшь снова?', w / 2, h * .16, u * .062, seen(t, 6.2, 8.5), T); word(a, 'Да.', w / 2, h * .85, u * .2, seen(t, 7.2, CUT, .08), { edge: '#000' });
-          if (t < .5) { g.globalAlpha = 1 - t * 2; g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.globalAlpha = 1 } return;
-        }
-        a.shade('#b9b4e6'); const q = t - CUT; fill(a, w, h, '#161a4c', '#4a3d8f', '#c98ab0');
-        for (let i = 0; i < 5; i++) { const at = i * 1.1 % 3.3 + .2, p = (q + 3.3 - at) % 3.3 / 1.5; if (q < at || p > 1) continue; const X = w * [.18, .8, .5, .3, .7][i], Y = h * [.18, .14, .1, .3, .27][i], c = ['#ffd23f', '#ff5f7a', '#7dffb0', '#7fd0ff', '#ff9ae0'][i]; g.globalAlpha = 1 - p; for (let j = 0; j < 18; j++) { const b = j * .349, r = ease(Math.min(1, p * 1.4)) * u * .24; el(X + Math.cos(b) * r, Y + Math.sin(b) * r + p * p * u * .08, u * .011, u * .011, c); line(1.6, c, [X + Math.cos(b) * r * .7, Y + Math.sin(b) * r * .7], [X + Math.cos(b) * r, Y + Math.sin(b) * r]) } } g.globalAlpha = 1;
-        const gy = h * .6; el(w / 2, gy + h * .32, w * 1.1, h * .42, '#eef0ff'); const tx = w / 2, th = u * .62; rr(tx - u * .03, gy - u * .06, u * .06, u * .1, 2, '#7a4326');
-        for (const [y, r] of [[0, .3], [.17, .24], [.33, .17]]) poly('#1f7a5c', [tx - u * r, gy - u * (y + .02)], [tx + u * r, gy - u * (y + .02)], [tx, gy - u * (y + .3)]); for (let i = 0; i < 14; i++) { const y = .03 + i * .04, r = .25 * (1 - y / .66); el(tx + Math.sin(i * 2.4) * u * r, gy - u * y - u * .02, u * .013, u * .013, Math.sin(t * 5 + i) > 0 ? ['#ffd23f', '#ff5f7a', '#7fd0ff'][i % 3] : '#ffffff88') } word(a, '★', tx, gy - th + u * .04, u * .13, 1, { c: '#ffd23f', edge: '#8a5a10', font: 'system-ui,sans-serif' });
-        const row = (list, y, s, d) => list.forEach((k, i) => who(a, k, w * (.5 + (i - (list.length - 1) / 2) * d), h * y - Math.abs(Math.sin(t * 6 + i * 1.7)) * u * .025, s, { mood: 'laugh', i }));
-        const s = u / 260; row(['skuf', 'wolf', 'chad', 'granny'], .7, s, .25); row(['cat', 'penguin', 'babun', 'kolb', 'son'], .8, s, .2); row(['six', 'sucker', 'bigfan'], .985, s, .37);
-        [-1, 0, 1].forEach((i, n) => { g.save(); const x = w * (.5 + i * .17), y = h * .885 - Math.abs(Math.sin(t * 7 + n)) * u * .04; g.translate(x, y); g.scale(s * 1.1 / a.depth(0), s * 1.1 / a.depth(0)); a.man({ ...a.hero(n), x: 0, y: 0, npc: 1, size: 1, mood: 'laugh' }); g.restore() });
-        flakes(a, w, h, t, 60); const p = from(q, .3, .9); word(a, 'С Новым годом!', w / 2, h * .11, u * .14 * (.6 + .4 * p), Math.min(p, seen(t, CUT, 17.2)), { max: w * .92, c: '#ffd23f', edge: '#7a1f3a' });
-        if (q < .35) { g.globalAlpha = 1 - q / .35; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.globalAlpha = 1 }
+        const { g, rr, poly } = a, u = Math.min(w, h * .62), CUT = 9;
+        a.shade('#00000088'); const q = g.createRadialGradient(w / 2, h * .42, 0, w / 2, h * .42, Math.max(w, h) * .6); q.addColorStop(0, '#8a8a92'); q.addColorStop(1, '#0c0c10'); g.fillStyle = q; g.fillRect(0, 0, w, h);
+        const beat = Math.max(0, 1 - (t * 2.1 % 1) * 3) * .03, z = u / 92 * (1 + from(t, 0, CUT) * .3 + (t > 3.6 ? beat : 0)); who(a, 'chad', w / 2, h * .5 + u * .46 * (1 + from(t, 0, CUT) * .22), z, t > 3.6 && t < 6 ? { flex: 1 } : { mood: 'idle' });
+        const s = w * (from(t, .8, 2.6) * 2.2 - .6) + (t > 5.6 ? w * (from(t, 5.8, 7.4) * 2.2 - 2.2) : 0); g.save(); g.globalCompositeOperation = 'soft-light'; g.globalAlpha = .7; poly('#ffffff', [s, 0], [s + w * .22, 0], [s - w * .1, h], [s - w * .32, h]); g.restore();
+        g.save(); g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); g.restore();
+        rr(0, 0, w, h * .1, 0, '#000'); rr(0, h * .9, w, h * .1, 0, '#000'); const T = { max: w * .88, font: 'Rubik,sans-serif' };
+        word(a, '— Тебя закидали снежками. Обидно?', w / 2, h * .16, u * .062, seen(t, .8, 3.3), T); word(a, 'Нет.', w / 2, h * .85, u * .14, seen(t, 2, 3.4, .1), { edge: '#000' });
+        word(a, '— А ведь ты растаешь весной', w / 2, h * .16, u * .062, seen(t, 3.7, 5.9), T); word(a, 'Да.', w / 2, h * .85, u * .14, seen(t, 4.8, 6, .1), { edge: '#000' });
+        word(a, '— И придёшь снова?', w / 2, h * .16, u * .062, seen(t, 6.2, 8.5), T); word(a, 'Да.', w / 2, h * .85, u * .2, seen(t, 7.2, CUT, .08), { edge: '#000' });
+        const dark = Math.max(1 - t * 2, (t - 8.4) * 2); if (dark > 0) { g.globalAlpha = clamp(dark); g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.globalAlpha = 1 }
       }
     }
   };
