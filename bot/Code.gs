@@ -7,7 +7,7 @@ const GAME = 'https://kurenchuksergey.github.io/snezhki-vo-dvore/';
 const PHOTO = GAME + 'promo/oblozhka_640x360.png';
 const TALON = GAME + 'promo/talon.jpg';
 const BOT = 'https://t.me/rasstrel_snezhkami_bot';
-const HELLO = 'Талон на расстрел снежками выдан. Явка во двор обязательна, варежки свои.\n\nЗапомнил имя и ник, чтобы звать на новые расстрелы. Забыть всё: /stop';
+const HELLO = 'Талон на расстрел снежками выдан. Явка во двор обязательна, варежки свои.\n\nЗапомнил имя и ник, чтобы звать на новые расстрелы. Считаю бои: кто где победил и слёг. Забыть всё: /stop';
 const BYE = 'Помилован. Всё про тебя забыл. Передумаешь: /start';
 
 /** Запустить один раз руками после развёртывания: готовит таблицу и говорит Telegram, куда слать сообщения. */
@@ -27,6 +27,7 @@ function check() {
 }
 
 function doPost(e) {
+  if (e.parameter.stat) { stat(JSON.parse(e.postData.contents)); return HtmlService.createHtmlOutput('ok'); } // статистика из игры, см. Stats.gs
   if (e.parameter.talon) return ContentService.createTextOutput(JSON.stringify(talon(JSON.parse(e.postData.contents)))).setMimeType(ContentService.MimeType.JSON); // зовёт игра
   if (e.parameter.key && e.parameter.key === prop('KEY')) handle(JSON.parse(e.postData.contents)); // зовёт Telegram
   return HtmlService.createHtmlOutput('ok'); // именно Html: на текстовый ответ Google шлёт перенаправление, и Telegram повторяет запрос
@@ -41,7 +42,7 @@ function handle(update) {
   lock.waitLock(25000); // двое нажали Start одновременно: пишем по очереди
   try {
     if (seen.get(id)) return; // Telegram прислал то же самое второй раз
-    if (stop) forget(chat.id);
+    if (stop) { forget(chat.id); forgetStat(chat.id); }
     else if (message) save(message.from, text.startsWith('/start') ? text.slice(6).trim() : null);
     else if (member.new_chat_member.status === 'kicked') mute(chat.id);
     seen.put(id, '1', 21600);

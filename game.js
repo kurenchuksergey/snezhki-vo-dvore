@@ -266,7 +266,7 @@ function startLevel(n){
   warm.q=[];[...G.heroes,...G.foes].forEach(o=>warm.add(o));
   {const o=G.foes.find(o=>o.boss);if(o){G.bossIn=o.k;G.banner=2.4;talk(o,'in',1)}} // нет иглу: босс стоит на поле с самого начала
   hud();G.mode='play';$('ov').hidden=true;$('map').hidden=true;$('lob').hidden=true;$('hud').hidden=false;
-  ultBar();
+  ultBar();note('start');
 }
 function clock(){const t=Math.max(0,Math.ceil(level().time-(G.took??G.sec))),e=$('wv'),s=mmss(t);if(e.textContent!=s){e.textContent=s;$('clock').classList.toggle('late',!t)}}
 function hud(){clock();$('rush').textContent=G.mode=='map'?'':alive(G.foes).length;$('domes').hidden=!G.igloos.length;$('domn').textContent=domes().length;$('sc').textContent=G.picked||0}
@@ -349,9 +349,11 @@ function pause(){if(G.mode!='play')return;G.mode='pause';drop();card('',['play',
 const rate=()=>1+(G.heroes.every(h=>h.hp>0)?2:0)+((G.took??G.sec)<=level().time?4:0); // took: на какой секунде упал последний враг
 // отряд после боя: у кого сколько осталось, раненые на носилках
 const report=()=>'<div class="report">'+roster().map(id=>'<div><img src="'+portrait(id)+'" alt="">'+hearts(health(id),full(id))+'</div>').join('')+'</div>';
+// строка в статистику: на каком уровне, за сколько секунд и с кем
+function note(what){Stat.send(what,{level:G.wave,sec:Math.round(G.took??G.sec),squad:(S().squad||[]).join(),wall:S().up.wall,gun:S().up.gun})}
 function win(){
   for(const id of G.loot)own(id);
-  count('sec',Math.round(G.sec));
+  count('sec',Math.round(G.sec));note('win');
   const d=S(),n=rate(),i=G.wave-1,last=G.wave==LEVELS.length;
   d.st[i]=(d.st[i]||0)|n;d.lv=Math.max(d.lv,Math.min(LEVELS.length,G.wave+1));pick=Math.min(LEVELS.length,G.wave+1);Save.put();G.mode='shop';$('ults').hidden=true;drop();Sound.ready((pick-1)%TUNES.length);
   card((G.newBoss?'<div class="reveal"><img src="'+icon(G.newBoss)+'" alt=""><h2>'+BOSS[G.newBoss]+'</h2></div>':'')+'<div class="sum">'+goals(n,['Победа','Никто не слёг',mmss(G.took??G.sec)+' из '+mmss(level().time)])+report()+'</div><div id="care"></div>'+lootBox()+friendButton('friend'),last?['map','На карту']:['play','Следующий уровень'],last?()=>travel(0,openMap):()=>travel(0,()=>startLevel(G.wave+1)),last?null:['map','На карту'],()=>travel(0,openMap),1);
@@ -365,7 +367,7 @@ function careBar(){ // кнопка лечения в окне итогов
 }
 function refreshCard(){const r=$('txt').querySelector('.report');if(r)r.outerHTML=report();careBar();badge()}
 function lose(){
-  count('sec',Math.round(G.sec));G.mode='over';$('ults').hidden=true;drop();Save.put();loseCard();
+  count('sec',Math.round(G.sec));note('lose');G.mode='over';$('ults').hidden=true;drop();Save.put();loseCard();
   try{tg?.HapticFeedback?.notificationOccurred('error')}catch(e){}
 }
 function loseCard(){
@@ -539,7 +541,7 @@ function inviteText(now=new Date()){const t=ticket(now);return t.late?INVITE.lat
 // талон с картинкой готовит скрипт бота; не вышло за 6 секунд или Telegram старый: обычная ссылка
 let inviting=false;
 async function invite(mark,text=inviteText()){
-  if(inviting)return;
+  if(inviting)return;Stat.send('friend');
   if(!tg?.initData||!INVITE.script||!tg.isVersionAtLeast?.('8.0'))return inviteLink(mark,text);
   inviting=true;const bs=[...document.querySelectorAll('.friend')],stop=new AbortController(),t=setTimeout(()=>stop.abort(),6000);bs.forEach(b=>b.classList.add('wait'));let id;
   try{const r=await(await fetch(INVITE.script+'?talon=1',{method:'POST',body:JSON.stringify({initData:tg.initData,mark,text}),signal:stop.signal})).json();id=r.ok&&r.id}catch(e){}
@@ -556,14 +558,16 @@ const friendButton=id=>'<button id="'+id+'" class="friend">'+I.send+INVITE.butto
 // «Акт о расстреле»: статистика за всю игру, потом открытка автора
 function sheetOver(id,label,html){$(id)?.remove();const b=document.createElement('section');b.id=id;b.className='final';b.setAttribute('aria-label',label);b.innerHTML=html;document.body.append(b);return b}
 function openAct(){
+  Stat.send('act');
   const d=S(),n=d.n,top=Object.keys(n).filter(k=>k[0]=='x'&&WIKI[k.slice(1)]).sort((a,b)=>n[b]-n[a])[0],k=top?.slice(1);
   sheetOver('act','Акт о расстреле','<div class="paper">'+Ending.act(n,{hats:Object.keys(HATS).filter(h=>d.hf.includes(h)).length,allHats:Object.keys(HATS).length,victim:k&&{name:WIKI[k][0],pic:icon(k),times:n[top]}})+'</div><div class="row">'+friendButton('actfriend')+'<button id="actgo" class="big">Дальше</button></div>');
   $('actfriend').onclick=()=>invite('akt',INVITE.act.replace('{n}',n.out||0));sfx.crash();$('actgo').onclick=()=>{$('act').remove();openAuthor()};
 }
 function openAuthor(){
+  Stat.send('author');
   const open=url=>{try{if(tg?.initData)return tg.openTelegramLink(url)}catch(e){}window.open(url,'_blank','noopener')};
   const b=sheetOver('author','Открытка от автора','<div class="photo"><img src="img/author.webp" alt="Сергей, автор игры, в костюме пса из мема, в руке табличка This is fine"><canvas aria-hidden="true"></canvas></div><div class="paper">'+Ending.card()+'</div><div class="row"><button id="authok" class="sq" aria-label="К ёлке">'+I.back+'</button><button id="channel" class="big">Мой канал</button></div>'),c=b.querySelector('canvas'),t0=performance.now();
-  Sound.win();$('authok').onclick=()=>b.remove();$('channel').onclick=()=>open(AUTHOR.link);
+  Sound.win();$('authok').onclick=()=>b.remove();$('channel').onclick=()=>{Stat.send('channel');open(AUTHOR.link)};
   (function f(now){if(!b.isConnected)return;const q=Math.min(devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight;if(c.width!=(w*q|0)||c.height!=(h*q|0)){c.width=w*q;c.height=h*q}if(w)G.api.paint(c.getContext('2d'),a=>{a.g.setTransform(q,0,0,q,0,0);Ending.film(a,w,h,Math.max(0,(now-t0)/1000))});requestAnimationFrame(f)})(t0);
 }
 function openWiki(){
@@ -1605,7 +1609,7 @@ function loop(t){
   const open=G.mode=='map'&&$('store').hidden&&$('wiki').hidden,rest=!open||!!LB.still;if(LB.rest!=rest){LB.rest=rest;$('lob').classList.toggle('still',rest)} // под магазином снег не гоняем
   if(G.mode!='map')draw();else if(open)lobbyFrame(ms)}
 function boot(d){
-  layout();pick=S().lv;hud();
+  layout();pick=S().lv;hud();Stat.send('open');
   if(d?.lvl&&d.lvl<=S().lv){startLevel(d.lvl);pause()}else openMap();
   Save.sync(()=>{hud();if(G.mode=='map'){pick=S().lv;drawMap()}});
   requestAnimationFrame(loop);
