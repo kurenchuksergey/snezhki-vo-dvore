@@ -505,4 +505,38 @@ class GigaSnowman extends Boss {
   }
 }
 
-const BOSS_CLASS = { bigfan: BigFan, sucker: Vacuum, penguin: Penguin, six: SixSeven, cat: Cat, kolb: Sausage, babun: Baboon, granny: Granny, son: MomsFriendSon, wolf: Wolf, skuf: Skuf, chad: GigaSnowman };
+/* Дед Мороз. Уже отметил. Поднимает мешок над головой и вытряхивает: по двору катятся подарки, красные взрываются, в зелёных монеты.
+   Попал, пока мешок над головой: подарки не выкатятся */
+class DedMoroz extends Boss {
+  states = {
+    walk: { seconds: 3.4, next: 'lift' },
+    lift: {
+      seconds: 1.1, next: 'spill',
+      enter: () => { this.say('act'); this.sound('toss') },
+      tick: () => { this.busy(); this.body.act = this.left },
+      exit: () => { this.body.act = 0 }
+    },
+    spill: {
+      seconds: 1.2, next: 'walk',
+      enter: () => {
+        const angry = this.body.hp <= this.body.max / 2;
+        this.bag = (angry ? [1, 0, 1, 1, 0, 1] : [1, 0, 1, 0, 1]);
+      },
+      tick: () => {
+        this.busy(); this.body.act = 1;
+        while (this.bag.length && this.left < 1.1 - (this.sent || 0) * .2) { this.sent = (this.sent || 0) + 1; this.roll(this.bag.shift()) }
+      },
+      exit: () => { this.body.act = 0; this.sent = 0 }
+    }
+  };
+  // красный катится к бойцу, зелёный куда придётся
+  roll(bomb) {
+    const { body, game } = this, { A } = game.field(), hero = this.randomHero(); if (!hero) return;
+    const to = bomb ? { x: hero.x + this.spread(26), y: hero.y } : game.at(this.spread(A * .9), -70), d = Math.hypot(to.x - body.x, to.y - body.y) || 1;
+    game.gift({ x: body.x, y: body.y + 4, dx: (to.x - body.x) / d, dy: (to.y - body.y) / d, v: bomb ? 105 : 80, t: 0, hop: 0, bomb });
+    this.sound('land');
+  }
+  onStun() { if (this.state == 'lift') this.go('walk') }
+}
+
+const BOSS_CLASS = { moroz: DedMoroz, bigfan: BigFan, sucker: Vacuum, penguin: Penguin, six: SixSeven, cat: Cat, kolb: Sausage, babun: Baboon, granny: Granny, son: MomsFriendSon, wolf: Wolf, skuf: Skuf, chad: GigaSnowman };

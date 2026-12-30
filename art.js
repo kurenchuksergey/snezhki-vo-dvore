@@ -312,6 +312,62 @@ const ART = {
       if (!OPT.bald) { form('M-14 -129Q4 -112 25 -129Q28 -133 24 -135Q6 -124 -10 -133Q-16 -133 -14 -129Z', '#ffd23f', { s: 3, sh: '#d99a1e' }); form(box(22, -139, 6, 6, 1.500), '#7a5a24', { s: 1, line: 1.600 }) }
       g.restore();
     } },
+  moroz: { name: 'Дед Мороз', foe: 1, note: 'Уже отметил. Шапка набок, в бороде мандаринка, на шее гирлянда.',
+    draw(m, t) {
+      const act = m == 'act', up = m == 'angry', down = m == 'ko' || m == 'dizzy', b = bob(t) * .7; if (act) m = 'laugh';
+      const C = '#2f62d6', CD = '#1d3f9c', S = '#f3bd97', SD = '#d98f6f', W = '#f6f5fc', WD = '#b7b1d8', R = '#d8323f', SK = '#a8324a', G = '#ffc83a';
+      shadow(52, 11);
+      // подарок: коробка с бантом
+      const gift = (x, y, r, w, c, c2) => { g.save(); g.translate(x, y); g.rotate(r); form(box(-w / 2, -w / 2, w, w, 2), c, { s: 3, line: 1.8 }); stroke(c2, w * .2, `M0 ${-w / 2 + 1}V${w / 2 - 1}`, 'butt'); stroke(c2, w * .2, `M${-w / 2 + 1} 0H${w / 2 - 1}`, 'butt'); for (const s of [-1, 1]) form(oval(s * w * .22, -w * .6, w * .24, w * .15, s * -.5), c2, { s: 1, line: 1.4 }); g.restore() };
+      const mit = (x, y, s) => { form(oval(x + s * 6, y - 3, 3.8, 5, s * .5), R, { s: 2, h: 1 }); form(oval(x, y, 8, 8.4), R, { s: 3, tex: () => knit(x - 8, y - 7, 16, 16, dark(R, .22)) }) };
+      const cuff = (x, y, r) => { g.save(); g.translate(x, y); g.rotate(r); fur(row(-7, 0, 7, 0, 4), 4.4, W); g.restore() };
+      const sack = (x, y, r, k = 1) => { g.save(); g.translate(x, y); g.rotate(r); g.scale(k, k);
+        gift(-10, -31, -.3, 17, '#43b06a', '#fff6e2'); gift(8, -33, .25, 15, '#ffb52e', R);
+        form('M-15 -24Q-40 -8 -34 18Q-28 34 0 34Q28 34 34 18Q40 -8 15 -24Q0 -18 -15 -24Z', SK, { s: 9, tex: () => { for (const [q, w] of [[-14, -20], [0, 0], [14, 20]]) stroke(dark(SK, .3), 1.6, `M${q * .7} -20Q${w} 4 ${w * .8} 32`) } });
+        form(box(4, 2, 15, 14, 2), '#e8b04a', { s: 2, line: 1.6 }); stroke('#7a3a1c', 1.4, 'M6 0v3M11 0v3M16 0v3M6 15v3M11 15v3M16 15v3');
+        form('M-18 -27Q0 -19 18 -27Q19 -20 15 -17Q0 -11 -15 -17Q-19 -20 -18 -27Z', '#c8465c', { s: 2 }); g.restore() };
+      if (!act) sack(-44, -48, -.22, 1.02);
+      // валенки
+      for (const s of [-1, 1]) form(`M${s * 15 - 9} -20h18v13q7 1 6 8q0 3 -4 3h-23q-4 -8 3 -24z`, '#d9d5ea', { s: 4, tex: () => { hairs(s * 15, -8, 12, 9, 12, '#aaa4c6', 3); star(s * 15, -10, 4, '#8fb4ff') } });
+      // шуба
+      form('M-27 -80Q-48 -46 -45 -14Q0 0 45 -14Q48 -46 27 -80Q0 -88 -27 -80Z', C, { s: 13, tex: () => { for (const [x, y, r] of [[-28, -36, 7], [28, -34, 7], [-20, -58, 5], [22, -58, 5], [-34, -20, 4], [36, -20, 4]]) { for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3 + .3; stroke('#bcd3ff', 1.7, `M${x - Math.cos(a) * r} ${y - Math.sin(a) * r}L${x + Math.cos(a) * r} ${y + Math.sin(a) * r}`) } dot(x, y, 1.6, '#fff') } } });
+      fur(Array.from({ length: 9 }, (_, i) => [2 + Math.sin(i * .5) * 2.5, -74 + i * 7.4]), 6, W); fur(row(-43, -13, 43, -13, 15, 7), 6, W);
+      // кушак, один конец выбился
+      form('M-39 -47Q0 -33 39 -47L41 -37Q0 -23 -41 -37Z', R, { s: 3, tex: () => { for (let i = -4; i < 5; i++) stroke(G, 1.4, `M${i * 9 - 2} ${-40 + (16 - i * i) * .45}l3 3l3 -3`) } }); form('M12 -34Q22 -26 17 -10L26 -8Q31 -26 20 -37Z', R, { s: 2, tex: () => stroke(G, 1.6, 'M17 -13l9 2') }); form(oval(14, -36, 5.6, 5), R, { s: 2 });
+      // руки
+      if (act) { const k = Math.sin(t * 16) * 1.5; for (const s of [-1, 1]) { limb(`M${s * 26} -70Q${s * 47} -84 ${s * 38} -112`, 16, C); cuff(s * 38, -114, 0); } sack(k, -150, Math.PI, .92); for (const s of [-1, 1]) mit(s * 32 + k, -124, -s);
+        gift(-52, -96, -.5, 15, '#43b06a', '#fff6e2'); gift(56, -72, .7, 16, '#ffb52e', R); gift(-60, -40, .4, 14, R, '#fff6e2'); for (const [x, y] of [[52, -112], [-44, -66], [66, -44]]) star(x, y, 5, '#fff') }
+      else {
+        limb('M-26 -70Q-44 -72 -36 -84', 15, C); cuff(-35, -86, -.5); mit(-34, -93, 1);
+        const staff = (x, y, r) => { g.save(); g.translate(x, y); g.rotate(r); stroke(INK, 8, 'M0 46Q-4 6 2 -58'); stroke('#bfe0ff', 4.6, 'M0 46Q-4 6 2 -58'); stroke('#fff', 1.4, 'M-1.4 44Q-5 6 .6 -56'); for (let i = 0; i < 3; i++) stroke('#5f93e8', 1.8, `M-3.500 ${30 - i * 26}l6 -4`); const p = new Path2D(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? 6.5 : 14; p.lineTo(3 + Math.cos(a) * q, -70 + Math.sin(a) * q) } p.closePath(); form(p, G, { s: 3 }); g.restore() };
+        if (up) { limb('M26 -70Q48 -74 48 -96', 15, C); staff(50, -106, .32 + Math.sin(t * 8) * .06); cuff(48, -98, 0); mit(49, -106, -1) }
+        else { staff(54, -50, down ? .34 : .13); limb('M26 -70Q44 -66 51 -54', 15, C); cuff(50, -56, -.9); mit(54, -49, -1) }
+      }
+      g.save(); g.translate(0, b); g.rotate(act ? -.05 : down ? .16 : .07);
+      // гирлянда на шее
+      stroke(INK, 2.6, 'M-25 -80Q-14 -50 8 -52Q24 -56 26 -80'); stroke('#3c8f55', 1.4, 'M-25 -80Q-14 -50 8 -52Q24 -56 26 -80'); 
+      // голова
+      if (OPT.bald) for (const [x, r] of [[-7, -.5], [0, 0], [7, .5]]) stroke(WD, 2.2, `M${x} -128q${r * 6} -8 ${r * 16} -11`);
+      for (const s of [-1, 1]) form(oval(s * 23, -100, 4.5, 6), S, { s: 2, sh: SD });
+      form('M-23 -104Q-25 -82 -13 -76Q0 -71 13 -76Q25 -82 23 -104Q20 -127 0 -127Q-20 -127 -23 -104Z', S, { s: 7, sh: SD });
+      blush(0, -91, 14, '#ff4d5a'); blush(0, -91, 13, '#ff4d5a');
+      // борода
+      g.save(); g.translate(0, -86);
+      form('M-23 -10Q-34 10 -25 28Q-22 40 -13 38Q-8 50 2 47Q12 52 16 40Q27 40 27 24Q33 6 24 -11Q14 0 0 -3Q-14 0 -23 -10Z', W, { s: 8, sh: WD, tex: () => { for (const [x, y, q] of [[-18, 6, -4], [-10, 10, -2], [-2, 12, 0], [7, 10, 2], [16, 5, 4], [-14, 24, -2], [-4, 28, 0], [6, 28, 1], [16, 22, 3]]) stroke('#cdc8e4', 1.5, `M${x} ${y}q${q} 7 ${q * .4} 13`) } });
+      form(oval(12, 26, 6, 5.6), '#ff952a', { s: 2, line: 1.6 }); stroke('#3c8f55', 2.2, 'M12 20.500l3 -3'); // мандаринка застряла
+      g.restore();
+      for (const [x, y, c] of [[-23, -73, '#ffc83a'], [-17, -61, '#4ec3ff'], [27, -72, '#ff5d6c']]) form(oval(x, y, 3.2, 4), c, { s: 1, line: 1.4 });
+      if (m == 'idle') { stroke(INK, 2.2, 'M-4 -77Q3 -73 10 -78') } else mouth(3, -78, m == 'laugh' ? 8 : 7, m);
+      form('M3 -88Q-6 -93 -16 -85Q-21 -80 -17 -78Q-6 -78 3 -83Q12 -77 23 -76Q27 -78 22 -83Q13 -92 3 -88Z', W, { s: 3, sh: WD });
+      // глаза: один уже спит
+      const asleep = m == 'idle'; for (const s of [-1, 1]) eye(s * 9, -102, 5, m, s, { iris: '#4a7fd0', skin: '#eab08c', lid: asleep ? (s < 0 ? .52 : .14) : 0 });
+      for (const s of [-1, 1]) { const y = s < 0 ? -110 : -114, z = m == 'angry' ? 4 : 0, d = `M${s * 4} ${y + z}Q${s * 10} ${y - 4} ${s * 17} ${y + 1}`; stroke(INK, 7, d); stroke(W, 4.4, d) }
+      form(oval(1, -93, 7, 6.2), '#f0444a', { s: 2.5, h: 1.6, sh: '#b8243a', line: 1.8 }); dot(-1.5, -95.500, 1.8, '#ffd2cf');
+      // шапка набекрень
+      if (!OPT.bald) { g.save(); g.translate(2, -115); g.rotate(-.2); form('M-25 0Q-27 -30 -6 -37Q18 -40 25 -12L26 2Z', C, { s: 8, tex: () => { stroke(CD, 1.6, 'M-4 -37Q-10 -18 -8 0M6 -38Q12 -20 11 0'); for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3 + .3; stroke('#fff', 1.8, `M${1 - Math.cos(a) * 7} ${-19 - Math.sin(a) * 7}L${1 + Math.cos(a) * 7} ${-19 + Math.sin(a) * 7}`) } } }); fur(row(-25, 1, 27, 1, 9, -5), 7, W); form(oval(-4, -39, 6.5, 6), W, { s: 2, sh: WD }); g.restore() }
+      g.restore();
+      if (m == 'idle') for (const [x, y, r] of [[34, -118, 3], [41, -128, 4.4]]) { g.save(); g.globalAlpha = .8; form(oval(x, y, r), '#ffffff', { s: 1, line: 1.3 }); g.restore() } // икает
+    } },
   granny: { name: 'Бабушка с лавочки', foe: 1, note: 'Пуховый платок с узором, стёганое пальто, очки с бликом, авоська с мандаринами. Каждая морщина на месте.',
     draw(m, t) {
       shadow(42, 9); const b = bob(t) * .6, C = '#4f8473', D = '#305a50', S = '#f3c6a2', up = m == 'angry' || m == 'act'; if (m == 'act') m = 'angry';
