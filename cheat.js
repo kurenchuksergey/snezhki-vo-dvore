@@ -25,11 +25,13 @@
       const room=3-set.squad.length;if(room)set.team=Math.min(set.team,room); // герои занимают места обычных
       box.innerHTML='<div class="desk">'+row('level','Уровень',set.level,1,LEVELS.length)+row('wall','Стенка',WALL[set.wall],0,3)+row('gun','Снегомёт',GUN[set.gun],0,3)+row('team','Обычные бойцы',Math.min(set.team,room),1,room)+
         '<div class="who3">'+Object.keys(SKINS).filter(k=>k!='red').map(k=>'<button data-hero="'+k+'" aria-pressed="'+set.squad.includes(k)+'"><img src="'+icon('skin-'+k)+'" alt="'+SKINS[k].name+'"></button>').join('')+'</div>'+
-        '<button class="big go">В бой</button><div class="two"><button class="big zero">Без прокачки</button><button class="big shut">Закрыть</button></div>'+(on?'<button class="big off">Закончить тест, вернуть мой прогресс</button>':'<p>В тесте прогресс не сохраняется, твой останется как был.</p>')+'</div>';
+        '<button class="big go">В бой</button><button class="big card">Поздравление</button><div class="two"><button class="big zero">Без прокачки</button><button class="big shut">Закрыть</button></div>'+(on?'<button class="big off">Закончить тест, вернуть мой прогресс</button>':'<p>В тесте прогресс не сохраняется, твой останется как был.</p>')+'</div>';
       for(const b of box.querySelectorAll('[data-k]'))b.onclick=()=>{set[b.dataset.k]+=+b.dataset.d;draw()};
       for(const b of box.querySelectorAll('[data-hero]'))b.onclick=()=>{const k=b.dataset.hero,i=set.squad.indexOf(k);if(i>=0)set.squad.splice(i,1);else set.squad=[...set.squad,k].slice(-3);draw()};
       box.querySelector('.zero').onclick=()=>{Object.assign(set,{wall:0,gun:0});draw()};
-      box.querySelector('.shut').onclick=close;box.querySelector('.go').onclick=()=>{box.remove();fight()};
+      box.querySelector('.shut').onclick=close;
+      box.querySelector('.card').onclick=()=>{G.api.openAuthor();$('author').style.zIndex=80}; // открытка поверх пульта, закроешь её и вернёшься на пульт
+      box.querySelector('.go').onclick=()=>{box.remove();fight()};
       if(on)box.querySelector('.off').onclick=()=>location.reload(); // настоящий прогресс лежит в памяти телефона нетронутым
     };
     draw();

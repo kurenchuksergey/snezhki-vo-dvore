@@ -277,3 +277,6 @@ figure{border-top:4px solid #b4bfd3}figure.t2{border-color:#3aa0ff}figure.t3{bor
 #cheats button{border:0;border-radius:12px;background:#ece8fb;color:#241b4a;font:700 16px/1.15 Rubik,sans-serif;min-height:44px;box-shadow:none}#cheats button:disabled{opacity:.35}
 #cheats .who3{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}#cheats .who3 button{padding:6px 2px;display:grid;justify-items:center;align-content:start;gap:3px;border:3px solid transparent}#cheats .who3 img{width:52px;height:52px;object-fit:contain}#cheats .who3 [aria-pressed=true]{border-color:#e0313c;background:#ffe9ec}
 #cheats .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#cheats .big.go{background:#e0313c;color:#fff;min-height:54px}#cheats p{margin:0;font-size:14px;text-align:center}
+/* спрятанная кнопка «об авторе»: рисунок маленький, а место для пальца обычное */
+#bike{position:fixed;width:44px;height:44px;margin:-22px;padding:0;border:0;background:none;box-shadow:none;display:grid;place-items:center}
+#bike svg{width:36px;height:auto}
