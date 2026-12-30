@@ -307,7 +307,8 @@ class Granny extends Boss {
   };
 }
 
-/* Уровень 9. Летит на личном вертолёте над нашей половиной и сыплет снежки. В полёте не достать */
+/* Уровень 9. Облетает на личном вертолёте наших бойцов, одного за другим, и над каждым роняет снежок.
+   Снежок падает полсекунды: успел отбежать, пока вертолёт подлетает, значит цел. В полёте его не достать */
 class MomsFriendSon extends Boss {
   states = {
     walk: { seconds: 6, next: 'flight' },
@@ -315,23 +316,53 @@ class MomsFriendSon extends Boss {
       seconds: 3.4, next: 'walk',
       enter: () => {
         this.say('act'); this.sound('toss');
-        const { A, B } = this.game.field(), side = Math.random() < .5 ? -1 : 1, me = this.body;
-        this.path = [{ x: me.x, y: me.y }, this.game.at(-1.3 * A * side, -B * 1.05), this.game.at(1.3 * A * side, -B * 1.05), { x: me.x, y: me.y }]; // петля над нами и обратно
+        const { game, body } = this, { A, B } = game.field(), side = Math.random() < .5 ? -1 : 1, start = { x: body.x, y: body.y };
+        this.targets = this.heroes().sort((p, q) => (game.inv(p.x, p.y).a - game.inv(q.x, q.y).a) * side); // облетает с одного края к другому
+        const row = this.targets.map(h => ({ x: h.x, y: h.y }));
+        this.path = this.curve([start, game.at(-A * side, -B * .3), ...row, game.at(A * side, -B * .3), start]);
         this.drop = 0;
       },
       tick: () => {
-        const k = 1 - Math.max(0, this.left) / 3.4, j = 1 - k, [p, q, r, s] = this.path, me = this.body;
-        const mix = c => j * j * j * p[c] + 3 * j * j * k * q[c] + 3 * j * k * k * r[c] + k * k * k * s[c];
-        me.x = mix('x'); me.y = mix('y');
-        me.fly = Math.min(1, k * 6, j * 6) * 34; me.act = 1; me.inv = 1; me.wait = .2; me.wind = 0;
-        if (this.game.inv(me.x, me.y).b < -20 && k > this.drop) { // над нашей половиной роняет снежок под себя
-          this.drop = k + .075;
-          this.game.toss(me, me.x + this.spread(14), me.y + this.spread(10));
+        const k = 1 - Math.max(0, this.left) / 3.4, me = this.body, { inv } = this.game;
+        const i = Math.min(this.path.length - 1.001, k * (this.path.length - 1)), n = Math.floor(i), p = this.path[n], q = this.path[n + 1];
+        me.x = p.x + (q.x - p.x) * (i - n); me.y = p.y + (q.y - p.y) * (i - n);
+        me.fly = Math.min(1, k * 6, (1 - k) * 6) * 34; me.act = 1; me.inv = 1; me.wait = .2; me.wind = 0;
+        const target = this.targets.find(h => h.hp > 0 && Math.hypot(h.x - me.x, h.y - me.y) < 34);
+        if (target) { // над бойцом: снежок точно в него
+          this.targets.splice(this.targets.indexOf(target), 1);
+          this.release(target.x + this.spread(7), target.y + this.spread(5));
+          this.drop = k + .1;
+        } else if (inv(me.x, me.y).b < -20 && k > this.drop) { // между бойцами сыплет куда попало
+          this.drop = k + .1;
+          this.release(me.x + this.spread(34), me.y + this.spread(20));
         }
       },
       exit: () => { this.body.fly = this.body.act = this.body.inv = 0 }
     }
   };
+
+  release(x, y) { this.game.toss(this.body, x, y); this.game.G.balls.at(-1).dur = .5 }
+
+  // плавная линия через все точки, шаги одинаковой длины: летит ровно, без рывков
+  curve(dots) {
+    const get = i => dots[Math.max(0, Math.min(dots.length - 1, i))], fine = [];
+    for (let i = 0; i < dots.length - 1; i++) for (let j = 0; j < 20; j++) {
+      const t = j / 20, [o, p, q, r] = [get(i - 1), get(i), get(i + 1), get(i + 2)];
+      const mix = c => .5 * (2 * p[c] + (q[c] - o[c]) * t + (2 * o[c] - 5 * p[c] + 4 * q[c] - r[c]) * t * t + (3 * p[c] - o[c] - 3 * q[c] + r[c]) * t * t * t);
+      fine.push({ x: mix('x'), y: mix('y') });
+    }
+    fine.push(dots.at(-1));
+    const long = [0];
+    for (let i = 1; i < fine.length; i++) long.push(long[i - 1] + Math.hypot(fine[i].x - fine[i - 1].x, fine[i].y - fine[i - 1].y));
+    const out = [];
+    for (let s = 0, i = 1; s <= 60; s++) {
+      const need = long.at(-1) * s / 60;
+      while (i < fine.length - 1 && long[i] < need) i++;
+      const t = (need - long[i - 1]) / (long[i] - long[i - 1] || 1), p = fine[i - 1], q = fine[i];
+      out.push({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t });
+    }
+    return out;
+  }
 }
 
 /* Уровень 10. Скажет цитату, наберёт воздуха и завоет: метель сносит наши снежки, а его летят ровно.
