@@ -261,7 +261,7 @@ function startLevel(n){
   setWalls();
   G.igloos=(lv.igloos||[]).map(([a,b,out],i)=>({...at(A*a,EB+(B-40-EB)*b),hp:lv.dome||CFG.iglooHp,max:lv.dome||CFG.iglooHp,out:[...out],cd:5+i*2.5,per:5+i*2.5,hit:0}));G.bossIn=null;
   G.xmas=kinds(lv).includes('cat')?{a:A*.4,b:4,...at(A*.4,4),t:null}:null;
-  G.npcs=[{...makeNpc(lv.npc),t:0,egg:n-1}];
+  G.npcs=[eggFor(lv,n)];
   for(const k in lv.start)for(let j=0;j<lv.start[k];j++){const o=foe(k);o.born=0;goal(o);o.x=o.tx;o.y=o.ty;o.cd=R(2.5,5.5);G.foes.push(o)} // сразу на местах
   warm.q=[];[...G.heroes,...G.foes].forEach(o=>warm.add(o));
   {const o=G.foes.find(o=>o.boss);if(o){G.bossIn=o.k;G.banner=2.4;talk(o,'in',1)}} // нет иглу: босс стоит на поле с самого начала
@@ -457,7 +457,7 @@ function album(){
 /* ---------- Коллекция: три вкладки и общий счёт ---------- */
 const known=k=>BOSS[k]?S().boss.includes(k):firstSeen(k)<=Math.max(S().lv,S().seen);
 // [кто, уровень, номер в сохранении]
-const EGGS=[...LEVELS.map((l,i)=>[l.npc,i,i]),['ded',-1,LEVELS.length]]; // дед стоит в лобби
+const EGGS=[...LEVELS.map((l,i)=>[l.npc,i,i]),['ded',-1,LEVELS.length],...LEVELS.map((l,i)=>[l.npc2,i]).filter(e=>e[0]).map(([k,i],j)=>[k,i,LEVELS.length+1+j])]; // вид, уровень, место в сохранении. Дед стоит в лобби, npc2 сменщики
 const eggSays=k=>k=='ded'?LINES.ded.say[1]:LINES.npc[k][0];
 const found=()=>{const foes=Object.keys(WIKI),hats=Object.keys(HATS);return{
   tfoe:[foes.filter(known).length,foes.length],
@@ -1230,6 +1230,20 @@ const steam=(x,y,t,n=4,c='#ffffff')=>{for(let i=0;i<n;i++){const q=(t*.45+i/n)%1
 const tip=(s,X,Y,c=INK)=>{if(mum)return;g.font='700 15px Rubik,sans-serif';g.textAlign='center';const w=g.measureText(s).width+16;rr(X-w/2-1.800,Y-17.800,w+3.600,25.600,9,INK);rr(X-w/2,Y-16,w,22,8,'#fff');poly('#fff',[X-4,Y+5],[X+5,Y+5],[X,Y+12]);g.fillStyle=c;g.fillText(s,X,Y+.500)};
 const low=(f,off)=>({a:()=>A*f,b:()=>-B-off}); // перед полем, ближе к зрителю
 const NPC={
+  bath:{...low(.3,24),mid:14,top:44,room:46,draw(x,y,t){el(x,y,40,17,TH.edge);el(x,y+1,35,14,'#3f6fae');el(x,y+2,33,12,'#5b9ad6');const b=Math.sin(t*1.3);g.strokeStyle='#a9d4f5';g.lineWidth=1.5;g.beginPath();g.ellipse(x,y+3,20+(t*6%12),7+(t*2%4),0,0,TAU);g.stroke();g.save();g.beginPath();g.rect(x-40,y-60,80,64);g.clip();g.translate(x,y+22+b);heads({k:'capy',coat:'#a9713f',dark:'#7f5230',hat:'#ff9a2e'});g.restore();el(x,y+4,14,3.4,'#a9d4f588');steam(x-16,y-8,t);steam(x+18,y-6,t+1.3)}},
+  dembel:{...low(.3,20),mid:26,top:96,room:62,draw(x,y,t){ // медведь-дембель идёт вразвалочку
+    // два зайца снимают его на телефоны: один скачет впереди спиной вперёд, второй сбоку
+    const hare=(X,Y0,f,k,c,cd)=>{const h=Math.abs(Math.sin(t*6.500+k))*8,Y=Y0-h,fl=(t+k*.9)%2.600;el(X+2,Y0+1,10-h*.3,4-h*.12,TH.sh);g.save();g.translate(X,Y);g.scale(f,1);el(-9,-8,3.800,3.800,'#fff');for(const x of[-4,4])el(x,-1.500,5,2.600,cd);el(0,-10,8.500,9.500,c);el(2,-8,5,6.500,'#fff');
+      for(const[x,r]of[[-3,-.25],[3,.05]]){g.save();g.translate(x,-26);g.rotate(r+Math.sin(t*6.500+k)*.12);el(0,-9,3.200,10,cd);el(.4,-8,1.600,7,'#f3b6c2');g.restore()}el(1,-22,8,7.500,c);el(4.500,-19.500,4.200,3.200,'#fff');el(8,-20.500,1.500,1.200,'#e0506a');el(3.500,-24,1.500,2,INK);el(4,-24.600,.5,.6,'#fff');if(k)rr(4.500,-18,2,2.500,.4,'#fff');
+      line(3.600,c,[3,-13],[11,-19]);rr(9.500,-29,5.500,12,1.500,INK);rr(13.400,-27.500,1.200,9,.4,'#9fe6ff');g.restore();
+      if(fl<.16){g.save();g.globalAlpha=1-fl/.16;const fx=X+f*17,fy=Y-26;for(let i=0;i<8;i++){const a=i*TAU/8;line(2.200,'#fff',[fx,fy],[fx+Math.cos(a)*12,fy+Math.sin(a)*12])}el(fx,fy,5,5,'#fff');g.restore()}};
+    hare(x+40,y-10,-1,1,'#c9c2d8','#a59dba');const p=t*5.200,w=Math.sin(p),C='#8a5a3c',D='#6b4330';el(x+4,y+1,20,6.500,TH.sh);g.save();g.translate(x,y);g.rotate(w*.11);g.translate(w*3,0);
+    for(const d of[-1,1]){const l=Math.sin(p+(d>0?Math.PI:0));rr(d*8-5,-13-Math.max(0,l)*4,10,12,3,'#4f6b45');rr(d*9-6-Math.max(0,l)*3,-3-Math.max(0,l)*4,12,5,2.400,INK)}
+    g.save();g.translate(17,-34);g.rotate(.25-w*.12);rr(-8,-14,17,28,7,'#5d7a50');rr(-8,-5,17,3,0,'#3f5638');line(2,'#3f5638',[-4,-14],[4,-18],[8,-13]);g.restore();
+    line(10,D,[14,-36],[20,-44],[13,-49]);rr(-17,-42,34,32,11,'#6f8f5f');rr(6,-42,11,32,8,'#4f6b45');for(let i=0;i<4;i++)rr(-13,-38+i*6,20,2.600,0,i%2?'#fff':'#43b9f0');poly('#6f8f5f',[-17,-42],[-9,-42],[-6,-12],[-17,-12]);line(3,'#ffc21f',[-13,-38],[-11,-26]);el(-12,-22,2,2,'#e0313c');
+    line(10,C,[-15,-36],[-26,-27+w*4],[-25,-15+w*5]);el(-25,-13+w*5,5,5,D);
+    el(-9,-60,4.500,4.500,C);el(10,-60,4.500,4.500,C);el(0,-51,13.500,12,C);el(-5,-47,7,5.200,'#c79a63');el(-9,-49.500,2.600,2,INK);arc(-6,-46,3.200,.2,2.400,1.500,INK);eyes('idle',[-8,1],-54,1.600,INK,0,'#4a2f20');line(2,'#fff',[-2,-44],[-7,-41]);
+    g.fillStyle='#2f6fd6';g.beginPath();g.ellipse(2,-61,14,6.500,-.16,0,TAU);g.fill();rr(-11,-60.500,23,3.600,1.500,'#1f4da3');el(-6,-60,2.200,2.200,'#ffc21f');g.restore();hare(x-42,y+10,1,0,'#e9e4f2','#cfc6e2')}},
   tiger:{...low(-.78,22),gift:'monomakh',room:62,mid:24,top:76,draw(x,y,t){ // тигр в проруби жалуется овчарке
     const P=(c,f)=>{g.fillStyle=c;g.beginPath();f();g.closePath();g.fill()};
     { // прорубь и тигр
@@ -1327,7 +1341,8 @@ const NPC={
 const npcPics={};
 function npcPic(k){if(npcPics[k])return npcPics[k];const c=document.createElement('canvas'),keep=[g,TH];c.width=c.height=192;g=c.getContext('2d',{willReadFrequently:true});TH=THEMES.day;g.scale(3,3);const ded=k=='ded',q=ded?.42:Math.min(.8,55/(NPC[k].top||66));g.translate(32,ded?60:57);g.scale(q,q);
   if(ded)Art.paint(g,'ded','angry',0);else NPC[k].draw({everest:4,tiger:2,cook:3,cat:14}[k]||0,0,k=='ufo'?3.6:k=='hut'?1.1:4.3);[g,TH]=keep;return npcPics[k]=c.toDataURL()}
-const makeNpc=k=>({...NPC[k],id:k});
+// на карте всегда одна пасхалка. Есть сменщик: сначала приходит тот, кого ещё не нашли, потом кто угодно из двоих
+function eggFor(lv,n){const two=EGGS.filter(e=>e[1]==n-1),fresh=two.filter(e=>!S().eg[e[2]]),[k,,egg]=fresh[0]||any(two);return{...NPC[k],id:k,t:0,egg}}
 /* Где стоит пасхалка. Вся на виду, но в стороне: в верхней части экрана (лес, дом, половина соперника), мелкая и чуть заслонённая.
    Ниже встаёт окно с очками, поэтому туда не ставим: трогать их можно и после боя. */
 const SMALL=.8;

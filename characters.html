@@ -144,8 +144,8 @@ const enemy=k=>([key,label,st])=>{const o=mk(a=>a.dummy(k)),t=T[k];o.fx=1;o.hp=o
 const hero=k=>([key,label,st])=>{const o=mk(a=>a.hero(1,k));Object.assign(o,{npc:1,fx:1,bald:0,size:1},st);return[key,label,put(o,1)]};
 
 {const s=group('Уровни и боссы','На каждом уровне свой босс.'),w=el('div',s);w.className='levels';const t=el('table',w),head=el('tr',el('thead',t));for(const x of['Уровень','Босс','Что делает','Кто ещё','Пасхалки'])el('th',head,x);const tb=el('tbody',t);
-const eggs={tiger:'тигр и собачка',kolobok:'колобок и паук',schneine:'голубь',everest:'Эверест',skeleton:'скелет',normal:'морж',owl:'сова',dab:'снеговик',hut:'избушка',cat:'кот',cook:'повариха',ufo:'НЛО'};
-LEVELS.forEach((l,i)=>{const all=[...new Set([...Object.keys(l.start),...(l.igloos||[]).flatMap(g=>g[2])])],b=all.find(k=>T[k].boss),r=el('tr',tb),c=el('td',r);el('b',c,String(i+1));c.append(' '+l.name);const p=el('td',r),im=el('img',p);im.src=A.icon(b);im.alt='';el('b',p,A.WIKI[b][0]);el('td',r,A.WIKI[b][1]);el('td',r,all.filter(k=>!T[k].boss).map(k=>A.WIKI[k][0].toLowerCase()).join(', '));el('td',r,eggs[l.npc])})}
+const eggs={dembel:'медведь-дембель',goose:'рабочий гусь',bath:'баня',tiger:'тигр и собачка',kolobok:'колобок и паук',schneine:'голубь',everest:'Эверест',skeleton:'скелет',normal:'морж',owl:'сова',dab:'снеговик',hut:'избушка',cat:'кот',cook:'повариха',ufo:'НЛО',dembel:'Медведь-дембель',goose:'Рабочий гусь',bath:'Баня'};
+LEVELS.forEach((l,i)=>{const all=[...new Set([...Object.keys(l.start),...(l.igloos||[]).flatMap(g=>g[2])])],b=all.find(k=>T[k].boss),r=el('tr',tb),c=el('td',r);el('b',c,String(i+1));c.append(' '+l.name);const p=el('td',r),im=el('img',p);im.src=A.icon(b);im.alt='';el('b',p,A.WIKI[b][0]);el('td',r,A.WIKI[b][1]);el('td',r,all.filter(k=>!T[k].boss).map(k=>A.WIKI[k][0].toLowerCase()).join(', '));el('td',r,[l.npc,l.npc2].filter(Boolean).map(k=>eggs[k]).join(' или '))})}
 const h=group('Наши','Королева и Горыныч стоят лицом, остальные спиной: у них настроение читается по глазу сбоку.');
 for(const k in A.SK){const s=A.SK[k];person(h,k=='red'?'Обычный боец':s.name,s.cost?s.cost.toLocaleString('ru')+' монет. '+(POW[k]||s.pow):'Есть с начала игры',[...HERO,...MORE.walk,...(CAST[k]?[['act','Коронный приём',{act:1}]]:[])].filter(q=>!(CAST[k]&&q[0]=='bald')).map(hero(k)));talk(k,1)}
 // кандидаты на замену: живут только здесь, в игре их нет
@@ -160,7 +160,7 @@ c._i=cells.push({f,c,x:c.getContext('2d'),wide:1,draw:a=>{a.g.setTransform(2,0,0
 const N=group('На фоне','В них не целятся, но их можно задеть. Настроение у них одно.');
 const names={tiger:'Тигр и собачка',kolobok:'Колобок против паука',schneine:'Голубь с района',everest:'Эверест',skeleton:'Скелет',normal:'Морж на льду',owl:'Сова на скакалке',dab:'Снеговик',hut:'Избушка танцует лезгинку',cat:'Кот',cook:'Повариха',ufo:'НЛО'};
 for(const k in A.NPC)say[names[k]||k]=k;
-person(N,'Пасхалки','',LEVELS.map(l=>l.npc).map(k=>['npc',names[k]||k,a=>{const n=A.NPC[k],q=k=='cook'?.55:Math.min(1,62/(n.top||66))*.95;a.g.translate(0,4);a.g.scale(q,q);n.draw({everest:4,tiger:8,cat:14}[k]||0,0,snowGame.t,{t:snowGame.t})}]));
+person(N,'Пасхалки','',[...LEVELS.map(l=>l.npc),...LEVELS.map(l=>l.npc2).filter(Boolean)].map(k=>['npc',names[k]||k,a=>{const n=A.NPC[k],q=k=='cook'?.55:Math.min(1,62/(n.top||66))*.95;a.g.translate(0,4);a.g.scale(q,q);n.draw({everest:4,tiger:8,cat:14}[k]||0,0,snowGame.t,{t:snowGame.t})}]));
 
 person(N,'Дед у ёлки','Стоит в лобби. Сам заговаривает раз в 45 секунд, по нажатию говорит следующую фразу.',[['idle','Спокоен'],['angry','Возмущается'],['laugh','Смягчился']].map(([k,l])=>['ded',l,a=>{a.g.save();a.g.scale(.5,.5);Art.paint(a.g,'ded',k,snowGame.t);a.g.restore()}]));
 {const w=N.lastElementChild,d=el('dl',w);for(const[n,t]of[['Спрашивает пацан',[LINES.ded.ask]],['Отвечает',LINES.ded.say],['По нажатию',LINES.ded.more]]){el('dt',d,n);const dd=el('dd',d);for(const x of t)el('span',dd,'«'+x+'»')}}
