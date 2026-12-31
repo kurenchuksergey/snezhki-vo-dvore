@@ -87,7 +87,9 @@ function player(initData) {
   const list = Object.keys(fields).sort().map(k => k + '=' + fields[k]).join('\n');
   const real = sign(bytes(list), sign(bytes(prop('BOT_TOKEN')), bytes('WebAppData'))).map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('');
   if (!hash || hash !== real || Date.now() / 1000 - fields.auth_date > 86400) return null;
-  return JSON.parse(fields.user || 'null');
+  const user = JSON.parse(fields.user || 'null');
+  if (user) user.from = (/^[\w-]{1,32}$/.exec(fields.start_param || '') || [''])[0]; // метка из ссылки ?startapp=метка
+  return user;
 }
 
 /* ---------- Таблица: строка на игрока. Всё это Telegram присылает сам вместе с сообщением ---------- */
