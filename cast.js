@@ -43,37 +43,6 @@ const CAST = {
         const M = m == 'act' ? 'angry' : m == 'idle' && i == 1 ? 'laugh' : m; eyes(M, [X - 4.4, X + 4.4], y - 2.5, 1.5, INK, 1);
         if (m == 'act') { const f = 1 + Math.sin(t * 20 + i) * .15; poly('#ff8a3c', [X - 5, y + 6], [X + 5, y + 6], [X + 9 * f, y + 21], [X, y + 28 * f], [X - 9 * f, y + 21]); poly('#ffd23f', [X - 3, y + 7], [X + 3, y + 7], [X + 4, y + 16], [X, y + 20 * f], [X - 4, y + 16]) } else mouth(m == 'idle' ? (i == 2 ? 'sad' : 'idle') : m, X, y + 7, .7) }); g.lineCap = 'butt'
     } },
-  chad: { h: 76, name: 'Гигаснеговик', role: 'Босс', act: 'Поднял глыбу',
-    draw({ g, el, rr, line, poly, arc, eyes, mouth, INK }, m, t, { bald, flex } = {}) {
-      const act = m == 'act', S = '#dfe8fb', D = '#8fa3d6', L = '#ffffff', b = Math.sin(t * 2.4) * .8;
-      // ноги-комья и таз
-      for (const d of [-1, 1]) { el(d * 9, -6, 9, 7, D); el(d * 9 - 1, -7, 8, 6, S) }
-      poly(D, [-11, -14], [11, -14], [9, -26], [-9, -26]); el(0, -17, 12, 7, S);
-      // торс клином
-      g.save(); g.translate(0, -b * .5);
-      poly(D, [-9, -20], [9, -20], [23, -47], [-23, -47]); poly(S, [-9, -20], [6, -20], [19, -47], [-22, -47]);
-      for (const d of [-1, 1]) { el(d * 9.5, -43, 10.5, 8, D); el(d * 9.5 - .8, -44, 9.8, 7.2, L) } line(1.4, D, [0, -49], [0, -21]);
-      for (const y of [-33, -28, -23]) for (const d of [-1, 1]) { el(d * 3.8, y, 3.5, 2.4, D); el(d * 3.8 - .3, y - .5, 3, 1.9, L) }
-      for (const y of [-38, -47]) el(0, y, 1.5, 1.5, INK);
-      // руки: шар на шар
-      const ball = (x, y, r) => { el(x, y, r, r, D); el(x - r * .12, y - r * .14, r * .87, r * .85, S); el(x - r * .3, y - r * .4, r * .35, r * .25, L) };
-      if (act) { for (const d of [-1, 1]) { ball(d * 22, -52, 8); ball(d * 20, -66, 6.5); ball(d * 14, -77, 5) } const k = Math.sin(t * 20) * .7; el(k, -93, 20, 17, D); el(k - 1, -94, 18.5, 15.5, L); poly(S, [k - 10, -96], [k - 2, -102], [k + 5, -92], [k - 4, -87]); poly(S, [k + 7, -99], [k + 12, -94], [k + 6, -90]) }
-      else if (flex) { const k = Math.abs(Math.sin(t * 5)) * 1.6; for (const d of [-1, 1]) { ball(d * 24, -48, 9 + k); ball(d * 34, -54, 6.5); ball(d * 29, -66, 5.5) } }
-      else for (const d of [-1, 1]) { ball(d * 24, -43, 8.5); ball(d * 28, -31, 6.5); ball(d * 25, -21, 5) }
-      // голова: подбородок шире лба
-      g.translate(0, -49); g.scale(1.2, 1.16); g.translate(0, 50);
-      poly(D, [-9, -72], [9, -72], [12, -60], [12.5, -53], [8.5, -48.5], [-8.5, -48.5], [-12.5, -53], [-12, -60]); poly(S, [-9, -72], [7, -72], [10, -60], [10.5, -53.5], [6.5, -50], [-8, -50], [-12, -53.5], [-11.5, -60]); line(1.3, D, [0, -53.5], [0, -51]); line(1.4, D, [-9, -57], [-6.5, -53]); line(1.4, D, [9, -57], [6.5, -53]);
-      if (flex) for (const d of [-1, 1]) { line(2, INK, [d * 2.6, -63], [d * 7, -63.4]); line(2.4, INK, [d * 2, -66.6], [d * 8, -67.6]) }
-      else if (m == 'idle') for (const d of [-1, 1]) { line(2.8, INK, [d * 2.6, -63.4], [d * 6.6, -63.6]); line(2.6, INK, [d * 1.8, -66], [d * 8, -67.4]) }
-      else eyes(act ? 'angry' : m, [-4.8, 4.8], -63.500, 1.6, INK, 1, INK);
-      if (flex) { g.globalAlpha *= .35 + .25 * Math.sin(t * 9); el(0, -60, 9, 7, '#ff8b3d'); g.globalAlpha = 1 }
-      poly('#ff8b3d', [-2.4, -62], [2.4, -62], [-7, -56.800]); poly('#d96a1a', [2.4, -62], [1, -59.500], [-7, -56.800]);
-      if (m == 'idle' || flex) line(1.7, INK, [-3, -54.6], [1, -54.4], [4.6, -56]); else mouth(act ? 'angry' : m, 0, -55, .75);
-      if (!bald) { g.translate(0, -2.5); poly('#ffc21f', [-9.5, -69], [-6.5, -84], [7.5, -84], [10.5, -69]); poly('#e09a00', [4, -69], [3.5, -84], [7.5, -84], [10.5, -69]); rr(-11.5, -71, 23, 4, 2, '#e09a00'); el(.5, -84, 7, 1.8, '#ffe27a') }
-      else for (const x of [-4, 0, 4]) line(1.5, '#7a4326', [x, -69], [x * 1.6, -75]);
-      g.restore();
-      if (flex) for (let i = 0; i < 5; i++) { const a = t * 1.4 + i * 1.257, x = Math.cos(a) * 40, y = -52 + Math.sin(a) * 26, q = 2 + Math.sin(t * 7 + i * 2) * 1.6; line(1.8, '#ffc21f', [x - q, y], [x + q, y]); line(1.8, '#ffc21f', [x, y - q * 1.4], [x, y + q * 1.4]) }
-    } },
   queen: { h: 74, name: 'Снежная королева', role: 'Герой. Замораживает всех врагов на 4 секунды', act: 'Заморозка',
     draw({ g, el, rr, line, poly, arc, eyes, mouth, INK, TAU }, m, t) {
       poly('#7fb8e6', [-9, -33], [9, -33], [21, 0], [-21, 0]); poly('#5c97cf', [4, -33], [9, -33], [21, 0], [9, 0]); for (let i = -2; i < 3; i++) poly('#e9f7ff', [i * 8.4 - 4.2, 0], [i * 8.4 + 4.2, 0], [i * 8.4, -9]); rr(-9.5, -36, 19, 12, 5, '#a9d8f5'); line(2.2, '#fff', [-8, -24], [8, -24]);

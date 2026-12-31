@@ -448,64 +448,7 @@ class Skuf extends Boss {
   }
 }
 
-/* Уровень 12, финал. Осадная башня: сам не прыгает, стоит и швыряет глыбы залпом и ещё одну вдогонку. Гора мышц: снежок в грудь ему только в рост, он отвечает «Да».
-   Больно в голову (бросай чуть дальше него), а когда позирует с закрытыми глазами, то куда угодно */
-class GigaSnowman extends Boss {
-  static SMALL = 1.25; static HUGE = 1.9;
-  states = {
-    walk: { seconds: 2.6, next: 'flex' },
-    flex: {
-      seconds: 2.2, next: 'prowl',
-      enter: () => this.say('flex'),
-      tick: () => { this.busy(); this.body.flex = this.left },
-      exit: () => { this.body.flex = 0 }
-    },
-    prowl: { seconds: 2, next: 'lift' },
-    lift: { // поднял глыбу над головой. Попал в голову: выронил
-      seconds: 1.1, next: 'rest',
-      enter: () => this.say('throw'),
-      tick: () => { this.busy(); this.body.act = this.left; if (this.left <= 0) this.hurl() },
-      exit: () => { this.body.act = 0 }
-    },
-    rest: { seconds: 1.3, next: 'again' },
-    again: { // и ещё одну вдогонку
-      seconds: 1.1, next: 'stalk',
-      tick: () => { this.busy(); this.body.act = this.left; if (this.left <= 0) this.hurl(1) },
-      exit: () => { this.body.act = 0 }
-    },
-    stalk: { seconds: 2.4, next: 'walk' }
-  };
-
-  // на половине жизней злится: всё делает быстрее
-  go(name) {
-    super.go(name);
-    if (this.state == name && this.body.hp <= this.body.max / 2) this.left *= .7;
-  }
-  // чем больше вырос, тем больше глыб
-  hurl(limit = 9) {
-    if (!this.heroes().length) return; // все уже лежат
-    const count = Math.min(limit, 2 + Math.floor((this.body.size - GigaSnowman.SMALL) / .3));
-    for (let i = 0; i < count; i++) {
-      this.throwAt(this.randomHero(), this.spread(i ? 60 : 14), this.spread(i ? 40 : 10));
-      Object.assign(this.game.G.balls.at(-1), { r: 14, big: 1 }); // глыба сносит целый блок
-    }
-    this.game.shake(.15);
-  }
-  onSnowballHit(ball) {
-    const { body } = this, head = ball.z > 23 * body.size * this.game.depth(body.y);
-    if (head || body.flex > 0) return false;
-    if (ball.gun) return true;
-    body.size = Math.min(GigaSnowman.HUGE, body.size + .09);
-    this.say('act'); this.sound('land');
-    return true;
-  }
-  onDamage() { this.body.size = Math.max(GigaSnowman.SMALL, this.body.size - .22) }
-  onStun() {
-    if (this.state == 'lift' || this.state == 'again') this.go('stalk');
-  }
-}
-
-/* Дед Мороз. Уже отметил. Поднимает мешок над головой и вытряхивает: по двору катятся подарки, красные взрываются, в зелёных монеты.
+/* Уровень 12, финал. Дед Мороз. Уже отметил. Поднимает мешок над головой и вытряхивает: по двору катятся подарки, красные взрываются, в зелёных монеты.
    Попал, пока мешок над головой: подарки не выкатятся */
 class DedMoroz extends Boss {
   states = {
@@ -520,7 +463,7 @@ class DedMoroz extends Boss {
       seconds: 1.2, next: 'walk',
       enter: () => {
         const angry = this.body.hp <= this.body.max / 2;
-        this.bag = (angry ? [1, 0, 1, 1, 0, 1] : [1, 0, 1, 0, 1]);
+        this.bag = (angry ? [1, 0, 1, 1] : [1, 0, 1]);
       },
       tick: () => {
         this.busy(); this.body.act = 1;
@@ -539,4 +482,4 @@ class DedMoroz extends Boss {
   onStun() { if (this.state == 'lift') this.go('walk') }
 }
 
-const BOSS_CLASS = { moroz: DedMoroz, bigfan: BigFan, sucker: Vacuum, penguin: Penguin, six: SixSeven, cat: Cat, kolb: Sausage, babun: Baboon, granny: Granny, son: MomsFriendSon, wolf: Wolf, skuf: Skuf, chad: GigaSnowman };
+const BOSS_CLASS = { moroz: DedMoroz, bigfan: BigFan, sucker: Vacuum, penguin: Penguin, six: SixSeven, cat: Cat, kolb: Sausage, babun: Baboon, granny: Granny, son: MomsFriendSon, wolf: Wolf, skuf: Skuf };
