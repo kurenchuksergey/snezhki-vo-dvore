@@ -43,7 +43,7 @@ penguin:{boss:1,hp:5, speed:46,aim:1.5,size:1.4, coat:'#2b2f52',dark:'#1a1c38',h
     granny: {boss:1,hp:5, speed:34,aim:1.1,size:1.2, coat:'#5f8f7a',dark:'#456d5c',hat:'#cbbce8',calm:1},
     son:    {boss:1,hp:5, speed:40,aim:1.2,size:1.15,coat:'#2f6fd6',dark:'#1f4da3',hat:'#2b2350',calm:1},
     wolf:   {boss:1,hp:5, speed:44,aim:1.1,size:1.22,coat:'#2a2733',dark:'#45404f',hat:'#2a2733',calm:1},
-    moroz:  {boss:1,hp:8, speed:34,aim:1.1,size:1.25,coat:'#2f62d6',dark:'#1d3f9c',hat:'#fff',calm:1},
+    moroz:  {boss:1,hp:12, speed:34,aim:1.1,size:1.25,coat:'#2f62d6',dark:'#1d3f9c',hat:'#fff',calm:1},
     skuf:   {boss:1,hp:5, speed:26,aim:1.1,size:1.2, coat:'#8a5a3c',dark:'#6a4229',hat:'#f3bd97',calm:1},
     bigfan: {boss:1,base:'fan',hp:3,speed:30,aim:1,size:1.6,coat:'#3b3f58',dark:'#262a40',hat:'#ffc21f',calm:1}
   }
