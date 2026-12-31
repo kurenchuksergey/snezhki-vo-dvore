@@ -54,11 +54,11 @@ penguin:{boss:1,hp:5, speed:46,aim:1.5,size:1.4, coat:'#2b2f52',dark:'#1a1c38',h
    st: форма шапки (9 мандарин, 3 каска), null = шапки нет */
 const SKINS={
   red:   {name:'Наши',cost:0,  coat:'#e0313c',dark:'#ab1c35',hat:'#fff',st:0},
-  queen: {name:'Снежная королева',pow:'Заморозка',cost:1000,coat:'#7fb8e6',dark:'#5c97cf',hat:'#fff',st:null},
-  dragon:{name:'Змей Горыныч',pow:'Огонь',cost:2000,coat:'#5aa64a',dark:'#3c7a35',hat:'#f4d47a',st:null},
-  capy:  {name:'Капибара',pow:'Щит',cost:3000,coat:'#a9713f',dark:'#7f5230',hat:'#ff9a2e',st:9},
-  dino:  {name:'Динозавр',pow:'Топот',cost:4500,coat:'#4fb06a',dark:'#2f8450',hat:'#ff8a3c',st:null},
-  robot: {name:'Робот',  pow:'Очередь',cost:6500,coat:'#a5b4cb',dark:'#74839f',hat:'#5b93d6',st:null}
+  queen: {name:'Снежная королева',pow:'Заморозка',cost:500,coat:'#7fb8e6',dark:'#5c97cf',hat:'#fff',st:null},
+  dragon:{name:'Змей Горыныч',pow:'Огонь',cost:1000,coat:'#5aa64a',dark:'#3c7a35',hat:'#f4d47a',st:null},
+  capy:  {name:'Капибара',pow:'Щит',cost:1500,coat:'#a9713f',dark:'#7f5230',hat:'#ff9a2e',st:9},
+  dino:  {name:'Динозавр',pow:'Топот',cost:2250,coat:'#4fb06a',dark:'#2f8450',hat:'#ff8a3c',st:null},
+  robot: {name:'Робот',  pow:'Очередь',cost:3250,coat:'#a5b4cb',dark:'#74839f',hat:'#5b93d6',st:null}
 };
 
 /* ---------- Мир и размеры ---------- */
