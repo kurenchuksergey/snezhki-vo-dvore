@@ -43,7 +43,7 @@ penguin:{boss:1,hp:5, speed:46,aim:1.5,size:1.4, coat:'#2b2f52',dark:'#1a1c38',h
     granny: {boss:1,hp:5, speed:34,aim:1.1,size:1.2, coat:'#5f8f7a',dark:'#456d5c',hat:'#cbbce8',calm:1},
     son:    {boss:1,hp:5, speed:40,aim:1.2,size:1.15,coat:'#2f6fd6',dark:'#1f4da3',hat:'#2b2350',calm:1},
     wolf:   {boss:1,hp:5, speed:44,aim:1.1,size:1.22,coat:'#2a2733',dark:'#45404f',hat:'#2a2733',calm:1},
-    moroz:  {boss:1,hp:12, speed:34,aim:1.1,size:1.25,coat:'#2f62d6',dark:'#1d3f9c',hat:'#fff',calm:1},
+    moroz:  {boss:1,hp:14, speed:34,aim:1.1,size:1.25,coat:'#2f62d6',dark:'#1d3f9c',hat:'#fff',calm:1},
     skuf:   {boss:1,hp:5, speed:26,aim:1.1,size:1.2, coat:'#8a5a3c',dark:'#6a4229',hat:'#f3bd97',calm:1},
     bigfan: {boss:1,base:'fan',hp:3,speed:30,aim:1,size:1.6,coat:'#3b3f58',dark:'#262a40',hat:'#ffc21f',calm:1}
   }
@@ -245,7 +245,9 @@ const kinds=l=>[...new Set([...Object.keys(l.start),...(l.igloos||[]).flatMap(i=
 // бой идёт, пока есть враги на поле или цело хоть одно иглу
 const domes=()=>G.igloos.filter(i=>i.hp>0), left=()=>alive(G.foes).length+domes().length;
 // чем дольше стоит, тем реже выходят, но совсем не останавливается
-const iglooWait=n=>Math.min(CFG.iglooMost,(domes().length>1?CFG.iglooPair:CFG.iglooEvery)*CFG.iglooTired**(n-1));
+// на финале иглу торопится, и тем сильнее, чем больше героев в отряде: rush в levels.js
+const premium=()=>G.heroes.filter(h=>h.skin!='red').length, rush=()=>level().rush?.[premium()]??1;
+const iglooWait=n=>rush()*Math.min(CFG.iglooMost,(domes().length>1?CFG.iglooPair:CFG.iglooEvery)*CFG.iglooTired**(n-1));
 const nextUp=i=>i.out[0]||(i.extra=i.extra||any(['kid','kid','fast'])); // кто выйдет следующим
 function leave(i){ // следующий в очереди выходит из двери
   const late=!i.out.length,k=nextUp(i),o=foe(k);i.out.shift();i.extra=null;if(late){o.bald=1;o.look.hat=null}
@@ -259,7 +261,7 @@ function startLevel(n){
   layout();{const a=ready(),pos=[[],[0],[0,2],[0,1,2]][a.length];G.heroes=a.map((id,i)=>{const h=hero(pos[i],kind(id));h.id=id;h.hp=h.from=health(id);return h});G.beds=lying()}G.balls=[];G.gifts=[];G.foes=[];G.bits=[];G.pops=[];G.howl=0;G.hats=[];G.say=null;G.talk=1.5;G.banner=2;G.fx=null;G.volley=0;G.fire=1.6;G.next=0;held.clear();
   if(d.tea){for(const h of G.heroes){h.hp++;h.max++}d.tea=0;Save.put()}
   setWalls();
-  G.igloos=(lv.igloos||[]).map(([a,b,out],i)=>({...at(A*a,EB+(B-40-EB)*b),hp:lv.dome||CFG.iglooHp,max:lv.dome||CFG.iglooHp,out:[...out],cd:5+i*2.5,per:5+i*2.5,hit:0}));G.bossIn=null;
+  G.igloos=(lv.igloos||[]).filter(q=>premium()>=(q[3]||0)).map(([a,b,out],i)=>({...at(A*a,EB+(B-40-EB)*b),hp:lv.dome||CFG.iglooHp,max:lv.dome||CFG.iglooHp,out:[...out],cd:(5+i*2.5)*rush(),per:(5+i*2.5)*rush(),hit:0}));G.bossIn=null;
   G.xmas=kinds(lv).includes('cat')?{a:A*.4,b:4,...at(A*.4,4),t:null}:null;
   G.npcs=[eggFor(lv,n)];
   for(const k in lv.start)for(let j=0;j<lv.start[k];j++){const o=foe(k);o.born=0;goal(o);o.x=o.tx;o.y=o.ty;o.cd=R(2.5,5.5);G.foes.push(o)} // сразу на местах

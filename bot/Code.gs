@@ -53,7 +53,8 @@ function handle(update) {
 }
 
 function invite(id) {
-  const reply_markup = { inline_keyboard: [[{ text: 'Играть', web_app: { url: GAME } }]] };
+  // ссылка открывает главное мини-приложение бота на полный экран. Кнопка web_app режима окна не задаёт, и на компьютере окно узкое
+  const reply_markup = { inline_keyboard: [[{ text: 'Играть', url: BOT + '?startapp&mode=fullscreen' }]] };
   const sent = call('sendPhoto', { chat_id: id, photo: PHOTO, caption: HELLO, reply_markup });
   if (!sent.ok && sent.error_code === 400) call('sendMessage', { chat_id: id, text: HELLO, reply_markup }); // картинка не загрузилась
 }

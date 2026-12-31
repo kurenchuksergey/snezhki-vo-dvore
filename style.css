@@ -59,7 +59,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-l
 svg.coin{fill:#ffc21f;stroke:#7a4a00;stroke-width:2}svg.fill{fill:currentColor}
 #hud div svg,.purse svg{width:24px;height:24px;flex:none}
 .main{display:grid;place-items:center}.main svg{width:34px;height:34px}
-#sheet{position:relative;padding:4px 16px calc(16px + env(safe-area-inset-bottom,0px));width:100%;max-width:560px;margin:auto;background:#fff;box-shadow:0 0 0 100vmax #fff;clip-path:inset(0 -100vmax -100vmax)}
+#sheet{position:relative;padding:4px 16px calc(16px + var(--low));width:100%;max-width:560px;margin:auto;background:#fff;box-shadow:0 0 0 100vmax #fff;clip-path:inset(0 -100vmax -100vmax)}
 .who{display:flex;align-items:center;justify-content:center;gap:4px;height:58px}
 .who span{flex:0 1 54px}.who img{display:block;width:100%;aspect-ratio:1}
 .who .ex{background:#dff0fb;border-radius:16px}.who em{color:var(--ink)}.who em svg{display:block;width:30px;height:30px;fill:#ffc21f}
@@ -84,7 +84,7 @@ svg.coin{fill:#ffc21f;stroke:#7a4a00;stroke-width:2}svg.fill{fill:currentColor}
 
 /* магазин: отдельный экран */
 #store,#wiki{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr);background:#8a72b8}
-#list,#wlist{overflow-y:auto;padding:4px 12px calc(24px + env(safe-area-inset-bottom,0px));display:grid;gap:10px;align-content:start;width:100%;max-width:560px;margin:auto;height:100%;touch-action:pan-y}
+#list,#wlist{overflow-y:auto;padding:4px 12px calc(24px + var(--low));display:grid;gap:10px;align-content:start;width:100%;max-width:560px;margin:auto;height:100%;touch-action:pan-y}
 #list h2{color:#fff;font-size:24px;margin:10px 4px 0}
 article{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center;gap:12px;background:var(--snow);border-radius:22px;padding:8px 14px 8px 8px;box-shadow:0 4px 0 #5d4a8c}
 #wiki{background:#2f7fa8;grid-template-rows:auto auto minmax(0,1fr)}#wiki h2{color:#fff;font-size:24px}
@@ -111,7 +111,7 @@ h3{font:400 20px/1.05 var(--head);margin:0}
 .wear{background:#12958c;color:#fff;box-shadow:0 4px 0 #0b6d70}
 .done{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#12958c;color:#fff}.done svg{width:26px;height:26px;stroke-width:3.4}
 /* суперсила */
-#ults{position:fixed;left:14px;bottom:calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column-reverse;gap:12px}
+#ults{position:fixed;left:14px;bottom:calc(18px + var(--low));display:flex;flex-direction:column-reverse;gap:12px}
 .ult{width:72px;height:72px;padding:7px;border-radius:50%;background:conic-gradient(#ffc21f var(--k,0deg),#fff 0);box-shadow:0 4px 0 #2b235040}
 
 .ult img{display:block;width:100%;filter:grayscale(.85) opacity(.65)}
@@ -176,7 +176,7 @@ figure{border-top:4px solid #b4bfd3}figure.t2{border-color:#3aa0ff}figure.t3{bor
 .steps svg{width:13px;height:13px;align-self:center;color:#0f7f77}
 .steps .have b{color:#0f7f77}.steps .next,.steps .next b{color:#1d1736}
 
-#totalon{position:absolute;z-index:3;left:12px;top:112px;width:104px;min-height:58px;padding:12px 8px 8px;border:0;border-radius:4px;background:#fff6dd;color:#1d1736;box-shadow:0 5px 0 #14163f66;transform:rotate(-5deg);transform-origin:50% 0;display:grid;gap:1px;font:500 13px/1.2 Rubik,sans-serif;text-align:center;animation:sway 3.6s ease-in-out infinite}
+#totalon{position:absolute;z-index:3;left:12px;top:calc(112px + var(--top));width:104px;min-height:58px;padding:12px 8px 8px;border:0;border-radius:4px;background:#fff6dd;color:#1d1736;box-shadow:0 5px 0 #14163f66;transform:rotate(-5deg);transform-origin:50% 0;display:grid;gap:1px;font:500 13px/1.2 Rubik,sans-serif;text-align:center;animation:sway 3.6s ease-in-out infinite}
 #totalon b{font:400 17px/1 "Dela Gothic One",Rubik,sans-serif;color:#b32033}
 #totalon small{font-size:13px}
 #totalon::before{content:"";position:absolute;left:50%;top:-6px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#e0313c;box-shadow:inset -3px -3px 0 #a91f33}
@@ -199,7 +199,7 @@ figure{border-top:4px solid #b4bfd3}figure.t2{border-color:#3aa0ff}figure.t3{bor
 @media(max-height:720px){
 #map{grid-template-rows:auto minmax(0,1fr) 104px auto}
 #map h1{visibility:hidden}#map .who{display:none}
-#totalon{top:10px;left:max(12px,calc(50% - 298px));min-height:46px;width:auto;padding:0 14px;border-radius:10px;transform:none;animation:none;box-shadow:0 3px 0 #14163f66;align-content:center;gap:2px}
+#totalon{top:calc(10px + var(--top));left:max(12px,calc(50% - 298px));min-height:46px;width:auto;padding:0 14px;border-radius:10px;transform:none;animation:none;box-shadow:0 3px 0 #14163f66;align-content:center;gap:2px}
 #totalon b{font-size:15px}#totalon small{font-size:12px}#totalon::before{display:none}
 #sheet{padding-top:10px}
 }
@@ -272,3 +272,6 @@ figure{border-top:4px solid #b4bfd3}figure.t2{border-color:#3aa0ff}figure.t3{bor
 /* спрятанная кнопка «об авторе»: горящий велосипед у ёлки, как на аватарке канала */
 #bike{position:fixed;width:64px;height:54px;margin:-30px -32px;padding:0;border:0;background:none;box-shadow:none;display:grid;place-items:center}
 #bike svg{width:66px;height:auto}
+/* Полный экран Telegram: сверху лежат часы телефона и кнопки Telegram, отступаем от них. В обычном окне отступ ноль */
+:root{--top:calc(var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px));--low:max(env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px))}
+#hud{margin-top:var(--top)}#map,#store,#wiki,#talon,#trek{padding-top:var(--top)}#act{padding-top:calc(14px + var(--top))}
