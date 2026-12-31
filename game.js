@@ -507,7 +507,6 @@ function showScene(k,then){
     const was=G.t;G.t=Math.max(0,t);G.api.paint(c.getContext('2d'),a=>{a.g.setTransform(d,0,0,d,0,0);S.film(a,w,h,Math.max(0,t))});G.t=was;requestAnimationFrame(f)})(t0);
 }
 // Окно №1: кот-чиновник выдаёт талон на расстрел (снежками). Монеты за явку раз в день
-const NEED=['шапку и варежки','справку от бабушки','горячий чай в термосе','сменные валенки','хорошее настроение','мандарин, две штуки','паспорт снеговика'];
 // талон на 1 января: ещё рано, сегодня или уже опоздал. С декабря выписывают на следующий год
 const LATE=['Сударь, вы запоздали на {n}! Поспешите, сына подруги вашей матери уже расстреляли в снежки.','Сударь, где вы ходили {n}? Снеговик вас ждал и осунулся. Бегом!','Сударь, оливье доели без вас. Успейте хоть на снежки!','Сударь, все уже слеплены, обстреляны и пьют чай. Поторопитесь!','Сударь, вы опоздали на {n}. Стенку для вас подержали, но руки мёрзнут!'];
 const days=n=>n+' '+(n%10==1&&n%100!=11?'день':n%10>1&&n%10<5&&(n%100<12||n%100>14)?'дня':'дней');
@@ -529,9 +528,10 @@ function clerk(w,h,t){ // стена, окошко, кот; печать пад�
   const sy=-104+st*36;line(12,'#3d5a86',[28,-80],[24,sy+4]);el(18,sy+4,7,7,C);rr(9,sy+6,8,12,2,'#5a3a28');rr(4,sy+16,18,6,1,'#c22a3d');if(q>.33&&q<.7){g.globalAlpha=1-(q-.33)/.37;for(let i=0;i<6;i++){const a=Math.PI+i*Math.PI/5;line(2.500,'#fff',[13+Math.cos(a)*14,-50+Math.sin(a)*9],[13+Math.cos(a)*22,-50+Math.sin(a)*15])}g.globalAlpha=1}
   g.font='15px "Dela Gothic One",Rubik,sans-serif';g.textAlign='center';rr(-52,-186,104,22,5,'#c22a3d');g.fillStyle='#fff';g.fillText('ОКНО № 1',0,-170);g.restore();
 }
+const NEED='паспорт, СНИЛС, копию ИНН и снежки';
 function openTalon(){
-  const d=S(),got=d.tal==today(),tk=ticket(new Date()),b=document.createElement('section'),need=[...NEED].sort(()=>Math.random()-.5).slice(0,2);b.id='talon';b.setAttribute('aria-label','Окно номер один');
-  b.innerHTML='<canvas aria-hidden="true"></canvas><div class="paper"><h2>Талон А-'+String(1000+Math.random()*9000|0)+'</h2><p class="what">на расстрел снежками</p><p><b>1 января '+tk.year+', 00:00</b></p><p>При себе иметь: '+need.join(', ')+'.</p><p class="'+(tk.late?'late':'small')+'">'+tk.note+'</p><span class="stamp">'+tk.stamp+'</span></div>'+friendButton('talfriend')+'<div class="row"><button id="tclose" class="sq" aria-label="Закрыть">'+I.back+'</button><button id="tget" class="main"'+(got?' disabled':'')+'>'+(got?'Следующий талон завтра':'Взять талон <span>+20</span>'+I.coin)+'</button></div>';
+  const d=S(),got=d.tal==today(),tk=ticket(new Date()),b=document.createElement('section');b.id='talon';b.setAttribute('aria-label','Окно номер один');
+  b.innerHTML='<canvas aria-hidden="true"></canvas><div class="paper"><h2>Талон А-'+String(1000+Math.random()*9000|0)+'</h2><p class="what">на расстрел снежками</p><p><b>1 января '+tk.year+', 00:00</b></p><p>При себе иметь: '+NEED+'.</p><p class="'+(tk.late?'late':'small')+'">'+tk.note+'</p><span class="stamp">'+tk.stamp+'</span></div>'+friendButton('talfriend')+'<div class="row"><button id="tclose" class="sq" aria-label="Закрыть">'+I.back+'</button><button id="tget" class="main"'+(got?' disabled':'')+'>'+(got?'Следующий талон завтра':'Взять талон <span>+20</span>'+I.coin)+'</button></div>';
   document.body.append(b);const c=b.querySelector('canvas'),t0=performance.now();
   $('tclose').onclick=()=>b.remove();$('talfriend').onclick=()=>invite('talon');$('tget').onclick=()=>{d.tal=today();d.coins+=20;Save.put();Sound.buy();b.remove();drawMap()};
   (function f(n){if(!b.isConnected)return;const q=Math.min(devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight;if(c.width!=(w*q|0)||c.height!=(h*q|0)){c.width=w*q;c.height=h*q}const keep=[g,TH];g=c.getContext('2d');g.setTransform(q,0,0,q,0,0);if(w)clerk(w,h,calm?1.200:Math.max(0,(n-t0)/1000));[g,TH]=keep;requestAnimationFrame(f)})(t0);
