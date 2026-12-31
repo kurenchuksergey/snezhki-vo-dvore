@@ -1665,9 +1665,10 @@ function loop(t){
   const open=G.mode=='map'&&$('store').hidden&&$('wiki').hidden,rest=!open||!!LB.still;if(LB.rest!=rest){LB.rest=rest;$('lob').classList.toggle('still',rest)} // под магазином снег не гоняем
   if(G.mode!='map')draw();else if(open)lobbyFrame(ms)}
 function boot(d){
-  layout();pick=S().lv;hud();note('open',false);
+  layout();pick=S().lv;hud();
+  let came=false;const open=()=>{if(!came){came=true;note('open',false)}};setTimeout(open,1500); // «зашёл» пишем, когда прогресс подтянулся из облака: иначе в записи первый уровень и пустые руки
   if(d?.lvl&&d.lvl<=S().lv){startLevel(d.lvl);pause()}else openMap();
-  Save.sync(()=>{hud();if(G.mode=='map'){pick=S().lv;drawMap()}});
+  Save.sync(()=>{open();hud();if(G.mode=='map'){pick=S().lv;drawMap()}});
   requestAnimationFrame(loop);
 }
 const hot=window.claude?.hot; // есть только при просмотре в Claude
