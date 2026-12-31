@@ -718,6 +718,7 @@ function xmas(e){
   g.fillStyle='#ffc21f';g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,z=i%2?3.600:8.500;g.lineTo(Math.cos(a)*z,-97+Math.sin(a)*z)}g.fill();g.restore();
 }
 /* Подарки Деда Мороза катятся по двору. Красный с фитилём (bomb) взрывается снегом: у бойца, у нашей стенки или когда догорит.
+   Боец за стенкой (со щитком) цел, удар принимает стенка.
    Зелёный с монетой: тронул бойцом или сбил снежком, монеты твои. Красный тоже можно сбить, и лучше, пока дед рядом */
 const GIFT={coins:5,blast:46,touch:21};
 function giftsStep(dt){
@@ -725,7 +726,7 @@ function giftsStep(dt){
     p.t+=dt;p.hop=Math.abs(Math.sin(p.t*6))*7*Math.min(1,p.v/40);if(p.t<0)continue;
     const was=inv(p.x,p.y).b;p.x+=p.dx*p.v*dt;p.y+=p.dy*p.v*dt;const q=inv(p.x,p.y);
     if(q.b<-B*.86||p.x<16||p.x>W-16)p.v=0; // докатился до края двора и лежит
-    if(p.bomb)for(const w of G.walls)if(!w.team){const e=inv(w.x,w.y),c=Math.floor((q.a-e.a+w.w/2)/w.w*w.n);if((was-e.b)*(q.b-e.b)<=0&&w.col[c]>0){smash(w,c,{x:p.x,y:p.y,z:8,r:8});giftEnd(p)}}
+    if(p.bomb)for(const w of G.walls)if(!w.team){const e=inv(w.x,w.y),c=Math.floor((q.a-e.a+w.w/2)/w.w*w.n);if((was-e.b)*(q.b-e.b)<=0&&w.col[c]>0){giftEnd(p);smash(w,c,{x:p.x,y:p.y,z:8,r:8})}} // сначала взрыв, пока стенка ещё цела и прикрывает
     const ball=!p.dead&&G.balls.find(b=>!b.team&&!b.dead&&b.z<34&&Math.hypot(b.x-p.x,b.y-p.y)<22);
     if(ball){ball.dead=1;giftEnd(p)}
     else if(!p.dead&&alive(G.heroes).some(h=>Math.hypot(h.x-p.x,(h.y-p.y)*1.3)<GIFT.touch))giftEnd(p);
@@ -737,7 +738,7 @@ function giftEnd(p){
   if(p.dead)return;p.dead=1;
   if(!p.bomb){S().coins+=GIFT.coins;pop(p.x,p.y-24,'+'+GIFT.coins);puff(p.x,p.y,8,8,'#ffd23f');Sound.buy();return}
   sfx.crash();buzz('heavy');G.shake=calm?0:.18;puff(p.x,p.y,10,20);for(let i=0;i<8;i++)chunk(p.x,p.y,10);
-  for(const o of[...alive(G.heroes),...alive(G.foes)])if(!(o.inv>0)&&!(o.born>0)&&Math.hypot(o.x-p.x,(o.y-p.y)*1.3)<GIFT.blast)hurt(o,{dmg:1,x:o.x,y:o.y,z:20,gun:0});
+  for(const o of[...alive(G.heroes),...alive(G.foes)])if(!(o.inv>0)&&!(o.born>0)&&!(!o.team&&safe(o))&&Math.hypot(o.x-p.x,(o.y-p.y)*1.3)<GIFT.blast)hurt(o,{dmg:1,x:o.x,y:o.y,z:20,gun:0});
 }
 function giftDraw(p){
   if(p.t<0)return;const left=(p.bomb?4.6:7)-p.t;if(!p.bomb&&left<1.5&&(p.t*8|0)%2)return;
