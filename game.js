@@ -184,18 +184,19 @@ const alive=a=>a.filter(o=>o.hp>0);
 // стенка = столбики блоков: 'heights' вроде '121' задаёт силуэт. col[i]: сколько блоков осталось, dmg[i]: побито у верхнего
 const COLW=23;
 function newWall(x,y,heights,team,hp=CFG.blockHp,bh=CFG.blockH){const col=[...heights].map(Number),n=col.length;
-  return{x,y,w:n*COLW,team,n,hp,bh,col,dmg:Array(n).fill(0),low:col.map(h=>Array(h).fill(0)),hit:Array(n).fill(0)}} // dmg: трещины верхнего блока в столбике, low: трещины тех, что под ним
+  return{x,y,w:n*COLW,team,n,hp,bh,col,dmg:Array(n).fill(0),low:col.map(h=>Array(h).fill(0)),hit:Array(n).fill(0),sink:Array(n).fill(0)}} // dmg: трещины верхнего блока в столбике, low: трещины тех, что под ним
 // свои стенки по уровням прокачки: силуэт первой, силуэт второй, прочность блока
 const MINE=[['111','',2],['222','',2],['222','222',3]],WALLS=[['Стенка','1 этаж: прячься'],['Стенка Pro','2 этажа: стой и кидай'],['Вторая Pro','ещё одна в 2 этажа']];
-/* Снежок попал в столбик i. Рушится только верхний блок. Попали ниже: нижний трескается, но держится, пока на нём стоят. Сломали верхний: добивай нижний */
+/* Снежок попал в столбик i: трескается тот блок, куда попали. Сломался верхний: столбик ниже на блок. Сломался нижний: он вылетает, а всё, что стояло на нём, опускается */
 function smash(w,i,b){
-  const hurt=b.boot?w.hp:b.r>7?2:1,row=Math.max(0,Math.floor(b.z/w.bh)),low=w.low[i];
-  if(hurt<w.hp&&row<w.col[i]-1)low[row]=Math.min(w.hp-1,low[row]+hurt);
-  else w.dmg[i]+=hurt;
-  w.hit[i]=.16;puff(b.x,b.y,b.z,8);sfx.wall();
-  if(w.dmg[i]<w.hp)return;
-  w.col[i]--;w.dmg[i]=w.col[i]?low[w.col[i]-1]:0;if(w.team&&!b.boot)count('walls');
-  const a=(i+.5)*w.w/w.n-w.w/2,x=w.x+a*L.x,y=w.y+a*L.y,z=(w.col[i]+.5)*w.bh,k=w.team?1:-1;
+  const hurt=b.boot?w.hp:b.r>7?2:1,low=w.low[i],top=w.col[i]-1,row=!w.team&&hurt>=w.hp?top:clamp(Math.floor(b.z/w.bh),0,Math.max(0,top)),under=row<top;
+  under?low[row]=w.team?low[row]+hurt:Math.min(w.hp-1,low[row]+hurt):w.dmg[i]+=hurt; // наша стенка крепче: нижний блок трескается, но держит, пока на нём стоят
+  w.hit[i]=.16;w.sink[i]=0;puff(b.x,b.y,b.z,8);sfx.wall();
+  if((under?low[row]:w.dmg[i])<w.hp)return;
+  w.col[i]--;if(w.team&&!b.boot)count('walls');
+  if(under){low.splice(row,1);low.push(0);w.hit[i]=w.sink[i]=.24} // sink: сколько секунд столбик оседает
+  else w.dmg[i]=w.col[i]?low[w.col[i]-1]:0;
+  const a=(i+.5)*w.w/w.n-w.w/2,x=w.x+a*L.x,y=w.y+a*L.y,z=(row+.5)*w.bh,k=w.team?1:-1;
   puff(x,y,z,12);
   for(let j=0;j<5;j++)G.bits.push({x:x+R(-6,6),y:y+R(-3,3),z:z+R(-5,5),vx:F.x*k*R(30,90)+R(-30,30),vy:F.y*k*R(30,90)+R(-14,14),vz:R(50,130),r:R(4,6.5),l:R(.7,1.1),col:j%2?'#fff':'#e6dffa'});
   sfx.crash();buzz('medium');
@@ -1422,7 +1423,7 @@ function wall(w){
   const T=20,mine=!w.team,top='#fff',face=mine?'#cfe6fb':'#e3dbf9',end=mine?'#a5c6ec':'#bfb3e6';
   for(let i=w.n-1;i>=0;){ // соседние столбики одной высоты = одна плита; от дальних к ближним
     let j=i;while(j>0&&w.col[j-1]==w.col[i]&&!w.hit[j-1]&&!w.hit[i])j--;
-    const k=w.hit[i]?Math.sin(w.hit[i]*60)*2.2:0,a=((i+j+1)/2)*COLW-w.w/2,la=(i-j+1)*COLW,x=w.x+a*L.x+k,y=w.y+a*L.y,h=w.col[i]*w.bh;
+    const k=w.hit[i]?Math.sin(w.hit[i]*60)*2.2:0,a=((i+j+1)/2)*COLW-w.w/2,la=(i-j+1)*COLW,x=w.x+a*L.x+k,y=w.y+a*L.y,h=w.col[i]*w.bh+(w.sink[i]?w.bh*w.hit[i]/w.sink[i]:0);
     g.fillStyle=TH.sh;g.beginPath();[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([p,q])=>g.lineTo(x+(h?9:2)+p*la/2*L.x+q*T/2*F.x,y+4+p*la/2*L.y+q*T/2*F.y));g.fill();
     if(h)prism(g,x,y,la-1,T,h,top,face,end);
     else for(let c=j;c<=i;c++){const b=(c+.5)*COLW-w.w/2;el(w.x+b*L.x-3,w.y+b*L.y+1,9,5,'#fff');el(w.x+b*L.x+5,w.y+b*L.y+4,5,3.5,'#f1edfd')}
