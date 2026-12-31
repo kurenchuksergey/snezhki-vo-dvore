@@ -259,7 +259,7 @@ class Baboon extends Boss {
     walk: { seconds: 3, next: 'panic' },
     panic: {
       seconds: 2.8, next: 'freeze',
-      enter: () => { this.say('burst'); this.game.buzz('medium'); this.run = 0; this.shots = this.left; this.pace = 2.8 / (5 + this.body.max - this.body.hp) },
+      enter: () => { this.game.buzz('medium'); this.run = 0; this.shots = this.left; this.pace = 2.8 / (5 + this.body.max - this.body.hp) },
       tick: () => {
         this.busy(); this.body.act = this.left;
         if (this.run <= 0) { // новая перебежка

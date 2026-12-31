@@ -1,6 +1,6 @@
 /* Статистика игры: кто на каком уровне победил, слёг или бросил. Лежит рядом с ботом, в той же таблице, листы «Статистика» и «Сводка».
    Чужой сюда не напишет: вместо токена, который в открытой игре увидел бы каждый, приходит подпись Telegram, её проверяет player() в Code.gs.
-   Имён здесь нет: вместо игрока короткий шифр, одинаковый для одного человека. */
+   Игрок записан тем же номером, что и на листе «Игроки»: по нему видно, кто это. */
 const EVENTS = { open: 'зашёл', start: 'начал', win: 'победил', lose: 'слёг', friend: 'позвал друга', act: 'дошёл до акта', author: 'открыл поздравление', channel: 'пошёл в канал' };
 const STAT = ['Когда', 'Игрок', 'Что', 'Уровень', 'Секунд', 'Отряд', 'Стенка', 'Снегомёт', 'Вернулся'];
 const PER_HOUR = 200; // больше записей в час от одного игрока не берём
@@ -9,7 +9,7 @@ const PER_HOUR = 200; // больше записей в час от одного
 function stat(ask) {
   const user = Object.prototype.hasOwnProperty.call(EVENTS, ask.what) && player(ask.initData);
   if (!user) return false;
-  const who = code(user.id), cache = CacheService.getScriptCache(), key = 's' + who + Math.floor(Date.now() / 3600000), times = Number(cache.get(key)) || 0;
+  const who = String(user.id), cache = CacheService.getScriptCache(), key = 's' + who + Math.floor(Date.now() / 3600000), times = Number(cache.get(key)) || 0;
   if (times >= PER_HOUR) return false;
   cache.put(key, String(times + 1), 3600);
 
@@ -19,15 +19,10 @@ function stat(ask) {
   return true;
 }
 
-/** Шифр игрока: по нему видно, что это один и тот же человек, но не видно, кто. Буква впереди, чтобы таблица не приняла шифр за число. */
-function code(id) {
-  return 'и' + Utilities.computeHmacSha256Signature('stat' + id, prop('BOT_TOKEN')).slice(0, 5).map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('');
-}
-
 /** Игрок попросил забыть: бои остаются в счёте, но больше ни с кем не связаны. */
 function forgetStat(id) {
   const s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Статистика');
-  if (s) s.getRange('B:B').createTextFinder(code(id)).matchEntireCell(true).replaceAllWith('забыт');
+  if (s) s.getRange('B:B').createTextFinder(String(id)).matchEntireCell(true).replaceAllWith('забыт');
 }
 
 function statSheet() {
