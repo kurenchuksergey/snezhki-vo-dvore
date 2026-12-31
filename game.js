@@ -1489,7 +1489,7 @@ function crew(){ // справа твой отряд, слева соперни�
 /* Дед у ёлки. Пацан рядом спрашивает «Как вам ёлочка?», дед возмущается. Раз в 45 секунд сам, по нажатию говорит следующее */
 const DED={x:0,y:0,mood:'idle',queue:[],timer:0,more:0,asked:0};
 function dedPlace(){DED.x=LB.w/2-42;DED.y=LB.gy+LB.yh*.84;const b=$('ded');b.style.left=DED.x+'px';b.style.top=DED.y+4+'px';
-  const v=$('bike');v.style.left=LB.w/2+9+'px';v.style.top=LB.gy+LB.yh*.5-9+'px'} // маленький велосипед у ствола ёлки: спрятанная кнопка «об авторе»
+  const v=$('bike');v.style.left=LB.w/2+9+'px';v.style.top=LB.gy+LB.yh*.5-9+'px'} // горящий велосипед у ствола ёлки: спрятанная кнопка «об авторе»
 $('bike').onclick=()=>{if(!$('author'))openAuthor()};
 const dedHush=()=>{clearTimeout(DED.timer);DED.queue=[];DED.mood='idle';LB.dirty=1;$('said').hidden=true};
 function dedNext(){

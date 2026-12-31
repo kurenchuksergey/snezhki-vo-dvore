@@ -269,6 +269,6 @@ figure{border-top:4px solid #b4bfd3}figure.t2{border-color:#3aa0ff}figure.t3{bor
 #talon .friend{flex:none;width:min(340px,calc(100% - 40px));min-height:50px;margin-bottom:10px;border:0;background:#fff5dc}
 .friend.wait{opacity:.6}.friend.wait svg{animation:waitfly .7s ease-in-out infinite alternate}@keyframes waitfly{to{transform:translate(4px,-4px)}}
 
-/* спрятанная кнопка «об авторе»: рисунок маленький, а место для пальца обычное */
-#bike{position:fixed;width:44px;height:44px;margin:-22px;padding:0;border:0;background:none;box-shadow:none;display:grid;place-items:center}
-#bike svg{width:36px;height:auto}
+/* спрятанная кнопка «об авторе»: горящий велосипед у ёлки, как на аватарке канала */
+#bike{position:fixed;width:64px;height:54px;margin:-30px -32px;padding:0;border:0;background:none;box-shadow:none;display:grid;place-items:center}
+#bike svg{width:66px;height:auto}
