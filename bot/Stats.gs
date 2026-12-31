@@ -2,7 +2,7 @@
    Чужой сюда не напишет: вместо токена, который в открытой игре увидел бы каждый, приходит подпись Telegram, её проверяет player() в Code.gs.
    Игрок записан тем же номером, что и на листе «Игроки»: по нему видно, кто это. */
 const EVENTS = { open: 'зашёл', start: 'начал', win: 'победил', lose: 'слёг', friend: 'позвал друга', act: 'дошёл до акта', author: 'открыл поздравление', channel: 'пошёл в канал' };
-const STAT = ['Когда', 'Игрок', 'Что', 'Уровень', 'Секунд', 'Отряд', 'Стенка', 'Снегомёт', 'Вернулся', 'Откуда']; // Откуда: метка из ссылки t.me/бот?startapp=метка
+const STAT = ['Когда', 'Игрок', 'Что', 'Уровень', 'Секунд', 'Отряд', 'Стенка', 'Снегомёт', 'Вернулся', 'Откуда', 'Имя', 'Ник']; // Откуда: метка из ссылки t.me/бот?startapp=метка
 const PER_HOUR = 200; // больше записей в час от одного игрока не берём
 
 /** Зовёт игра. Ответа она не ждёт, поэтому на всё лишнее просто молчим. */
@@ -15,14 +15,31 @@ function stat(ask) {
 
   const s = statSheet(), whole = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v)) || 0)), level = whole(ask.level, 12);
   const back = ask.what === 'open' && s.getRange('B:B').createTextFinder(who).matchEntireCell(true).findNext() ? 'да' : '';
-  s.appendRow([new Date(), who, EVENTS[ask.what], level || '', whole(ask.sec, 3600) || '', /^[a-z,]{1,40}$/.test(ask.squad) ? ask.squad : '', whole(ask.wall, 3), whole(ask.gun, 3), back, user.from]);
+  s.appendRow([new Date(), who, EVENTS[ask.what], level || '', whole(ask.sec, 3600) || '', /^[a-z,]{1,40}$/.test(ask.squad) ? ask.squad : '', whole(ask.wall, 3), whole(ask.gun, 3), back, user.from, ...label(user)]);
   return true;
 }
+
+// имя и ник Telegram присылает вместе с подписью, даже если человек не писал боту
+function label(user) { return [plain([user.first_name, user.last_name].filter(Boolean).join(' ')), plain(user.username && '@' + user.username)]; }
+
+function rowsOf(s, id) { return s.getRange('B:B').createTextFinder(String(id)).matchEntireCell(true).findAll().map(cell => cell.getRow()); }
 
 /** Игрок попросил забыть: бои остаются в счёте, но больше ни с кем не связаны. */
 function forgetStat(id) {
   const s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Статистика');
-  if (s) s.getRange('B:B').createTextFinder(String(id)).matchEntireCell(true).replaceAllWith('забыт');
+  if (s) rowsOf(s, id).forEach(row => { s.getRange(row, 2).setValue('забыт'); s.getRange(row, 11, 1, 2).clearContent(); });
+}
+
+/** Запускать руками: дописывает имя и ник тем, у кого их ещё нет. Кого Telegram боту не показывает, тот остаётся без имени до следующего захода. */
+function names() {
+  const s = statSheet(), rows = s.getRange(2, 1, Math.max(1, s.getLastRow() - 1), STAT.length).getValues(), done = [];
+  [...new Set(rows.filter(r => /^\d+$/.test(r[1]) && !r[10] && !r[11]).map(r => String(r[1])))].forEach(id => {
+    const known = rows.find(r => String(r[1]) === id && (r[10] || r[11])), chat = known ? null : call('getChat', { chat_id: id });
+    const who = known ? [plain(known[10]), plain(known[11])] : chat.ok ? label(chat.result) : null;
+    if (who) rowsOf(s, id).forEach(row => s.getRange(row, 11, 1, 2).setValues([who]));
+    done.push(id + ': ' + (who ? 'записан' : 'Telegram не показывает'));
+  });
+  console.log(done.join('\n') || 'Все уже с именами');
 }
 
 function statSheet() {
