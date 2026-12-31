@@ -463,7 +463,7 @@ class DedMoroz extends Boss {
       seconds: 1.2, next: 'walk',
       enter: () => {
         const angry = this.body.hp <= this.body.max / 2;
-        this.bag = (angry ? [1, 0, 1, 1] : [1, 0, 1]);
+        this.bag = (angry ? [1, 0, 1, 1, 0, 1] : [1, 0, 1, 0, 1]);
       },
       tick: () => {
         this.busy(); this.body.act = 1;
